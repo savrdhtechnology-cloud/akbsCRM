@@ -43,6 +43,7 @@ import { SoftQuotationAcceptancePage } from './features/softQuotations/SoftQuota
 import { SoftQuotation } from './features/softQuotations/types';
 
 import { useCrm } from './lib/crm';
+import { applyAppearance,loadAppearance,type Scope } from './components/premium/appearance';
 import { mapLead, leadPayload, stageValue, dateLabel } from './lib/leadAdapter';
 
 import {
@@ -73,6 +74,7 @@ export default function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const crm=useCrm();
+  useEffect(()=>{const scope=crm.user.role.toLowerCase() as Scope; const apply=()=>applyAppearance(loadAppearance(),scope);apply();window.addEventListener('storage',apply);return()=>window.removeEventListener('storage',apply);},[crm.user.role]);
 
   const roleSections: Record<string, NavigationSection[]> = {
     ADMIN: ['dashboard','website-management','website-visitors','registrations','leads','followups','customers','partners','team-management','soft-quotations','proposals','loans','fee-management','manager-portal','tasks','reports','communication','admin-control','settings'],

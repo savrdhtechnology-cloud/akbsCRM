@@ -34,7 +34,7 @@ function ProgressRing({ stage, size = 64, delay = 0 }: { stage: ProgressStage; s
       style={{width:size,height:size, animationDelay:`${delay}ms`}}
     >
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size/2} cy={size/2} r={r} fill="white" stroke="#e2e8f0" strokeWidth={stroke}/>
+        <circle cx={size/2} cy={size/2} r={r} fill="var(--akbs-panel, white)" stroke="var(--akbs-line, #e2e8f0)" strokeWidth={stroke}/>
         <circle
           cx={size/2} cy={size/2} r={r} fill="none"
           stroke={ringColor[stage.status]} strokeWidth={stroke} strokeLinecap="round"
@@ -68,8 +68,8 @@ export const ApplicationProgressTimeline: React.FC<Props> = ({
 
   if (orientation === 'vertical') {
     return (
-      <section className="rounded-[22px] border border-slate-200 bg-white shadow-[0_14px_40px_rgba(15,23,42,0.06)] overflow-hidden">
-        <div className="p-4 border-b border-slate-100 bg-gradient-to-br from-white to-emerald-50/40">
+      <section className="akbs-progress rounded-[22px] border border-slate-200 bg-white shadow-[0_14px_40px_rgba(15,23,42,0.06)] overflow-hidden">
+        <div className="p-4 border-b border-slate-100 akbs-progress-header">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-black text-slate-950">{title}</h3>
@@ -148,7 +148,7 @@ export const ApplicationProgressTimeline: React.FC<Props> = ({
   }
 
   return (
-    <section className="rounded-[24px] border border-slate-200 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.07)] overflow-hidden">
+    <section className="akbs-progress rounded-[24px] border border-slate-200 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.07)] overflow-hidden">
       <style>{`
         @keyframes timelinePop {
           0% { opacity: 0; transform: translateY(10px) scale(.92); }
@@ -166,7 +166,7 @@ export const ApplicationProgressTimeline: React.FC<Props> = ({
           50% { box-shadow: 0 0 0 8px rgba(16,185,129,.10); }
         }
       `}</style>
-      <div className={`${compact ? 'p-3 sm:p-3' : 'p-5 sm:p-6'} flex flex-col lg:flex-row lg:items-center justify-between ${compact ? 'gap-2' : 'gap-4'} border-b border-slate-100 bg-gradient-to-r from-white via-white to-emerald-50/30`}>
+      <div className={`${compact ? 'p-3 sm:p-3' : 'p-5 sm:p-6'} flex flex-col lg:flex-row lg:items-center justify-between ${compact ? 'gap-2' : 'gap-4'} border-b border-slate-100 akbs-progress-header`}>
         <div>
           <h3 className={`${compact ? 'text-sm' : 'text-base sm:text-lg'} font-black text-slate-950`}>{title}</h3>
           <p className={`${compact ? 'text-[10px] mt-0.5' : 'text-[11px] sm:text-xs mt-1'} text-slate-500`}>{subtitle}</p>
@@ -181,7 +181,7 @@ export const ApplicationProgressTimeline: React.FC<Props> = ({
       </div>
 
       <div className={`relative overflow-x-auto ${compact?'p-3 sm:p-4':'p-4 sm:p-6'}`}>
-        <div className={`${compact ? 'min-w-[680px] gap-2' : 'min-w-[780px] gap-4'} grid grid-cols-6 relative`}>
+        <div className={`${compact ? 'min-w-[560px] gap-2' : 'min-w-[660px] gap-4'} grid grid-cols-6 relative`}>
           <div className={`absolute left-[8%] right-[8%] ${compact ? 'top-[23px] h-0.5' : 'top-[31px] h-1'} rounded-full bg-slate-100 overflow-hidden`}>
             <div
               className="h-full origin-left bg-gradient-to-r from-emerald-500 via-emerald-400 to-emerald-300 motion-safe:animate-[lineSweep_1.2s_ease-out_both]"
@@ -216,7 +216,7 @@ export const ApplicationProgressTimeline: React.FC<Props> = ({
       </div>
 
       {active && !compact && (
-        <div className="mx-4 sm:mx-6 mb-4 sm:mb-6 rounded-2xl border border-emerald-100 bg-gradient-to-r from-slate-50 via-white to-emerald-50/40 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+        <div className="mx-4 sm:mx-6 mb-4 sm:mb-6 rounded-2xl border border-emerald-100 akbs-progress-header p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
           <div className="min-w-0">
             <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Current Stage</div>
             <div className="text-base font-black text-slate-950 mt-1">{active.title}</div>

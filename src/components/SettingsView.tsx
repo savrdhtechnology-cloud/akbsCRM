@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AppearanceSettings } from './premium/AppearanceSettings';
 import {
   Building2,
   Save,
@@ -54,6 +55,7 @@ export const SettingsView: React.FC = () => {
         </p>
       </div>
 
+      <AppearanceSettings />
       <form onSubmit={handleSave} className="space-y-6">
         {/* Daily Mandi Rate Board */}
         <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs space-y-4">

@@ -11,8 +11,12 @@ import './index.css';
 import './components/premium/premium.css';
 import './components/premium/premium-vite.css';
 import './components/premium/portal-theme.css';
+import './components/premium/appearance.css';
+import {applyAppearance,loadAppearance,routeScope} from './components/premium/appearance';
 
 const path = window.location.pathname;
+applyAppearance(loadAppearance(),routeScope(path));
+window.addEventListener('storage',event=>{if(event.key==='akbs.crm.appearance.v1')applyAppearance(loadAppearance(),routeScope(path));});
 const isCustomerRegistration = /^\/customer-registration\/?$/.test(path);
 const isPartnerRegistration = /^\/partner-registration\/?$/.test(path);
 const isPartnerPortal = /^\/partner-portal\/?$/.test(path);

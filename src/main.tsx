@@ -12,6 +12,7 @@ import './components/premium/premium.css';
 import './components/premium/premium-vite.css';
 import './components/premium/portal-theme.css';
 import './components/premium/appearance.css';
+import './components/premium/responsive-studio.css';
 import {applyAppearance,loadAppearance,routeScope} from './components/premium/appearance';
 
 const path = window.location.pathname;

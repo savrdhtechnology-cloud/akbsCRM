@@ -374,7 +374,7 @@ export default function App() {
         />
 
         {/* Dynamic Route View */}
-        <main className="pc-main flex-1 overflow-y-auto">
+        <main className="pc-main flex-1 overflow-y-auto" data-crm-module={currentSection}>
           {(saveError||crm.error)&&<div role="alert" className="connection-error"><span>{saveError||crm.error}</span>{saveError&&<button type="button" aria-label="Dismiss message" onClick={()=>setSaveError('')}>×</button>}</div>}
           {currentSection === 'dashboard' && (
             <PremiumDashboardView

@@ -54,7 +54,7 @@ export default function LeadsTable({data, leads, title = 'All Leads', subtitle =
   const [state, setState] = useState('ALL');
   const [owner, setOwner] = useState('ALL');
   const [sort, setSort] = useState<'new' | 'old' | 'name' | 'value'>('new');
-  const [view, setView] = useState<'list' | 'cards'>('list');
+  const [view, setView] = useState<'list' | 'cards'>(()=>typeof window!=='undefined'&&window.innerWidth<1100?'cards':'list');
   const [size, setSize] = useState(defaultSize);
   const [page, setPage] = useState(1);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -204,12 +204,12 @@ export default function LeadsTable({data, leads, title = 'All Leads', subtitle =
       </tr>; })}</tbody>
     </table></div><div className="pc-lead-cards mobile-only">{rows.map((l, i) => <article key={l.id} className={`pc-lead-card ${picked.has(l.id) ? 'picked' : ''}`} style={{animationDelay: `${i * 40}ms`}} onClick={() => actions.onOpen(l)}>
       <header><input type="checkbox" checked={picked.has(l.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`}/><Avatar name={l.name} size={42}/><div><b>{l.name}</b><small>{l.reference}</small></div><StatusPill value={leadStatus(l)}/></header>
-      <dl><dt>Contact</dt><dd>{l.phone}</dd><dt>Location</dt><dd>{l.location || '—'}</dd><dt>Requirement</dt><dd>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} birds` : l.project_type || '—'}</dd><dt>Registration</dt><dd><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/></dd><dt>Owner</dt><dd>{ownerOf(l, data.users)?.name || 'Unassigned'}</dd><dt>Stage</dt><dd>{label(l.stage)}</dd></dl>
+      <dl><dt>Contact</dt><dd>{l.phone}<small>{l.email}</small></dd><dt>Location</dt><dd>{l.location || '—'}</dd><dt>Requirement</dt><dd>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} birds` : l.project_type || '—'}</dd><dt>Registration</dt><dd><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/></dd><dt>Owner</dt><dd>{ownerOf(l, data.users)?.name || 'Unassigned'}</dd><dt>Stage</dt><dd>{label(l.stage)}</dd><dt>Source</dt><dd>{label(l.source)}</dd><dt>Created</dt><dd>{shortDate(l.created_at)}</dd><dt>Budget</dt><dd>{l.project_cost?money(l.project_cost):"Not shared"}</dd></dl>
       <footer>{actionsCell(l)}</footer>
     </article>)}</div></> :
     <div className="pc-lead-cards">{rows.map((l, i) => <article key={l.id} className={`pc-lead-card ${picked.has(l.id) ? 'picked' : ''}`} style={{animationDelay: `${i * 40}ms`}} onClick={() => actions.onOpen(l)}>
       <header><input type="checkbox" checked={picked.has(l.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`}/><Avatar name={l.name} size={42}/><div><b>{l.name}</b><small>{l.reference}</small></div><StatusPill value={leadStatus(l)}/></header>
-      <dl><dt>Contact</dt><dd>{l.phone}</dd><dt>Location</dt><dd>{l.location || '—'}</dd><dt>Requirement</dt><dd>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} birds` : l.project_type || '—'}</dd><dt>Registration</dt><dd><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/></dd><dt>Owner</dt><dd>{ownerOf(l, data.users)?.name || 'Unassigned'}</dd><dt>Stage</dt><dd>{label(l.stage)}</dd></dl>
+      <dl><dt>Contact</dt><dd>{l.phone}<small>{l.email}</small></dd><dt>Location</dt><dd>{l.location || '—'}</dd><dt>Requirement</dt><dd>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} birds` : l.project_type || '—'}</dd><dt>Registration</dt><dd><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/></dd><dt>Owner</dt><dd>{ownerOf(l, data.users)?.name || 'Unassigned'}</dd><dt>Stage</dt><dd>{label(l.stage)}</dd><dt>Source</dt><dd>{label(l.source)}</dd><dt>Created</dt><dd>{shortDate(l.created_at)}</dd><dt>Budget</dt><dd>{l.project_cost?money(l.project_cost):"Not shared"}</dd></dl>
       <footer>{actionsCell(l)}</footer>
     </article>)}</div>}
 

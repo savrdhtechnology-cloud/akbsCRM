@@ -72,7 +72,7 @@ export const DprProposalsView: React.FC<DprProposalsViewProps> = ({
       </div>
 
       {/* Interactive Quick DPR Estimator */}
-      <div className="bg-gradient-to-r from-emerald-900 to-[#0a2719] text-white p-5 rounded-2xl shadow-md border border-emerald-800">
+      <div className="akbs-dpr-estimator text-white p-5 rounded-2xl shadow-md border border-emerald-800">
         <div className="flex items-center justify-between pb-3 border-b border-emerald-800/80">
           <div className="flex items-center gap-2">
             <Calculator className="w-5 h-5 text-emerald-400" />
@@ -135,8 +135,8 @@ export const DprProposalsView: React.FC<DprProposalsViewProps> = ({
           </div>
 
           {/* Results Summary */}
-          <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-black/25 p-3 rounded-xl border border-emerald-700/50">
+          <div className="md:col-span-8 akbs-dpr-metrics grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="akbs-dpr-metric p-3 rounded-xl border border-emerald-700/50">
               <span className="text-[11px] text-emerald-300">Total Project Outlay</span>
               <div className="text-base font-bold font-mono text-white mt-1">
                 {isApprovedAkbsTemplate ? `₹ ${(totalProjectCost / 100000).toFixed(2)} Lakhs` : 'Requires Confirmation'}

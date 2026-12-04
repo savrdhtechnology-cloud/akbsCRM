@@ -113,9 +113,9 @@ export function WebsiteVisitorsView() {
       <article className="pc-card">
         <header className="pc-card-head"><h3><Activity size={18}/>Traffic trend <small>Last {range} days</small></h3></header>
         {data.daily.length ? <div className="pc-visitors-chart" role="img" aria-label={data.daily.map(point => `${point.date}: ${point.views} visits`).join('; ')}>
-          {data.daily.map(point => <div className="pc-visitors-chart-col" key={point.date} title={`${point.date}: ${point.views} page views`}>
-            <span style={{height:`${Math.max(3,Number(point.views)/maxViews*100)}%`}}/>
-            <small>{new Date(point.date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small>
+          {data.daily.map((point,index) => <div className="pc-visitors-chart-col" key={point.date} title={`${point.date}: ${point.views} page views`}>
+            <span style={{height:`${Math.max(0,Number(point.views)/maxViews*100)}%`}}/>
+            {(index===0 || index===data.daily.length-1 || (index%Math.ceil(data.daily.length/4)===0 && data.daily.length-1-index>=Math.ceil(data.daily.length/8))) && <small className={index===0?'axis-first':index===data.daily.length-1?'axis-last':'axis-middle'}>{new Date(point.date+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</small>}
           </div>)}
         </div> : <div className="pc-visitors-empty">{loading ? 'Loading real visitor data…' : 'No visitor events recorded for this period.'}</div>}
       </article>

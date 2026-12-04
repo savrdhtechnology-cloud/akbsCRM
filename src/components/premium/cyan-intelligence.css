@@ -92,3 +92,52 @@ html[data-akbs-motion="on"] .akbs-auth-v3 :is(.crm-login-card,.crm-login-visual-
 html[data-akbs-motion="off"] :is(.akbs-auth-v3,.akbs-studio-v3) *,html[data-akbs-motion="off"] .akbs-premium-shell .pc-main{animation:none!important}
 
 .akbs-studio-footer{position:static!important;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 0}.akbs-save-indicator{flex:1 1 200px;min-width:0;color:var(--akbs-text);font-size:12px;overflow-wrap:anywhere}.akbs-save-indicator[data-error=true]{color:#ff8795}.akbs-studio-footer button:disabled{opacity:.6;cursor:wait}
+
+/* Premium login: one framed composition, intentional hierarchy, no duplicate cards. */
+.akbs-auth-v4.crm-login{padding:clamp(12px,2vw,28px);align-items:center;min-height:100dvh;background:radial-gradient(ellipse at 80% 15%,color-mix(in srgb,var(--auth-accent) 8%,transparent),transparent 55%),var(--auth-bg)!important}
+.akbs-auth-v4 .crm-login-shell{width:min(1320px,100%);min-height:min(720px,calc(100dvh - 56px));grid-template-columns:minmax(0,1.03fr) minmax(0,.97fr);border:1px solid var(--auth-line);border-radius:24px;overflow:hidden;background:var(--auth-panel);box-shadow:0 24px 80px #0003}
+.akbs-auth-v4 .crm-login-visual{isolation:isolate;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,3vw,44px);background-image:linear-gradient(180deg,#03090e55 0%,#03090e24 27%,#03090ed9 68%,#03090ef5 100%),url('/images/akbs/farm-sunset.webp')!important}
+.akbs-auth-v4 .crm-login-brand{width:170px;max-width:100%;margin:0}
+.akbs-auth-v4 .akbs-auth-visual-bottom{position:relative;z-index:2;margin-top:90px}
+.akbs-auth-v4 .crm-login-visual-copy{margin:0;max-width:490px}
+.akbs-auth-v4 .crm-login-kicker{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.14em;color:#d0faff!important}
+.akbs-auth-v4 .crm-login-kicker i{width:6px;height:6px;border-radius:50%;background:#a5faff;box-shadow:0 0 10px #00e5ff}
+.akbs-auth-v4 .crm-login-visual h2{font-size:clamp(32px,3.5vw,52px);letter-spacing:-.04em;color:#fff!important;margin:12px 0;line-height:1.08;font-weight:750}
+.akbs-auth-v4 .crm-login-visual h2 span{color:#a5faff!important}
+.akbs-auth-v4 .crm-login-visual-copy p{color:#d7e2e8!important;font-size:14px;line-height:1.65;margin:12px 0 20px;max-width:420px}
+.akbs-auth-feature-row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.akbs-auth-feature-row span{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:7px;background:#071722b8;border:1px solid #ffffff24;color:#e1f3f6;font-size:11px}
+.akbs-auth-feature-row svg{color:#a5faff}
+.akbs-auth-visual-caption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;border-top:1px solid #ffffff24;padding-top:14px;font-size:10px;letter-spacing:.06em;color:#e1f3f6}
+.akbs-auth-visual-caption span{color:#b8cbd5;letter-spacing:0}
+.akbs-auth-v4 .crm-login-panel{min-height:0;padding:22px clamp(24px,4vw,64px);display:grid;grid-template-rows:auto 1fr auto;justify-items:center;align-items:center;justify-content:stretch;background:var(--auth-panel)!important}
+.akbs-auth-panel-top,.akbs-auth-panel-bottom{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--auth-muted);font-size:10px;flex-wrap:wrap}
+.akbs-auth-panel-top span:first-child{display:inline-flex;align-items:center;gap:6px;letter-spacing:.09em;font-weight:650}
+.akbs-auth-panel-top svg,.akbs-auth-panel-bottom svg{color:var(--auth-accent);flex-shrink:0}
+.akbs-auth-panel-bottom{justify-content:center;text-align:center;line-height:1.5}
+.akbs-auth-v4 .crm-login-card{width:min(380px,100%);max-width:100%;padding:28px 0;background:transparent!important;border:0!important;box-shadow:none;backdrop-filter:none;border-radius:0}
+.akbs-auth-v4 .crm-auth-form{gap:14px;min-width:0}
+.akbs-auth-v4 .crm-login-heading{gap:6px;margin-bottom:5px}
+.akbs-auth-v4 .crm-login-heading h1{font-size:clamp(30px,3vw,38px);font-weight:760;letter-spacing:-.045em}
+.akbs-auth-v4 .crm-login-heading p{font-size:13px;line-height:1.5}
+.akbs-auth-v4 .crm-login-fields{gap:12px}
+.akbs-auth-v4 .crm-login-fields label{min-width:0;gap:6px}
+.akbs-auth-v4 .crm-login-fields label span{font-size:12px;font-weight:600}
+.akbs-auth-v4 :is(input,select){min-height:46px;border-radius:9px}
+.akbs-auth-v4 .crm-auth-row{justify-content:flex-end;align-items:center;flex-direction:row}
+.akbs-password-field{position:relative;min-width:0}
+.akbs-password-field input{padding-right:44px!important}
+.akbs-password-field button{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;color:var(--auth-muted);border-radius:7px;background:transparent}
+.akbs-password-field button:hover{color:var(--auth-text)}
+.akbs-auth-v4 .crm-login-submit{display:flex;align-items:center;justify-content:center;gap:10px;min-height:47px;border-radius:9px;font-weight:700}
+.akbs-auth-v4 .crm-signup-link{border-radius:9px;font-weight:650}
+.akbs-auth-v4 .crm-login-divider:before,.akbs-auth-v4 .crm-login-divider:after{background:var(--auth-line)}
+.akbs-auth-v4 .crm-login-footer-note{font-size:11px}
+.akbs-auth-v4 .crm-error{background:color-mix(in srgb,#c73548 10%,var(--auth-panel));color:var(--auth-text);border:1px solid #c73548;border-left-width:3px}
+.akbs-auth-v4 .crm-success{background:color-mix(in srgb,#168557 10%,var(--auth-panel));color:var(--auth-text);border-color:#168557}
+.akbs-auth-v4 :is(button,a,input,select):focus-visible{outline:2px solid var(--auth-accent);outline-offset:3px}
+html[data-akbs-motion="on"] .akbs-auth-v4 .crm-login-visual-copy h2,html[data-akbs-motion="on"] .akbs-auth-v4 .crm-login-heading h1{animation:akbs-login-text .55s cubic-bezier(.2,.75,.2,1) both}
+html[data-akbs-motion="on"] .akbs-auth-v4 .crm-login-visual-copy p{animation:akbs-login-text .55s .12s cubic-bezier(.2,.75,.2,1) both}
+@keyframes akbs-login-text{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media(max-width:900px){.akbs-auth-v4 .crm-login-shell{grid-template-columns:minmax(0,1fr);min-height:calc(100dvh - 32px);max-width:520px}.akbs-auth-v4 .crm-login-visual{display:none}.akbs-auth-v4 .crm-login-panel{padding:20px 24px}.akbs-auth-v4 .crm-login-mobile-brand{display:block;width:155px;margin:0 0 22px}.akbs-auth-v4 .crm-login-card{padding:22px 0}}
+@media(max-width:520px){.akbs-auth-v4.crm-login{padding:0;align-items:stretch}.akbs-auth-v4 .crm-login-shell{border:0;border-radius:0;min-height:100dvh}.akbs-auth-v4 .crm-login-panel{padding:18px 22px}.akbs-auth-v4 .crm-login-card{padding:20px 0}}

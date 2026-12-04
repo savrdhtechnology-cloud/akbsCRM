@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Eye, EyeOff, ShieldCheck, ArrowRight, Users, ClipboardList, ChartNoAxesCombined } from "lucide-react";
 import { AkbsLogo } from "./AkbsLogo";
 
 
@@ -40,51 +41,41 @@ export function AuthPortal({
 }: Props) {
   const [mode, setMode] = useState<Mode>("login");
   const [notice, setNotice] = useState("");
+  const [showPassword,setShowPassword]=useState(false);
+  const [attempted,setAttempted]=useState(false);
+  const visibleError=error && (attempted || !/^please sign in\.?$/i.test(error.trim())) ? error : "";
 
   const switchMode = (next: Mode) => {
     setNotice("");
     setMode(next);
+    setShowPassword(false);
+    setAttempted(false);
   };
 
   return (
-    <div className="crm-login akbs-auth-v3">
+    <div className="crm-login akbs-auth-v3 akbs-auth-v4">
       <div className="crm-login-shell">
         <section
           className="crm-login-visual"
           aria-label="AKBS CRM overview"
 
         >
-          <div className="crm-login-brand">
-            <AkbsLogo size="lg" />
-          </div>
-
-          <div className="crm-login-visual-copy">
-            <span className="crm-login-kicker">POULTRY BUSINESS WORKSPACE</span>
-            <h2>
-              Empowering Poultry Entrepreneurs
-              <span>Across India</span>
-            </h2>
-            <p>
-              A complete CRM to manage inquiries, customers, projects,
-              documentation, financing and growth — all in one place.
-            </p>
-          </div>
-
-          <div className="crm-login-feature-list">
-            <div><b>01</b><p><strong>Manage Customers</strong><span>From inquiry to project</span></p></div>
-            <div><b>02</b><p><strong>Track Projects</strong><span>DPR, proposals & financing</span></p></div>
-            <div><b>03</b><p><strong>Team Productivity</strong><span>Live activity, tasks & reports</span></p></div>
-            <div><b>04</b><p><strong>Partner Growth</strong><span>Partner records & business support</span></p></div>
-          </div>
-
-          <div className="crm-login-trust">
-            <span>Modern Farming Solutions</span>
-            <span>Expert Technical Support</span>
-            <span>End-to-End Project Assistance</span>
+          <div className="crm-login-brand"><AkbsLogo size="lg" /></div>
+          <div className="akbs-auth-visual-bottom">
+            <div className="crm-login-visual-copy">
+              <span className="crm-login-kicker"><i/> POULTRY BUSINESS WORKSPACE</span>
+              <h2>Better connected.<br/><span>Built for growth.</span></h2>
+              <p>Manage your poultry projects, customer relationships and daily operations in one secure workspace.</p>
+            </div>
+            <div className="akbs-auth-feature-row">
+              <span><Users size={15}/> Customers</span><span><ClipboardList size={15}/> Projects</span><span><ChartNoAxesCombined size={15}/> Operations</span>
+            </div>
+            <div className="akbs-auth-visual-caption">AKBS POULTRY FARMING <span>Healthy Birds · Better Tomorrow</span></div>
           </div>
         </section>
 
-        <section className="crm-login-panel">
+        <section className="crm-login-panel" aria-label="Staff account access">
+          <div className="akbs-auth-panel-top"><span><ShieldCheck size={15}/> STAFF WORKSPACE</span><span>AKBS CRM</span></div>
           <div className="crm-login-card">
             <div className="crm-login-mobile-brand"><AkbsLogo size="md" /></div>
 
@@ -93,6 +84,7 @@ export function AuthPortal({
                 className="crm-auth-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
+                  setAttempted(true);
                   const f = new FormData(e.currentTarget);
                   await onPasswordChange(
                     String(f.get("current") || ""),
@@ -109,7 +101,7 @@ export function AuthPortal({
                   <label><span>Current password</span><input name="current" type="password" required autoComplete="current-password" placeholder="Enter temporary password" /></label>
                   <label><span>New password</span><input name="password" type="password" required minLength={12} maxLength={72} autoComplete="new-password" placeholder="Create a secure new password" /></label>
                 </div>
-                {error && <p role="alert" className="crm-error">{error}</p>}
+                {visibleError && <p role="alert" className="crm-error">{visibleError}</p>}
                 <button className="primary crm-login-submit" disabled={busy}>{busy ? "Please wait…" : "Save password & continue →"}</button>
               </form>
             ) : mode === "login" ? (
@@ -117,6 +109,7 @@ export function AuthPortal({
                 className="crm-auth-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
+                  setAttempted(true);
                   setNotice("");
                   const f = new FormData(e.currentTarget);
                   await onLogin(
@@ -126,31 +119,31 @@ export function AuthPortal({
                 }}
               >
                 <div className="crm-login-heading">
-                  <span className="crm-eyebrow">SECURE STAFF PORTAL</span>
-                  <h1>Welcome back</h1>
-                  <p>Sign in with your registered AKBS staff account to access the CRM dashboard.</p>
+                  <span className="crm-eyebrow">ACCOUNT ACCESS</span>
+                  <h1>Sign in</h1>
+                  <p>Welcome back to your AKBS workspace.</p>
                 </div>
 
                 <div className="crm-login-fields">
                   <label><span>Email / Login ID</span><input name="login" required autoComplete="username" type="text" placeholder="Enter your email or login ID" /></label>
-                  <label><span>Password</span><input name="password" required type="password" minLength={1} maxLength={72} autoComplete="current-password" placeholder="Enter your password" /></label>
+                  <label><span>Password</span><div className="akbs-password-field"><input name="password" required type={showPassword?"text":"password"} minLength={1} maxLength={72} autoComplete="current-password" placeholder="Enter your password" /><button type="button" aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
                 </div>
 
                 <div className="crm-auth-row">
-                  <span className="crm-auth-helper">Registered staff access only</span>
+
                   <button type="button" className="crm-text-action" onClick={() => switchMode("forgot")}>Forgot password?</button>
                 </div>
 
-                {error && <p role="alert" className="crm-error">{error}</p>}
+                {visibleError && <p role="alert" className="crm-error">{visibleError}</p>}
                 {notice && <p role="status" className="crm-success">{notice}</p>}
 
-                <button className="primary crm-login-submit" disabled={busy}>{busy ? "Signing in…" : "Sign in securely →"}</button>
+                <button className="primary crm-login-submit" disabled={busy}>{busy ? "Signing in…" : <><span>Sign in securely</span><ArrowRight size={17}/></>}</button>
 
-                <div className="crm-login-divider"><span>New to AKBS CRM?</span></div>
-                <button type="button" className="crm-signup-link" onClick={() => switchMode("signup")}>Create account / Sign up</button>
+                <div className="crm-login-divider"><span>New staff member?</span></div>
+                <button type="button" className="crm-signup-link" onClick={() => switchMode("signup")}>Request staff access</button>
 
                 <div className="crm-login-footer-note">
-                  Staff access requires administrator approval.
+                  New accounts require administrator approval.
                 </div>
               </form>
             ) : mode === "signup" ? (
@@ -158,6 +151,7 @@ export function AuthPortal({
                 className="crm-auth-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
+                  setAttempted(true);
                   setNotice("");
                   const form = e.currentTarget;
                   const f = new FormData(form);
@@ -194,7 +188,7 @@ export function AuthPortal({
                   </label>
                 </div>
 
-                {error && <p role="alert" className="crm-error">{error}</p>}
+                {visibleError && <p role="alert" className="crm-error">{visibleError}</p>}
                 {notice && <p role="status" className="crm-success">{notice}</p>}
 
                 <button className="primary crm-login-submit" disabled={busy}>{busy ? "Submitting…" : "Submit sign-up request →"}</button>
@@ -205,6 +199,7 @@ export function AuthPortal({
                 className="crm-auth-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
+                  setAttempted(true);
                   setNotice("");
                   const form = e.currentTarget;
                   const f = new FormData(form);
@@ -229,7 +224,7 @@ export function AuthPortal({
                   <label><span>Registered Mobile Number</span><input name="phone" required type="tel" placeholder="+91" /></label>
                 </div>
 
-                {error && <p role="alert" className="crm-error">{error}</p>}
+                {visibleError && <p role="alert" className="crm-error">{visibleError}</p>}
                 {notice && <p role="status" className="crm-success">{notice}</p>}
 
                 <button className="primary crm-login-submit" disabled={busy}>{busy ? "Submitting…" : "Request password reset →"}</button>
@@ -237,10 +232,9 @@ export function AuthPortal({
               </form>
             )}
 
-            <div className="crm-security-note">
-              Protected AKBS workspace
-            </div>
+
           </div>
+          <div className="akbs-auth-panel-bottom"><ShieldCheck size={14}/> Authorized staff access only <span>·</span> AKBS Poultry Farming</div>
         </section>
       </div>
     </div>

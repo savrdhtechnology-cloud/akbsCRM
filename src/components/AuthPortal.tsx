@@ -53,8 +53,8 @@ export function AuthPortal({
   };
 
   return (
-    <div className="crm-login akbs-auth-v3 akbs-auth-v4">
-      <div className="crm-login-shell">
+    <div className="crm-login akbs-auth-v3 akbs-auth-v4 akbs-auth-unified">
+      <div className="crm-login-shell"><div className="akbs-auth-ambient" aria-hidden="true"/>
         <section
           className="crm-login-visual"
           aria-label="AKBS CRM overview"
@@ -81,7 +81,7 @@ export function AuthPortal({
 
             {user ? (
               <form
-                className="crm-auth-form"
+                key={user ? "password-change" : mode} className="crm-auth-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
                   setAttempted(true);
@@ -106,7 +106,7 @@ export function AuthPortal({
               </form>
             ) : mode === "login" ? (
               <form
-                className="crm-auth-form"
+                key={user ? "password-change" : mode} className="crm-auth-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
                   setAttempted(true);
@@ -148,7 +148,7 @@ export function AuthPortal({
               </form>
             ) : mode === "signup" ? (
               <form
-                className="crm-auth-form"
+                key={user ? "password-change" : mode} className="crm-auth-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
                   setAttempted(true);
@@ -196,7 +196,7 @@ export function AuthPortal({
               </form>
             ) : (
               <form
-                className="crm-auth-form"
+                key={user ? "password-change" : mode} className="crm-auth-form"
                 onSubmit={async (e) => {
                   e.preventDefault();
                   setAttempted(true);

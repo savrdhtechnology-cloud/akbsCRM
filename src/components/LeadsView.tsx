@@ -428,7 +428,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col min-h-0 overflow-hidden">
             <div className="shrink-0 px-4 pt-4 pb-0 space-y-3 border-b border-slate-100 bg-white">
             <div className="flex items-start justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3">
+              <div className="akbs-lead-profile flex items-start gap-3">
                 <div className={`w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center font-black text-sm shadow-sm ${getAvatarColor(currentLead.name)}`}>
                   {getInitials(currentLead.name)}
                 </div>
@@ -457,7 +457,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                       <MessageSquare className="w-4 h-4 fill-emerald-500 text-white" />
                     </a>
                     {currentLead.email && (
-                      <span className="text-slate-500 truncate max-w-[160px]">
+                      <span className="text-slate-500 break-all">
                         {currentLead.email}
                       </span>
                     )}
@@ -591,7 +591,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
             </div>
 
             {/* Sub-tabs bar */}
-            <div role="tablist" className="flex items-center gap-1 overflow-x-auto text-xs font-semibold -mb-px">
+            <div role="tablist" className="akbs-detail-tabs flex flex-wrap items-center gap-1 text-xs font-semibold -mb-px">
               {[
                 { id: 'overview', label: 'Overview' },
                 { id: 'project', label: 'Project Details' },
@@ -636,7 +636,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                 <CheckSquare className="w-3.5 h-3.5 text-emerald-700" />
                 <span>Quick Actions</span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-2 text-[11px]">
+              <div className="akbs-detail-actions grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
                 <button
                   onClick={() => onOpenQuickAction && onOpenQuickAction('call', currentLead)}
                   className="px-2 py-2 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 transition-all flex items-center justify-center gap-2 font-bold text-slate-700"

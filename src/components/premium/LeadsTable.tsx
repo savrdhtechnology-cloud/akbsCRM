@@ -181,35 +181,29 @@ export default function LeadsTable({data, leads, title = 'All Leads', subtitle =
     </div>}
 
     {!filtered.length ? <EmptyState title="No leads match these filters" text="Clear the search or choose another status tab to see more leads." action={<button className="pc-btn" onClick={() => { setQ(''); setStage('ALL'); setSource('ALL'); setState('ALL'); setOwner('ALL'); onTab('All'); }}>Reset filters</button>}/> :
-    view === 'list' ? <><div className="pc-table-wrap" tabIndex={0} aria-label="Leads table, scroll horizontally for more columns"><table className="pc-table">
+    view === 'list' ? <><div className="pc-table-wrap" tabIndex={0} aria-label="Leads table, fitted to available width"><table className="pc-table akbs-fit-leads">
       <thead><tr>
-        <th className="pc-check"><input type="checkbox" disabled={!selectable.length} checked={allPicked} onChange={toggleAll} aria-label="Select all leads on this page"/></th><th>#</th>
-        <th>Lead Name</th><th>Contact</th><th>Location</th><th>Requirement / Budget</th><th>Source</th><th>Lead Status</th><th>Registration</th><th>Stage</th><th>Owner</th><th>Created</th><th className="pc-col-xl">Last Activity</th><th>Actions</th>
+        <th className="pc-check"><input type="checkbox" disabled={!selectable.length} checked={allPicked} onChange={toggleAll} aria-label="Select all leads on this page"/></th>
+        <th>Lead name</th><th>Contact</th><th>Project / location</th><th>Source / status</th><th>Registration / stage</th><th>Owner / created</th><th>Actions</th>
       </tr></thead>
       <tbody>{rows.map((l, i) => { const act = lastActivity(l, data); return <tr key={l.id} onClick={() => actions.onOpen(l)} className={picked.has(l.id) ? 'picked' : ''} style={{animationDelay: `${i * 35}ms`}}>
         <td className="pc-check" onClick={e => e.stopPropagation()}><input type="checkbox" disabled={l.draftOnly} checked={picked.has(l.id)} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`}/></td>
-        <td className="pc-num">{(cur - 1) * size + i + 1}</td>
-        <td><span className="pc-lead"><Avatar name={l.name}/><span><b>{l.name}</b><small>{l.reference}</small></span></span></td>
+        <td><span className="pc-lead"><Avatar name={l.name}/><span><b>{l.name}</b><small>#{(cur-1)*size+i+1} · {l.reference}</small></span></span></td>
         <td className="pc-contact"><span><Phone size={13}/>{l.phone || '—'}</span>{l.email && <span className="muted"><Mail size={13}/>{l.email}</span>}</td>
-        <td><span className="pc-loc"><MapPin size={14}/>{l.location || 'To be confirmed'}</span></td>
-        <td className="pc-req"><b>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} Birds` : l.project_type || 'Requirement pending'}</b><small>{[l.capacity ? l.project_type : '', Number(l.project_cost) > 0 ? money(l.project_cost) : ''].filter(Boolean).join(' · ') || 'Budget not shared'}</small></td>
-        <td><span className="pc-source">{label(l.source || 'direct')}</span></td>
-        <td><StatusPill value={leadStatus(l)}/></td>
-        <td><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/></td>
-        <td className="pc-stage">{label(l.stage)}</td>
-        <td>{ownerCell(l)}</td>
-        <td className="pc-date">{shortDate(l.created_at)}<small>{shortTime(l.created_at)}</small></td>
-        <td className="pc-date pc-col-xl">{shortDate(act.at)}<small>{label(act.text)}</small></td>
+        <td className="pc-req"><b>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} Birds` : l.project_type || 'Requirement pending'}</b><small>{[l.capacity ? l.project_type : '', Number(l.project_cost)>0 ? money(l.project_cost) : ''].filter(Boolean).join(' · ') || 'Budget not shared'}</small><span className="pc-loc"><MapPin size={12}/>{l.location || 'To be confirmed'}</span></td>
+        <td><div className="akbs-cell-stack"><span className="pc-source">{label(l.source || 'direct')}</span><StatusPill value={leadStatus(l)}/></div></td>
+        <td><div className="akbs-cell-stack"><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/><small className="pc-stage">Stage: {label(l.stage)}</small></div></td>
+        <td><div className="akbs-cell-stack">{ownerCell(l)}<small>{shortDate(l.created_at)} · {shortTime(l.created_at)}</small><small title={label(act.text)}>Activity: {shortDate(act.at)} · {label(act.text)}</small></div></td>
         <td>{actionsCell(l)}</td>
       </tr>; })}</tbody>
     </table></div><div className="pc-lead-cards mobile-only">{rows.map((l, i) => <article key={l.id} className={`pc-lead-card ${picked.has(l.id) ? 'picked' : ''}`} style={{animationDelay: `${i * 40}ms`}} onClick={() => actions.onOpen(l)}>
-      <header><input type="checkbox" checked={picked.has(l.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`}/><Avatar name={l.name} size={42}/><div><b>{l.name}</b><small>{l.reference}</small></div><StatusPill value={leadStatus(l)}/></header>
-      <dl><dt>Contact</dt><dd>{l.phone}<small>{l.email}</small></dd><dt>Location</dt><dd>{l.location || '—'}</dd><dt>Requirement</dt><dd>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} birds` : l.project_type || '—'}</dd><dt>Registration</dt><dd><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/></dd><dt>Owner</dt><dd>{ownerOf(l, data.users)?.name || 'Unassigned'}</dd><dt>Stage</dt><dd>{label(l.stage)}</dd><dt>Source</dt><dd>{label(l.source)}</dd><dt>Created</dt><dd>{shortDate(l.created_at)}</dd><dt>Budget</dt><dd>{l.project_cost?money(l.project_cost):"Not shared"}</dd></dl>
+      <header><input type="checkbox" disabled={l.draftOnly} checked={picked.has(l.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`}/><Avatar name={l.name} size={42}/><div><b>{l.name}</b><small>{l.reference}</small></div><StatusPill value={leadStatus(l)}/></header>
+      <dl><dt>Contact</dt><dd>{l.phone}<small>{l.email}</small></dd><dt>Location</dt><dd>{l.location || '—'}</dd><dt>Requirement</dt><dd>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} birds` : l.project_type || '—'}</dd><dt>Registration</dt><dd><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/></dd><dt>Owner</dt><dd>{ownerOf(l, data.users)?.name || 'Unassigned'}</dd><dt>Stage</dt><dd>{label(l.stage)}</dd><dt>Source</dt><dd>{label(l.source)}</dd><dt>Created</dt><dd>{shortDate(l.created_at)}</dd><dt>Budget</dt><dd>{l.project_cost?money(l.project_cost):"Not shared"}</dd><dt>Last activity</dt><dd>{shortDate(lastActivity(l,data).at)} · {label(lastActivity(l,data).text)}</dd></dl>
       <footer>{actionsCell(l)}</footer>
     </article>)}</div></> :
     <div className="pc-lead-cards">{rows.map((l, i) => <article key={l.id} className={`pc-lead-card ${picked.has(l.id) ? 'picked' : ''}`} style={{animationDelay: `${i * 40}ms`}} onClick={() => actions.onOpen(l)}>
-      <header><input type="checkbox" checked={picked.has(l.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`}/><Avatar name={l.name} size={42}/><div><b>{l.name}</b><small>{l.reference}</small></div><StatusPill value={leadStatus(l)}/></header>
-      <dl><dt>Contact</dt><dd>{l.phone}<small>{l.email}</small></dd><dt>Location</dt><dd>{l.location || '—'}</dd><dt>Requirement</dt><dd>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} birds` : l.project_type || '—'}</dd><dt>Registration</dt><dd><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/></dd><dt>Owner</dt><dd>{ownerOf(l, data.users)?.name || 'Unassigned'}</dd><dt>Stage</dt><dd>{label(l.stage)}</dd><dt>Source</dt><dd>{label(l.source)}</dd><dt>Created</dt><dd>{shortDate(l.created_at)}</dd><dt>Budget</dt><dd>{l.project_cost?money(l.project_cost):"Not shared"}</dd></dl>
+      <header><input type="checkbox" disabled={l.draftOnly} checked={picked.has(l.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(l.id)} aria-label={`Select ${l.name}`}/><Avatar name={l.name} size={42}/><div><b>{l.name}</b><small>{l.reference}</small></div><StatusPill value={leadStatus(l)}/></header>
+      <dl><dt>Contact</dt><dd>{l.phone}<small>{l.email}</small></dd><dt>Location</dt><dd>{l.location || '—'}</dd><dt>Requirement</dt><dd>{l.capacity ? `${l.capacity.toLocaleString('en-IN')} birds` : l.project_type || '—'}</dd><dt>Registration</dt><dd><StatusPill kind="reg" value={registrationComplete(l) ? 'Complete' : 'Incomplete'}/></dd><dt>Owner</dt><dd>{ownerOf(l, data.users)?.name || 'Unassigned'}</dd><dt>Stage</dt><dd>{label(l.stage)}</dd><dt>Source</dt><dd>{label(l.source)}</dd><dt>Created</dt><dd>{shortDate(l.created_at)}</dd><dt>Budget</dt><dd>{l.project_cost?money(l.project_cost):"Not shared"}</dd><dt>Last activity</dt><dd>{shortDate(lastActivity(l,data).at)} · {label(lastActivity(l,data).text)}</dd></dl>
       <footer>{actionsCell(l)}</footer>
     </article>)}</div>}
 

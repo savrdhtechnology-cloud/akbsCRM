@@ -54,3 +54,64 @@ html[data-akbs-theme="aurora"] .akbs-premium-shell :is(.pc-card,.pc-kpi){box-sha
 @container (max-width:850px){.akbs-premium-shell .pc-detail-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:767px){.akbs-premium-shell .crm-header{height:auto;min-height:0;flex-shrink:0}.akbs-premium-shell .pc-main{padding:12px 10px 24px}.akbs-premium-shell .pc-detail-scroll{padding:8px}.akbs-premium-shell .pc-pager>div{justify-content:flex-start}.akbs-premium-shell .pc-lead-card .pc-row-actions{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.akbs-premium-shell *,.akbs-self-service *{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important}}
+
+/* Lead workspace fit: grouped columns preserve information without a wide fixed minimum. */
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads{width:100%!important;min-width:0!important;max-width:100%;table-layout:fixed}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads :is(th,td){width:auto!important;left:auto!important;right:auto!important;box-shadow:none!important;padding:8px 5px;white-space:normal;overflow-wrap:anywhere}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads :is(th,td):nth-child(1){width:4%!important}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads :is(th,td):nth-child(2){width:17%!important}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads :is(th,td):nth-child(3){width:18%!important}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads :is(th,td):nth-child(4){width:17%!important}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads :is(th,td):nth-child(5){width:11%!important}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads :is(th,td):nth-child(6){width:13%!important}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads :is(th,td):nth-child(7){width:12%!important}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads :is(th,td):nth-child(8){width:8%!important}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads thead th{position:sticky!important;top:0;background:var(--akbs-raised)!important;color:var(--akbs-text)!important;z-index:5}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads tbody td{position:static!important;background:var(--akbs-panel)!important}
+html[data-akbs-theme] .akbs-premium-shell .pc-table.akbs-fit-leads tbody tr:hover td{background:var(--akbs-raised)!important}
+.akbs-premium-shell .pc-table.akbs-fit-leads :is(.pc-lead,.pc-contact,.pc-owner,.pc-loc,.pc-pill,.pc-source,.pc-req){min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.akbs-premium-shell .pc-table.akbs-fit-leads :is(.pc-lead,.pc-owner){align-items:flex-start}
+.akbs-premium-shell .pc-table.akbs-fit-leads :is(.pc-lead,.pc-owner) .pc-avatar{flex-shrink:0;width:22px;height:22px;min-width:0}
+.akbs-premium-shell .pc-table.akbs-fit-leads .pc-pill{gap:3px;line-height:1.3;padding:4px 5px}
+.akbs-premium-shell .pc-table.akbs-fit-leads .pc-pill i{flex-shrink:0;width:5px;height:5px}
+.akbs-premium-shell .pc-table.akbs-fit-leads :is(.pc-contact,.pc-loc) svg{flex-shrink:0}
+.akbs-premium-shell .pc-table.akbs-fit-leads .pc-row-actions{flex-wrap:wrap!important;gap:4px;justify-content:center}
+.akbs-premium-shell .pc-table.akbs-fit-leads .pc-row-actions .pc-icon-btn{flex:0 0 25px}
+.akbs-cell-stack{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.akbs-premium-shell .pc-table.akbs-fit-leads .pc-loc{margin-top:4px;display:flex;align-items:flex-start;gap:3px}
+.akbs-premium-shell .pc-lead-card :is(dd,b){white-space:normal;overflow:visible;text-overflow:clip}
+.akbs-premium-shell .pc-lead-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+@container (max-width:790px){.akbs-premium-shell .pc-leads .pc-table-wrap{display:none!important}.akbs-premium-shell .pc-leads .pc-lead-cards.mobile-only{display:grid!important}}
+/* Lead dialog: center in viewport, scroll only content, adapt to available width. */
+.akbs-premium-shell .pc-detail-overlay{position:fixed;inset:0;z-index:60;padding:clamp(8px,1.5vw,24px);display:flex;align-items:center;justify-content:center}
+.akbs-premium-shell .pc-detail-dialog{width:min(1440px,100%);max-width:100%;max-height:calc(100dvh - clamp(16px,3vw,48px));min-height:0;overflow:hidden;border-radius:16px;border-color:var(--akbs-line)}
+.akbs-premium-shell .pc-detail-top{flex-shrink:0;padding:12px 18px}
+.akbs-premium-shell .pc-detail-top h2{color:var(--akbs-text)!important}
+.akbs-premium-shell .pc-detail-scroll{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:12px;margin:0}
+.akbs-premium-shell .pc-detail-grid{grid-template-columns:minmax(0,2.4fr) minmax(240px,1fr);gap:12px}
+.akbs-premium-shell .akbs-lead-profile{min-width:0;width:100%;align-items:flex-start}
+.akbs-premium-shell .akbs-lead-profile>div:last-child{min-width:0;flex:1}
+.akbs-premium-shell .akbs-detail-tabs{flex-wrap:wrap;overflow:visible}
+.akbs-premium-shell .akbs-detail-actions{grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr))}
+.akbs-premium-shell .akbs-detail-actions :is(button,a){min-width:0;min-height:42px;overflow-wrap:anywhere}
+.akbs-premium-shell .akbs-detail-actions svg{flex-shrink:0}
+@container (max-width:850px){.akbs-premium-shell .pc-detail-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.akbs-premium-shell .pc-detail-overlay{padding:6px}.akbs-premium-shell .pc-detail-dialog{max-height:calc(100dvh - 12px);border-radius:12px}.akbs-premium-shell .pc-detail-top{padding:10px}.akbs-premium-shell .pc-detail-scroll{padding:8px}}
+/* Follow-up board: responsive lanes, no drag-to-status side effects. */
+.akbs-followup-views{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.akbs-followup-views button[aria-pressed=true]{background:var(--akbs-primary)!important;color:#fff!important;border-color:transparent!important}
+.akbs-followup-pipeline{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;align-items:start}
+.akbs-pipeline-lane{min-width:0;background:var(--akbs-raised);border:1px solid var(--akbs-line);border-radius:14px;padding:10px}
+.akbs-pipeline-lane>header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 12px;color:var(--akbs-text)}
+.akbs-pipeline-lane>header h2{font-size:13px;font-weight:700}
+.akbs-pipeline-lane>header b{border-radius:999px;padding:2px 8px;background:var(--akbs-panel)}
+.akbs-pipeline-lane[data-stage=overdue]{border-top:3px solid #ef4444}
+.akbs-pipeline-lane[data-stage=today]{border-top:3px solid #eab308}
+.akbs-pipeline-lane[data-stage=upcoming]{border-top:3px solid #3b82f6}
+.akbs-pipeline-lane[data-stage=completed]{border-top:3px solid #22c55e}
+.akbs-pipeline-lane[data-stage=unscheduled]{border-top:3px solid var(--akbs-muted)}
+.akbs-pipeline-lane>div{display:grid;gap:8px}
+.akbs-pipeline-lane .akbs-followup-card{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:10px;min-width:0}
+.akbs-pipeline-lane .akbs-followup-card>div{min-width:0}
+.akbs-pipeline-lane .akbs-followup-actions{align-self:stretch;justify-content:flex-end}
+.akbs-pipeline-empty{padding:12px;color:var(--akbs-muted);font-size:12px;text-align:center}

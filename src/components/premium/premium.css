@@ -634,3 +634,14 @@
  .pc-visitors-live-list time{font-size:9px}
 }
 @media(max-width:420px){.pc-visitors-kpis{grid-template-columns:1fr 1fr!important}.pc-visitors-kpis .pc-kpi{padding:12px 10px;gap:4px 8px}.pc-visitors-kpis .pc-kpi-icon{width:38px;height:38px}.pc-visitors-kpis .pc-kpi-value{font-size:25px}}
+
+/* Visitor chart: sparse axis labels, full daily data, theme-aware bars. */
+.pc-visitors-main-grid{align-items:start}
+.pc-visitors-main-grid>.pc-card{min-width:0}
+.pc-visitors .pc-visitors-chart{height:clamp(220px,34vh,340px);padding:14px 8px 30px;gap:2px;overflow:visible;min-width:0}
+.pc-visitors .pc-visitors-chart-col{min-width:0;flex:1 1 0}
+.pc-visitors .pc-visitors-chart-col>span{width:min(100%,18px);min-height:0;background:linear-gradient(180deg,var(--akbs-gold,#22d3ee),var(--akbs-primary,#6d55e9));box-shadow:none}
+.pc-visitors .pc-visitors-chart-col small{font-family:var(--akbs-body-font,inherit);font-size:10px;color:var(--akbs-muted,var(--pc-muted));line-height:1.2;top:calc(100% + 8px);left:50%;transform:translateX(-50%)}
+.pc-visitors .pc-visitors-chart-col .axis-first{left:0;transform:none}
+.pc-visitors .pc-visitors-chart-col .axis-last{left:auto;right:0;transform:none}
+@media(max-width:600px){.pc-visitors .pc-visitors-chart-col .axis-middle{display:none}.pc-visitors .pc-visitors-chart{gap:1px}}

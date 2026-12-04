@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { AkbsLogo } from "./AkbsLogo";
-import broilerHeroImg from "../assets/images/broiler_farmer_hero_1790287489096.jpg";
+
 
 type Mode = "login" | "signup" | "forgot";
 
@@ -47,22 +47,19 @@ export function AuthPortal({
   };
 
   return (
-    <div className="crm-login">
+    <div className="crm-login akbs-auth-v3">
       <div className="crm-login-shell">
         <section
           className="crm-login-visual"
           aria-label="AKBS CRM overview"
-          style={{
-            backgroundImage:
-              `linear-gradient(90deg,rgba(247,251,248,.98) 0%,rgba(247,251,248,.90) 38%,rgba(247,251,248,.26) 72%,rgba(5,50,34,.12) 100%),url(${broilerHeroImg})`,
-          }}
+
         >
           <div className="crm-login-brand">
             <AkbsLogo size="lg" />
           </div>
 
           <div className="crm-login-visual-copy">
-            <span className="crm-login-kicker">AKBS POULTRY FARMING</span>
+            <span className="crm-login-kicker">POULTRY BUSINESS WORKSPACE</span>
             <h2>
               Empowering Poultry Entrepreneurs
               <span>Across India</span>
@@ -129,8 +126,8 @@ export function AuthPortal({
                 }}
               >
                 <div className="crm-login-heading">
-                  <span className="crm-eyebrow">WELCOME TO</span>
-                  <h1>AKBS CRM</h1>
+                  <span className="crm-eyebrow">SECURE STAFF PORTAL</span>
+                  <h1>Welcome back</h1>
                   <p>Sign in with your registered AKBS staff account to access the CRM dashboard.</p>
                 </div>
 
@@ -153,7 +150,7 @@ export function AuthPortal({
                 <button type="button" className="crm-signup-link" onClick={() => switchMode("signup")}>Create account / Sign up</button>
 
                 <div className="crm-login-footer-note">
-                  CRM access is granted only after AKBS admin approval.
+                  Staff access requires administrator approval.
                 </div>
               </form>
             ) : mode === "signup" ? (
@@ -241,7 +238,7 @@ export function AuthPortal({
             )}
 
             <div className="crm-security-note">
-              Secure staff portal · Valid Login ID and Password are required for CRM access.
+              Protected AKBS workspace
             </div>
           </div>
         </section>

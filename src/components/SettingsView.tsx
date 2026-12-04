@@ -12,6 +12,7 @@ import {
 
 export const SettingsView: React.FC = () => {
   const [saved, setSaved] = useState(false);
+  const [settingsTab,setSettingsTab]=useState<"appearance"|"business">("appearance");
   const [companyName, setCompanyName] = useState('AKBS POULTRY FARMING PVT. LTD.');
   const [gstin, setGstin] = useState('');
   const [regNo, setRegNo] = useState('');
@@ -45,18 +46,12 @@ export const SettingsView: React.FC = () => {
   };
 
   return (
-    <div className="p-4 lg:p-6 space-y-6 max-w-[1200px] mx-auto">
+    <div className="akbs-settings-workspace p-3 space-y-3 max-w-[1500px] mx-auto">
       <div>
-        <h1 className="text-xl lg:text-2xl font-bold text-slate-900 tracking-tight">
-          System & Business Settings
-        </h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Enter verified company details and manually sourced market rates.
-        </p>
+        <div className="akbs-studio-tabs" role="group" aria-label="Settings sections"><button type="button" aria-pressed={settingsTab==="appearance"} onClick={()=>setSettingsTab("appearance")}>Appearance</button><button type="button" aria-pressed={settingsTab==="business"} onClick={()=>setSettingsTab("business")}>Business settings</button></div>
       </div>
 
-      <AppearanceSettings />
-      <form onSubmit={handleSave} className="space-y-6">
+      {settingsTab==="appearance"?<AppearanceSettings />:(<form onSubmit={handleSave} className="space-y-6">
         {/* Daily Mandi Rate Board */}
         <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -190,7 +185,7 @@ export const SettingsView: React.FC = () => {
             <span>Save Configuration</span>
           </button>
         </div>
-      </form>
+      </form>)}
     </div>
   );
 };

@@ -246,7 +246,7 @@ export const TeamManagementView: React.FC = () => {
   const activePartnerCount=partnerRecords.filter(r=>['active','approved'].includes(String(r.data?.status||'').toLowerCase())).length;
 
   return (
-    <div className="p-4 lg:p-6 max-w-[1450px] mx-auto space-y-5">
+    <div className="akbs-team-workspace p-3 max-w-[1440px] mx-auto space-y-3">
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
@@ -273,7 +273,7 @@ export const TeamManagementView: React.FC = () => {
             <Plus className="w-4 h-4"/> Add Partner
           </button>
         </div>
-        <div className="grid grid-cols-3 gap-2 min-w-[390px] max-w-full">
+        <div className="grid grid-cols-3 gap-2 min-w-0 max-w-full">
           <Stat label="Staff" value={staff.length} icon={<Users/>}/>
           <Stat label="Active Partners" value={activePartnerCount} icon={<Handshake/>}/>
           <Stat label="Pending Approval" value={pendingCount} icon={<Clock3/>}/>
@@ -296,11 +296,11 @@ export const TeamManagementView: React.FC = () => {
         {message && <div className="mx-4 mt-4 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-semibold text-emerald-800">{message}</div>}
 
         {tab==='employees' ? (
-          <div className="p-4 grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div className="akbs-team-grid p-3 grid gap-3">
             {visibleStaff.map(u=>{
               const m=employeeMetrics(u);
               return (
-                <div key={u.id} className="rounded-2xl border border-slate-200 p-4 bg-white hover:shadow-md transition-shadow">
+                <div key={u.id} className="akbs-team-card rounded-xl border border-slate-200 p-3 bg-white hover:shadow-md transition-shadow">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
                       <div className="w-11 h-11 rounded-xl bg-[#0b3824] text-white grid place-items-center font-black">{u.name?.slice(0,1)?.toUpperCase()}</div>
@@ -313,41 +313,41 @@ export const TeamManagementView: React.FC = () => {
                     <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${u.active?'bg-emerald-100 text-emerald-800':'bg-rose-100 text-rose-800'}`}>{u.active?'ACTIVE':'TERMINATED'}</span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+                  <div className="akbs-team-metrics grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
                     <Metric label={u.role==='MANAGER' ? 'Team Leads' : 'Assigned Leads'} value={m.assigned}/>
                     <Metric label="Converted" value={m.converted}/>
                     <Metric label="Follow-ups" value={`${m.completedFollowups}/${m.totalFollowups}`}/>
                     <Metric label="Tasks Done" value={`${m.completedTasks}/${m.totalTasks}`}/>
                   </div>
 
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-2">
-                    <MiniMetric label="New" value={m.newLeads}/>
-                    <MiniMetric label="Contacted" value={m.contacted}/>
-                    <MiniMetric label="Qualified" value={m.qualified}/>
-                    <MiniMetric label="Site Visit" value={m.siteVisit}/>
-                    <MiniMetric label="Proposal/DPR" value={m.proposal}/>
-                    <MiniMetric label="Visits Done" value={`${m.completedVisits}/${m.totalVisits}`}/>
-                  </div>
 
-                  <div className="mt-4 rounded-xl bg-slate-50 border border-slate-100 p-3">
+
+                  <div className="akbs-team-score mt-2 rounded-lg bg-slate-50 border border-slate-100 p-2">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="font-bold text-slate-700 flex items-center gap-1.5"><TrendingUp className="w-3.5 h-3.5 text-emerald-700"/>Performance Score</span>
                       <span className="font-black text-emerald-800">{m.score}%</span>
                     </div>
                     <div className="h-2 bg-slate-200 rounded-full overflow-hidden mt-2"><div className="h-full bg-emerald-600 transition-all" style={{width:`${m.score}%`}}/></div>
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <p className="text-[9px] text-slate-400">Weighted from conversion, follow-ups, tasks and site visits.</p>
+                      <span className="text-[10px] text-slate-400">Weighted performance</span>
                       <button
                         type="button"
-                        onClick={()=>setExpandedPerformanceId(expandedPerformanceId===u.id?'':u.id)}
+                        aria-expanded={expandedPerformanceId===u.id} onClick={()=>setExpandedPerformanceId(expandedPerformanceId===u.id?'':u.id)}
                         className="text-[10px] font-black text-emerald-700 hover:text-emerald-900"
                       >
-                        {expandedPerformanceId===u.id?'Hide Details':'View Performance'}
+                        {expandedPerformanceId===u.id?'Close details':'View details'}
                       </button>
                     </div>
 
                     {expandedPerformanceId===u.id && (
-                      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3">
+                      <div className="akbs-team-inspector" onClick={()=>setExpandedPerformanceId('')}><section role="dialog" aria-modal="true" aria-label="Employee performance details" className="akbs-inspector bg-white border border-slate-200 rounded-xl p-4" onClick={e=>e.stopPropagation()}><header className="akbs-inspector-head"><div><h2 className="font-black">{u.name}</h2><p className="text-xs text-slate-500">Performance & pipeline breakdown</p></div><button type="button" aria-label="Close employee details" onClick={()=>setExpandedPerformanceId('')}><X size={18}/></button></header><div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <MiniMetric label="New" value={m.newLeads}/>
+                    <MiniMetric label="Contacted" value={m.contacted}/>
+                    <MiniMetric label="Qualified" value={m.qualified}/>
+                    <MiniMetric label="Site Visit" value={m.siteVisit}/>
+                    <MiniMetric label="Proposal/DPR" value={m.proposal}/>
+                    <MiniMetric label="Visits Done" value={`${m.completedVisits}/${m.totalVisits}`}/>
+                  </div><p className="text-xs text-slate-500 mt-3">Weighted from conversion, follow-ups, tasks and site visits.</p><div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3">
                         <ScoreLine label="Lead Conversion" value={m.conversionScore} weight="40%"/>
                         <ScoreLine label="Follow-up Completion" value={m.followupScore} weight="25%"/>
                         <ScoreLine label="Task Completion" value={m.taskScore} weight="20%"/>
@@ -357,11 +357,11 @@ export const TeamManagementView: React.FC = () => {
                             <b>Managed Team:</b> {m.teamSize} employee(s) · <b>Team Leads:</b> {m.assigned} · <b>Converted:</b> {m.converted}
                           </div>
                         )}
-                      </div>
+                      </div></section></div>
                     )}
                   </div>
 
-                  <div className="mt-4 flex flex-wrap gap-2 justify-end">
+                  <div className="mt-2 flex flex-wrap gap-2 justify-end">
                     {u.id!==crm.user.id && (
                       <button disabled={busyId===u.id} onClick={()=>updateStaff(u,!u.active)} className={`px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 ${u.active?'bg-rose-50 text-rose-700 border border-rose-200':'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
                         {u.active?<UserX className="w-3.5 h-3.5"/>:<UserCheck className="w-3.5 h-3.5"/>}

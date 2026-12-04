@@ -181,7 +181,7 @@ export const ApplicationProgressTimeline: React.FC<Props> = ({
       </div>
 
       <div className={`relative overflow-x-auto ${compact?'p-3 sm:p-4':'p-4 sm:p-6'}`}>
-        <div className={`${compact ? 'min-w-[560px] gap-2' : 'min-w-[660px] gap-4'} grid grid-cols-6 relative`}>
+        <div className={`${compact ? 'akbs-compact-stages gap-2' : 'min-w-[660px] gap-4'} grid grid-cols-6 relative`}>
           <div className={`absolute left-[8%] right-[8%] ${compact ? 'top-[23px] h-0.5' : 'top-[31px] h-1'} rounded-full bg-slate-100 overflow-hidden`}>
             <div
               className="h-full origin-left bg-gradient-to-r from-emerald-500 via-emerald-400 to-emerald-300 motion-safe:animate-[lineSweep_1.2s_ease-out_both]"

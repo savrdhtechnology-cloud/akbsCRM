@@ -81,6 +81,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
   const crm=useCrm();
   const [section,setSection]=useState<'pipeline'|'incomplete'>('pipeline');
   const [noteError,setNoteError]=useState('');
+  const [insight,setInsight]=useState<"activity"|"note"|"followup"|"documents"|null>(null);
   const [employeeQuotationRequests,setEmployeeQuotationRequests]=useState<any[]>([]);
   const [feeConfig,setFeeConfig]=useState<any>({payableFee:2999});
   const isEmployeePortal = crm.user.role === 'EMPLOYEE';
@@ -727,7 +728,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
               />
             )}
 
-            <div className="grid xl:grid-cols-2 gap-3">
+            <details className="akbs-disclosure"><summary>Basic information & project requirement</summary><div className="grid xl:grid-cols-2 gap-3">
             {/* Basic Information Box */}
             <div className="bg-slate-50/60 rounded-xl p-3.5 border border-slate-200/80 space-y-2 text-xs">
               <div className="flex items-center gap-2 font-bold text-slate-900 border-b border-slate-200/60 pb-1.5">
@@ -814,6 +815,8 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
 
             </div>
 
+            </details>
+            <details className="akbs-disclosure"><summary>Status, ownership & remarks</summary>
             {/* Current Status Box */}
             <div className="bg-slate-50/60 rounded-xl p-3.5 border border-slate-200/80 space-y-2 text-xs">
               <div className="flex items-center gap-2 font-bold text-slate-900 border-b border-slate-200/60 pb-1.5">
@@ -863,6 +866,8 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
               </div>
             </div>
 
+            </details>
+            <details className="akbs-disclosure"><summary>Similar leads / suggestions</summary>
             {/* Similar Leads / Suggestions */}
             <div className="pt-2 border-t border-slate-100 space-y-2">
               <div className="flex items-center justify-between text-xs">
@@ -891,6 +896,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                 ))}
               </div>
             </div>
+            </details>
               </>
             )}
 
@@ -1138,15 +1144,15 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
         </div>
 
         {/* ================= COLUMN 3: Activity Log, Notes, Follow-ups, Documents (3 cols) ================= */}
-        <div className={isEmployeePortal ? 'hidden' : 'pc-detail-aside'}>
+        <div className={isEmployeePortal ? 'hidden' : 'pc-detail-aside akbs-lead-insights'}><div className="akbs-insight-nav"><h3>Lead workspace</h3>{([{id:'activity',label:'Activity log'},{id:'note',label:'Notes & add note'},{id:'followup',label:'Follow-ups'},{id:'documents',label:'Documents'}] as const).map(item=><button type="button" key={item.id} aria-expanded={insight===item.id} onClick={()=>setInsight(insight===item.id?null:item.id)}>{item.label}<span>›</span></button>)}</div><div className="akbs-insight-panel" hidden={!insight}><header className="akbs-inspector-head"><b>{insight==='note'?'Notes':insight==='activity'?'Activity log':insight==='followup'?'Follow-ups':'Documents'}</b><button type="button" aria-label="Close detail panel" onClick={()=>setInsight(null)}>×</button></header>
           {/* Timeline / Activity Log */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+          <div hidden={insight!=='activity'} className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-emerald-700" />
                 <span>Timeline / Activity Log</span>
               </h3>
-              <button onClick={() => setActiveDetailTab('activities')} className="text-[11px] text-emerald-700 font-semibold hover:underline">
+              <button onClick={() => {setActiveDetailTab('activities');setInsight(null);}} className="text-[11px] text-emerald-700 font-semibold hover:underline">
                 View All
               </button>
             </div>
@@ -1158,7 +1164,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
           </div>
 
           {/* Add Note Card */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-2.5">
+          <div hidden={insight!=='note'} className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-2.5">
             <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-emerald-700" />
               <span>Add Note</span>
@@ -1206,13 +1212,13 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
           </div>
 
           {/* Upcoming Follow-ups Card */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
+          <div hidden={insight!=='followup'} className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-emerald-700" />
                 <span>Upcoming Follow-ups</span>
               </h3>
-              <button onClick={() => setActiveDetailTab('followups')} className="text-[11px] text-emerald-700 font-semibold hover:underline">
+              <button onClick={() => {setActiveDetailTab('followups');setInsight(null);}} className="text-[11px] text-emerald-700 font-semibold hover:underline">
                 View All
               </button>
             </div>
@@ -1221,7 +1227,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
           </div>
 
           {/* Related Documents Card */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-2.5">
+          <div hidden={insight!=='documents'} className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 space-y-2.5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">
               <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                 <Paperclip className="w-3.5 h-3.5 text-emerald-700" />
@@ -1237,7 +1243,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
               {relatedDocuments.length?relatedDocuments.slice(0,5).map(doc=><button type="button" key={doc.id} onClick={()=>setActiveDetailTab('documents')} className="w-full text-left p-2 rounded-xl border border-slate-200 bg-slate-50"><b>{doc.name}</b><small className="block">{doc.fileSize} · {doc.uploadDate}</small></button>):<p>No documents linked to this lead.</p>}
             </div>
           </div>
-        </div>
+        </div></div>
       </div>
 
       {/* Soft Quotation Modal is never available to employees; employees can only request manager review. */}

@@ -52,7 +52,7 @@ export const CommunicationView: React.FC<CommunicationViewProps> = ({ leads }) =
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 h-[650px]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-[360px]">
         {/* Left: Farmers List */}
         <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200/80 shadow-xs flex flex-col overflow-hidden">
           <div className="p-3 border-b border-slate-100">

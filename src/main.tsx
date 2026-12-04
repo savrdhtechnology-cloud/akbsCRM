@@ -14,6 +14,7 @@ import './components/premium/portal-theme.css';
 import './components/premium/appearance.css';
 import './components/premium/responsive-studio.css';
 import './components/premium/cyan-intelligence.css';
+import './components/premium/compact-workspace.css';
 import {applyAppearance,loadAppearance,routeScope} from './components/premium/appearance';
 
 const path = window.location.pathname;

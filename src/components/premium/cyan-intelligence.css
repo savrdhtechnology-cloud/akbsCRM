@@ -90,3 +90,5 @@ html[data-akbs-motion="on"] .akbs-auth-v3 :is(.crm-login-card,.crm-login-visual-
 @media(max-width:520px){.akbs-studio-v3 .akbs-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.akbs-studio-v3 .akbs-theme-demo-cards{grid-template-columns:repeat(3,minmax(0,1fr))}.akbs-studio-v3 .akbs-theme-demo{grid-template-columns:20% 1fr}.akbs-studio-footer{position:static}.akbs-auth-v3 .crm-login-panel{padding:12px}}
 @media(prefers-reduced-motion:reduce){.akbs-auth-v3 *,.akbs-studio-v3 *,.akbs-premium-shell .pc-main{animation:none!important;transition:none!important}}
 html[data-akbs-motion="off"] :is(.akbs-auth-v3,.akbs-studio-v3) *,html[data-akbs-motion="off"] .akbs-premium-shell .pc-main{animation:none!important}
+
+.akbs-studio-footer{position:static!important;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 0}.akbs-save-indicator{flex:1 1 200px;min-width:0;color:var(--akbs-text);font-size:12px;overflow-wrap:anywhere}.akbs-save-indicator[data-error=true]{color:#ff8795}.akbs-studio-footer button:disabled{opacity:.6;cursor:wait}

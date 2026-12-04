@@ -1,16 +1,38 @@
-import React,{useEffect,useState} from 'react';
-import {applyAppearance,loadAppearance,saveAppearance,resolveTheme,scopes,themes,fontLabels,cinematic,accents,type FontId,type Density,type MotionLevel,type NumberStyle,type Appearance,type Scope} from './appearance';
+import React,{useEffect,useRef,useState} from 'react';
+import {useCrm} from '../../lib/crm';
+import {applyAppearance,loadAppearance,saveAppearance,resolveTheme,scopes,themes,fontLabels,cinematic,accents,normalizeAppearance,APPEARANCE_RECORD_KEY,type FontId,type Density,type MotionLevel,type NumberStyle,type Appearance,type Scope} from './appearance';
 export function AppearanceSettings(){
- const [saved,setSaved]=useState(loadAppearance);
+ const crm=useCrm();
+ const role=crm.user.role.toLowerCase() as Scope;
+ const record=crm.records.find(r=>r.kind==='settings'&&r.data?.key===APPEARANCE_RECORD_KEY);
+ const [saved,setSaved]=useState(()=>record?.data?.appearance?normalizeAppearance(record.data.appearance):loadAppearance());
  const [draft,setDraft]=useState<Appearance>(saved);
  const [scope,setScope]=useState<Scope>('all');
  const [notice,setNotice]=useState('');
+ const [busy,setBusy]=useState(false);
+ const [failed,setFailed]=useState(false);
+ const committed=useRef(saved);
+ const dirty=JSON.stringify(normalizeAppearance(draft))!==JSON.stringify(normalizeAppearance(saved));
  const [tab,setTab]=useState<'themes'|'typography'|'motion'>('themes');
- useEffect(()=>()=>applyAppearance(loadAppearance(),'admin'),[]);
- const preview=(next:Appearance,target:Scope)=>{setDraft(next);applyAppearance(next,target);setNotice('Preview only — save to keep these changes.');};
+ useEffect(()=>()=>applyAppearance(committed.current,role),[role]);
+ const preview=(next:Appearance,target:Scope)=>{setDraft(next);applyAppearance(next,target);setFailed(false);setNotice('Unsaved preview — choose Save appearance.');};
  const selected=resolveTheme(draft,scope);
+ async function persist(){
+  if(busy)return;setBusy(true);setFailed(false);setNotice('Saving appearance…');
+  const next=normalizeAppearance(draft);
+  try{
+   if(crm.user.role==='ADMIN'){
+    const current=crm.records.find(r=>r.kind==='settings'&&r.data?.key===APPEARANCE_RECORD_KEY);
+    await crm.command('record_save',{...(current?{id:current.id,version:current.version}:{}),kind:'settings',data:{key:APPEARANCE_RECORD_KEY,appearance:next}});
+   }
+   committed.current=next;setSaved(next);setDraft(next);applyAppearance(next,role);
+   try{saveAppearance(next);}catch(e){if(crm.user.role!=='ADMIN')throw e;setNotice('Saved to CRM. Browser cache unavailable.');return;}
+   setNotice(crm.user.role==='ADMIN'?'Saved to CRM and this browser.':'Saved to this browser.');
+  }catch(e){setFailed(true);setNotice('Save failed: '+(e instanceof Error?e.message:String(e)));}
+  finally{setBusy(false);}
+ }
  return <section className="akbs-appearance akbs-studio-v3">
- <div className="akbs-appearance-head"><div><span className="akbs-studio-kicker">DESIGN SYSTEM / PERSONALIZATION</span><h2>Appearance Studio</h2><p>Customize your workspace with a live visual preview.</p></div><span>Local preferences</span></div>
+ <div className="akbs-appearance-head"><div><span className="akbs-studio-kicker">DESIGN SYSTEM / PERSONALIZATION</span><h2>Appearance Studio</h2><p>Customize your workspace with a live visual preview.</p></div><span>{crm.user.role==='ADMIN'?'CRM settings':'Local preferences'}</span></div>
  <label>Apply to <select value={scope} onChange={e=>{const s=e.target.value as Scope;setScope(s);applyAppearance(draft,s);}}>{scopes.map(s=><option key={s} value={s}>{s==='all'?'All portals':s==='admin'?'Super Admin':s.charAt(0).toUpperCase()+s.slice(1)}</option>)}</select></label>
  <div className="akbs-studio-feature"><div><span className="akbs-studio-kicker">NEW TEMPLATE · FULL CINEMATIC</span><h3>SAVRDH Cyan Intelligence</h3><p>Deep navy glass, neon cyan, compact navigation and lightweight cinematic motion.</p><button type="button" className="akbs-cyan-apply" onClick={()=>preview(cinematic(draft,scope),scope)}>Apply Full Cinematic Template</button></div><div className="akbs-cyan-preview" aria-label="Illustrative cyan dashboard preview"><div className="akbs-cyan-preview-top">AKBS CRM <span>Overview</span></div><div className="akbs-cyan-preview-kpis">{['Leads','Projects','Customers'].map((x,i)=><div key={x}><small>{x}</small><b>{[17,8,12][i]}</b></div>)}</div><div className="akbs-cyan-preview-bars">{[28,44,36,68,53,80,64,90].map((x,i)=><i key={i} style={{height:x+'%',animationDelay:i*60+'ms'}}/>)}</div></div></div>
  <div className="akbs-studio-tabs" role="group" aria-label="Appearance sections">{(['themes','typography','motion'] as const).map(x=><button key={x} type="button" aria-pressed={tab===x} onClick={()=>setTab(x)}>{x==='themes'?'Themes':x==='typography'?'Typography & density':'Motion & effects'}</button>)}</div>
@@ -34,7 +56,7 @@ export function AppearanceSettings(){
  <label>Animation intensity<select value={draft.intensity||(draft.motion?'medium':'off')} onChange={e=>preview({...draft,intensity:e.target.value as MotionLevel,motion:e.target.value!=='off'},scope)}>{['off','low','medium','premium'].map(v=><option key={v}>{v}</option>)}</select></label>
  <div className="akbs-font-sample"><h3>AKBS Poultry Farming</h3><p>Lead management and project proposals</p><b className="font-mono">₹1,25,000 · 20,000 Birds</b></div>
  </div>}<p>Named fonts use installed fonts with system fallbacks; font and density preferences are shared across local portals.</p>
- <div className="akbs-appearance-actions akbs-studio-footer"><button type="button" className="pc-btn" onClick={()=>preview({themes:{},motion:true,bodyFont:'system',headingFont:'system',numeric:'tabular',density:'compact',intensity:'medium'},scope)}>Reset defaults</button><button type="button" className="pc-btn" onClick={()=>{setDraft(saved);applyAppearance(saved,'admin');setNotice('Preview cancelled.');}}>Cancel preview</button><button type="button" className="pc-btn gold" onClick={()=>{try{saveAppearance(draft);setSaved(draft);applyAppearance(draft,'admin');setNotice('Appearance saved on this browser.');}catch{setNotice('Unable to save browser settings.');}}}>Save appearance</button></div>
- <p role="status">{notice}</p><p>Preferences persist on this browser and origin. They do not publish to other devices or the separate public website.</p>
+ <div className="akbs-appearance-actions akbs-studio-footer"><span className="akbs-save-indicator" role={failed?"alert":"status"} data-error={failed}>{notice||(dirty?"Unsaved changes":"Saved settings")}</span><button type="button" className="pc-btn" onClick={()=>preview({themes:{},motion:true,bodyFont:'system',headingFont:'system',numeric:'tabular',density:'compact',intensity:'medium'},scope)}>Reset defaults</button><button type="button" className="pc-btn" onClick={()=>{setDraft(saved);applyAppearance(saved,role);setFailed(false);setNotice('Preview cancelled.');}}>Cancel preview</button><button type="button" className="pc-btn gold" disabled={busy} onClick={()=>void persist()}>{busy?'Saving…':'Save appearance'}</button></div>
+ <p>Admin settings are saved using the existing CRM settings record. Other portal routes use browser preferences; the separate public website is not changed.</p>
  </section>
 }

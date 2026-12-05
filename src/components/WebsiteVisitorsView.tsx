@@ -65,6 +65,8 @@ export function WebsiteVisitorsView() {
     return () => window.clearInterval(timer);
   }, [load]);
 
+  const whatsappPage = data.pages.find(page => page.path === "/whatsapp");
+  const whatsappRecent = data.recent.filter(visit => visit.path === "/whatsapp");
   const maxViews = Math.max(1, ...data.daily.map(point => Number(point.views) || 0));
   const maxSource = Math.max(1, ...data.sources.map(row => Number(row.visits) || 0));
   const maxDevice = Math.max(1, ...data.devices.map(row => Number(row.visits) || 0));
@@ -109,6 +111,7 @@ export function WebsiteVisitorsView() {
       </article>
     </div>
 
+    <article className="pc-card"><header className="pc-card-head"><h3>WhatsApp inquiry page visits</h3></header><p>Anonymous visits to /whatsapp, not confirmed inquiries or messages.</p><div className="pc-mini-kpis"><div><small>Page visits (when in top pages)</small><b>{whatsappPage?.views ?? '—'}</b></div><div><small>Unique sessions</small><b>{whatsappPage?.visitors ?? '—'}</b></div></div><ul className="pc-visitors-live-list">{whatsappRecent.map((visit,index)=><li key={visit.at+index}><span>{visit.source || 'Direct'} · {visit.device}</span><time>{dateTime(visit.at)}</time></li>)}</ul><small>Recent activity is limited to the latest 50 website visits.</small></article>
     <div className="pc-grid-2 pc-visitors-main-grid">
       <article className="pc-card">
         <header className="pc-card-head"><h3><Activity size={18}/>Traffic trend <small>Last {range} days</small></h3></header>

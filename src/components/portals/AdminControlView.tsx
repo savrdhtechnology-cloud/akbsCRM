@@ -19,8 +19,16 @@ import {
   Link
 } from 'lucide-react';
 import { PortalRole, PortalUser } from '../../types';
+import { DeleteAccountButton } from '../DeleteAccountButton';
 import { useCrm } from '../../lib/crm';
 import { secureRequest } from '../../lib/secureRequest';
+
+const groups = [
+  { label: 'Employees & Managers', roles: ['employee', 'manager', 'finance'] },
+  { label: 'Customers', roles: ['customer'] },
+  { label: 'Partners', roles: ['partner'] },
+  { label: 'Administrators', roles: ['admin'] },
+];
 
 const CRM_LOGIN_URL = 'https://crm.akbspoultry.com/';
 
@@ -38,7 +46,11 @@ export const AdminControlView: React.FC<AdminControlViewProps> = ({
   onOpenSection
 }) => {
   const crm = useCrm();
-  const users = portalUsers;
+  const [group, setGroup] = useState(groups[0]);
+  const [query, setQuery] = useState('');
+  const users = portalUsers.filter(user => group.roles.includes(user.role) &&
+    `${user.name} ${user.email}`.toLowerCase().includes(query.trim().toLowerCase()))
+    .sort((first, second) => first.name.localeCompare(second.name));
   const [target, setTarget] = useState<PortalUser | null>(null);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState('');
@@ -286,7 +298,7 @@ export const AdminControlView: React.FC<AdminControlViewProps> = ({
       {/* Active Portal Users */}
       <div className="bg-white p-5 rounded-xl border border-slate-200/80 shadow-xs space-y-4">
         <h2 className="text-sm font-bold text-slate-900">
-          Provisioned Portal Users ({users.length})
+          User Accounts ({portalUsers.length})
         </h2>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -295,7 +307,20 @@ export const AdminControlView: React.FC<AdminControlViewProps> = ({
           </button>
           <p role="status" className="text-xs text-slate-600">{notice}</p>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {groups.map(item => (
+            <button key={item.label} type="button" aria-pressed={item === group}
+              onClick={() => setGroup(item)}
+              className={`rounded-md border px-3 py-2 text-xs font-semibold ${item === group ? 'border-emerald-600 bg-emerald-100 text-emerald-900' : 'border-slate-300 text-slate-700'}`}>
+              {item.label} ({portalUsers.filter(user => item.roles.includes(user.role)).length})
+            </button>
+          ))}
+          <input aria-label="Search users" placeholder="Search by name or login" value={query}
+            onChange={event => setQuery(event.target.value)}
+            className="ml-auto rounded-md border border-slate-300 px-3 py-2 text-xs" />
+        </div>
+        {!users.length && <p className="text-sm text-slate-500">No matching accounts in {group.label}.</p>}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
           {users.map((u) => (
             <div
               key={u.id}
@@ -347,8 +372,9 @@ export const AdminControlView: React.FC<AdminControlViewProps> = ({
                   }}
                   className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-md transition-colors"
                 >
-                  Log As
+                  Preview Portal
                 </button>
+                {u.role !== 'admin' && <DeleteAccountButton id={u.id} name={u.name} />}
               </div>
             </div>
           ))}

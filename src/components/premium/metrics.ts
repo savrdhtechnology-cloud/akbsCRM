@@ -88,12 +88,13 @@ export function funnel(leads: Lead[]) {
 
 export function statusDistribution(leads: Lead[]) {
   const rows = [
-    {key: 'New', color: '#22c55e', value: leads.filter(l => l.stage === 'NEW').length},
+    {key: 'Draft', color: '#8b5cf6', value: leads.filter(l => l.draftOnly).length},
+    {key: 'New', color: '#22c55e', value: leads.filter(l => !l.draftOnly && l.stage === 'NEW').length},
     {key: 'In Process', color: '#f59e0b', value: leads.filter(l => IN_PROCESS.includes(l.stage)).length},
     {key: 'Converted', color: '#14b8a6', value: leads.filter(l => l.stage === 'CONVERTED').length},
     {key: 'Lost', color: '#64748b', value: leads.filter(l => l.stage === 'LOST').length},
   ];
-  return rows.filter(r => r.value > 0 || r.key !== 'Lost');
+  return rows.filter(r => r.value > 0 || !['Lost','Draft'].includes(r.key));
 }
 
 export const ownerOf = (l: Lead, users: User[]) => users.find(u => u.id === l.assigned_to) || null;

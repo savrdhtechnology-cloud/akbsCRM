@@ -23,7 +23,7 @@ export function leadKpis(data: DashboardData, tab: LeadTab, setTab: (t: LeadTab)
   const c = tabCounts(leads);
   const spark = (t: LeadTab) => dailySeries(leads, 14, l => matchesTab(l, t)).map(d => d.value);
   const delta = (t: LeadTab) => periodDelta(leads, l => matchesTab(l, t));
-  const mk = (t: LeadTab, lab: string, icon: Kpi['icon'], tone: string): Kpi => ({label: lab, value: t === 'All' ? Math.max(data.total, c.All) : c[t], icon, tone, delta: delta(t), series: spark(t), onClick: () => setTab(t), active: tab === t});
+  const mk = (t: LeadTab, lab: string, icon: Kpi['icon'], tone: string): Kpi => ({label: lab, value: t === 'All' ? c.All : c[t], icon, tone, delta: delta(t), series: spark(t), onClick: () => setTab(t), active: tab === t});
   return [
     mk('All', 'All Leads', Users, '#3b82f6'),
     mk('New', 'New Leads', Star, '#22c55e'),

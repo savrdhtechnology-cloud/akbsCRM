@@ -97,6 +97,8 @@ export interface SoftQuotation {
   quotationNo: string;
   version: number;
   acceptanceToken: string;
+  adminVerified?: boolean;
+  quotationFonts?: { body: string; heading: string };
   status: SoftQuotationStatus;
   createdBy: string;
   createdByRole: PortalRole;

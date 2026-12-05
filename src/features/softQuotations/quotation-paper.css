@@ -1,0 +1,125 @@
+.akbs-quotation-paper {
+  background: #fff;
+  color: #102531;
+  --quotation-font: var(--akbs-body-font, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  --quotation-heading-font: var(--akbs-heading-font, var(--quotation-font));
+  font-family: var(--quotation-font);
+  font-size: .875rem;
+  line-height: 1.55;
+  letter-spacing: normal;
+}
+
+.akbs-quotation-paper .font-mono {
+  font-family: var(--quotation-font) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.akbs-quotation-paper :is(h1, h2, h3, h4, .font-display) {
+  font-family: var(--quotation-heading-font);
+  letter-spacing: -.015em;
+  font-feature-settings: normal;
+}
+
+.akbs-quotation-issuer {
+  font-size: .9375rem;
+}
+
+.akbs-quotation-paper .akbs-quotation-title {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.akbs-quotation-cost-table :is(th, td) {
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.akbs-quotation-cost-table td:nth-child(4),
+.akbs-quotation-terms {
+  font-weight: 500;
+}
+
+.akbs-quotation-letterhead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, max-content);
+  gap: 1.25rem;
+  align-items: end;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid #0891b2;
+}
+
+.akbs-quotation-reference {
+  border: 1px solid #bae6fd;
+  border-radius: .75rem;
+  background: #ecfeff;
+  color: #0c3548;
+  padding: .75rem 1rem;
+}
+
+.akbs-quotation-cost-table td:nth-child(4) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media screen and (max-width: 639px) {
+  .akbs-quotation-letterhead {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+  }
+}
+
+@media print {
+  @page akbs-quotation-paper { size: A4; margin: 12mm; }
+
+  .akbs-quotation-paper { page: akbs-quotation-paper; max-width: none; box-shadow: none; }
+  .akbs-quotation-paper .sq-page { padding: 0; }
+
+  body:has(.akbs-quotation-paper) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.akbs-quotation-paper) :is(.akbs-quotation-paper, .akbs-quotation-paper *) {
+    visibility: visible !important;
+  }
+
+  :is(body, body *):has(.akbs-quotation-paper) {
+    display: block !important;
+    position: static !important;
+    max-height: none !important;
+    max-width: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  :is(body, body *):has(.akbs-quotation-paper) >
+    :not(.akbs-quotation-paper, :has(.akbs-quotation-paper)) {
+    display: none !important;
+  }
+
+  .akbs-quotation-paper div:has(> .akbs-quotation-cost-table) {
+    overflow: visible;
+  }
+
+  .akbs-quotation-cost-table {
+    table-layout: fixed;
+  }
+
+  .akbs-quotation-cost-table th:nth-child(1) { width: 6%; }
+  .akbs-quotation-cost-table th:nth-child(2) { width: 58%; }
+  .akbs-quotation-cost-table th:nth-child(3) { width: 16%; }
+  .akbs-quotation-cost-table th:nth-child(4) { width: 20%; }
+
+  .akbs-quotation-paper {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .akbs-quotation-paper :is(header, tr, .akbs-quotation-summary, .akbs-quotation-finance) {
+    break-inside: avoid;
+  }
+}

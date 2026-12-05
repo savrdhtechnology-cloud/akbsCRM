@@ -163,7 +163,7 @@ export default function App() {
     switch (actionKey) {
       case 'send-soft-quotation':
         setCurrentSection('soft-quotations');
-        window.history.pushState({}, '', activeLead ? `/soft-quotations/new?lead=${activeLead.id}` : '/soft-quotations/new');
+        window.history.pushState({}, '', lead ? `/soft-quotations/new?lead=${encodeURIComponent(lead.id)}` : '/soft-quotations/new');
         window.dispatchEvent(new Event('soft-quotation-route'));
         break;
       case 'add-lead':
@@ -467,6 +467,14 @@ export default function App() {
                     {currentSection === 'proposals' && (
             <DprProposalsView
               proposals={proposals}
+              onRequestQuotation={proposal => {
+                const phone = proposal.leadPhone.replace(/\D/g, '').slice(-10);
+                const matches = phone.length === 10 ? leads.filter(lead =>
+                  lead.phone.replace(/\D/g, '').slice(-10) === phone
+                  && lead.name.trim().toLowerCase() === proposal.leadName.trim().toLowerCase()
+                ) : [];
+                handleOpenQuickAction('send-soft-quotation', matches.length === 1 ? matches[0] : undefined);
+              }}
               onOpenCreateProposal={() => { setActionLead(leads.find(l => l.id === selectedLeadId) || null); setIsProposalOpen(true); }}
               onUpdateProposalStatus={handleUpdateProposalStatus}
             />
@@ -541,6 +549,7 @@ export default function App() {
               tasks={tasks}
               siteVisits={siteVisits}
               onAddSiteVisit={handleAddSiteVisit}
+              onRequestQuotation={lead => handleOpenQuickAction('send-soft-quotation', lead)}
               onUpdateLeadStatus={handleUpdateLeadStatus}
               onSwitchPortal={(role) => {
                 setCurrentRole(role);

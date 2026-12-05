@@ -42,7 +42,6 @@ import {
   BadgeIndianRupee
 } from 'lucide-react';
 import { Lead, LeadStatus, LeadSource, DocumentRecord, FollowUp, Activity } from '../types';
-import { SoftQuotationModal } from './SoftQuotationModal';
 import { ApplicationProgressTimeline } from './ApplicationProgressTimeline';
 import { crmLeadProgress } from '../lib/applicationProgress';
 import { secureRequest } from '../lib/secureRequest';
@@ -106,7 +105,6 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
     }
     return leads[0] || ({} as Lead);
   });
-  const [isQuotationModalOpen, setIsQuotationModalOpen] = useState(false);
   const [page, setPage] = useState(1);
   const perPage = 10;
 
@@ -541,7 +539,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                     <button
                       onClick={() => onOpenQuickAction?.('send-soft-quotation', currentLead)}
                       className="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-lg text-xs font-black shadow-xs flex items-center gap-1.5 transition-all"
-                      title="Request quotation from manager — no customer sending before approval"
+                      title="Request quotation from Admin — no customer sending before approval"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>Request Quotation</span>
@@ -549,7 +547,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                   )
                 ) : (
                   <button
-                    onClick={() => setIsQuotationModalOpen(true)}
+                    onClick={() => onOpenQuickAction?.('send-soft-quotation', currentLead)}
                     className="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-lg text-xs font-black shadow-xs flex items-center gap-1.5 transition-all"
                     title="Open Soft Quotation"
                   >
@@ -1083,7 +1081,7 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
                   <button onClick={() => onOpenQuickAction?.('create-proposal', currentLead)} className="px-3 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg font-bold">Create DPR</button>
                   {!isEmployeePortal && (
                     <button
-                      onClick={() => setIsQuotationModalOpen(true)}
+                      onClick={() => onOpenQuickAction?.('send-soft-quotation', currentLead)}
                       className="px-3 py-2 bg-amber-400 text-slate-950 rounded-lg font-bold"
                     >
                       Soft Quotation
@@ -1246,32 +1244,6 @@ export const LeadsView: React.FC<LeadsViewProps> = ({
         </div></div>
       </div>
 
-      {/* Soft Quotation Modal is never available to employees; employees can only request manager review. */}
-      {!isEmployeePortal && (
-        <SoftQuotationModal
-          isOpen={isQuotationModalOpen}
-          onClose={() => setIsQuotationModalOpen(false)}
-          initialData={{
-            name: currentLead.name,
-            phone: currentLead.phone,
-            email: currentLead.email,
-            location: currentLead.location,
-            state: currentLead.state,
-            district: currentLead.district,
-            village: currentLead.village,
-            birdCapacity: currentLead.birdCapacity || 20000,
-            poultryType: currentLead.projectType || 'Broiler',
-            shedType: currentLead.shedType || 'EC (Environment Controlled)',
-            leadId: currentLead.id,
-            projectCost: currentLead.estimatedCost || currentLead.budgetEstimate
-          }}
-          onQuotationSent={(leadId) => {
-            if (leadId) {
-              onUpdateLeadStatus(leadId, 'Proposal Sent');
-            }
-          }}
-        />
-      )}
     </div>
   );
 };

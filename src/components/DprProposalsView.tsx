@@ -14,10 +14,10 @@ import {
   Send
 } from 'lucide-react';
 import { ProposalDPR } from '../types';
-import { SoftQuotationModal } from './SoftQuotationModal';
 
 interface DprProposalsViewProps {
   proposals: ProposalDPR[];
+  onRequestQuotation: (proposal: ProposalDPR) => void;
   onOpenCreateProposal: () => void;
   onUpdateProposalStatus?: (proposalId: string, status: ProposalDPR['status']) => void;
 }
@@ -25,10 +25,10 @@ interface DprProposalsViewProps {
 export const DprProposalsView: React.FC<DprProposalsViewProps> = ({
   proposals,
   onOpenCreateProposal,
+  onRequestQuotation,
   onUpdateProposalStatus
 }) => {
   const [selectedProposal, setSelectedProposal] = useState<ProposalDPR>(proposals[0]);
-  const [isQuotationModalOpen, setIsQuotationModalOpen] = useState(false);
 
   // Quick interactive calculator state
   const [calcBirds, setCalcBirds] = useState(10000);
@@ -239,7 +239,7 @@ export const DprProposalsView: React.FC<DprProposalsViewProps> = ({
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={() => setIsQuotationModalOpen(true)}
+                onClick={() => onRequestQuotation(selectedProposal)}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-[#25D366] hover:bg-[#1ebd5a] text-white rounded-lg text-xs font-bold transition-all shadow-xs"
               >
                 <Send className="w-3.5 h-3.5" />
@@ -334,30 +334,17 @@ export const DprProposalsView: React.FC<DprProposalsViewProps> = ({
 
             <div className="pt-2 flex justify-end">
               <button
-                onClick={() => setIsQuotationModalOpen(true)}
+                onClick={() => onRequestQuotation(selectedProposal)}
                 className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 text-xs font-black rounded-xl shadow-xs transition-all flex items-center justify-center gap-2"
               >
                 <span>📜</span>
-                <span>Generate & Send Soft Quotation to {selectedProposal.leadName}</span>
+                <span>Prepare Soft Quotation to {selectedProposal.leadName}</span>
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Soft Quotation Modal */}
-      <SoftQuotationModal
-        isOpen={isQuotationModalOpen}
-        onClose={() => setIsQuotationModalOpen(false)}
-        initialData={{
-          name: selectedProposal.leadName,
-          phone: selectedProposal.leadPhone,
-          birdCapacity: selectedProposal.birdCapacity,
-          poultryType: 'Broiler',
-          shedType: 'EC',
-          projectCost: `₹ ${(selectedProposal.totalCost / 100000).toFixed(2)} Lakhs`
-        }}
-      />
     </div>
   );
 };

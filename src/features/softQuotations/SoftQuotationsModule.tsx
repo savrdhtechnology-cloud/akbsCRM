@@ -41,6 +41,7 @@ import {
 } from './store';
 import { SoftQuotationDocument } from './SoftQuotationDocument';
 import { useCrm } from '../../lib/crm';
+import { fonts } from '../../components/premium/appearance';
 import {
   SoftQuotation,
   SoftQuotationCostItem,
@@ -50,11 +51,42 @@ import {
 
 type ViewMode = 'dashboard' | 'builder' | 'detail';
 
-const roleCanApprove = (role: PortalRole) => role === 'admin' || role === 'manager';
+const isDispatchable = (quote: SoftQuotation) =>
+  quote.adminVerified === true && ['APPROVED', 'SENT', 'VIEWED'].includes(quote.status);
+const isAwaitingApproval = (quote: SoftQuotation) =>
+  !quote.adminVerified && ['REVIEW', 'APPROVED', 'SENT', 'VIEWED'].includes(quote.status);
 const roleCanEditApproved = (role: PortalRole) => role === 'admin' || role === 'manager';
 
 const formatMoney = (value: number) => `₹ ${Number(value || 0).toLocaleString('en-IN')}`;
 const formatDate = (value?: string) => value ? new Date(value).toLocaleDateString('en-IN') : '—';
+
+const quotationForLead = (draft: SoftQuotation, lead: Lead): SoftQuotation => {
+  const capacity = lead.birdCapacity || draft.projectCapacity;
+  const conventional = /conventional|normal|open/i.test(lead.shedType || '');
+  const needsPricing = capacity !== AKBS_EC_20000_TEMPLATE.capacity || conventional;
+  return recalculateTotals({
+    ...draft,
+    customer: {
+      ...draft.customer,
+      leadId: lead.id,
+      customerName: lead.name,
+      mobile: lead.phone,
+      email: lead.email,
+      city: lead.district || lead.location,
+      state: lead.state || ''
+    },
+    projectLocation: lead.location,
+    projectCapacity: capacity,
+    projectName: `${capacity.toLocaleString('en-IN')} Birds ${conventional ? 'Conventional' : 'Environment Controlled'} Broiler Farm`,
+    ...(needsPricing ? {
+      projectType: conventional ? 'Conventional Broiler Farm' : draft.projectType,
+      technology: lead.shedType || draft.technology,
+      shedSize: '',
+      coveredArea: '',
+      costBreakup: draft.costBreakup.map(item => ({ ...item, estimatedAmount: 0 }))
+    } : {})
+  });
+};
 
 const pathParts = () => window.location.pathname.split('/').filter(Boolean);
 
@@ -76,6 +108,7 @@ export const SoftQuotationsModule: React.FC<SoftQuotationModuleProps> = ({
   onConvertToProject
 }) => {
   const crm = useCrm();
+  const canApprove = currentRole === 'admin' && crm.user.role === 'ADMIN';
   const [route, setRoute] = useState(parseRoute);
   const [quotes, setQuotes] = useState<SoftQuotation[]>([]);
   const [loadingQuotes, setLoadingQuotes] = useState(true);
@@ -130,23 +163,7 @@ export const SoftQuotationsModule: React.FC<SoftQuotationModuleProps> = ({
       );
       const leadId = new URLSearchParams(window.location.search).get('lead');
       const lead = leadId ? leads.find(l => l.id === leadId) : null;
-      if (lead) {
-        fresh = {
-          ...fresh,
-          customer: {
-            ...fresh.customer,
-            leadId: lead.id,
-            customerName: lead.name,
-            mobile: lead.phone,
-            email: lead.email,
-            city: lead.district || lead.location,
-            state: lead.state || ''
-          },
-          projectLocation: lead.location,
-          projectCapacity: lead.birdCapacity || fresh.projectCapacity,
-          projectName: `${(lead.birdCapacity || fresh.projectCapacity).toLocaleString('en-IN')} Birds Environment Controlled Broiler Farm`
-        };
-      }
+      if (lead) fresh = quotationForLead(fresh, lead);
       if (currentRole === 'employee') {
         const t = AKBS_EC_20000_TEMPLATE;
         fresh = recalculateTotals({
@@ -186,7 +203,7 @@ export const SoftQuotationsModule: React.FC<SoftQuotationModuleProps> = ({
   const activeQuote = route.id ? quotes.find(q => q.id === route.id) || null : null;
 
   const employeeApprovedQuotes = useMemo(
-    () => quotes.filter(q => ['APPROVED','SENT','VIEWED'].includes(q.status)),
+    () => quotes.filter(isDispatchable),
     [quotes]
   );
   const employeePendingRequests = useMemo(
@@ -202,7 +219,7 @@ export const SoftQuotationsModule: React.FC<SoftQuotationModuleProps> = ({
   );
 
   const filteredQuotes = useMemo(() => quotes.filter(q => {
-    if (currentRole === 'employee' && !['APPROVED','SENT','VIEWED'].includes(q.status)) return false;
+    if (currentRole === 'employee' && !isDispatchable(q)) return false;
     if (filter !== 'ALL' && q.status !== filter) return false;
     const text = `${q.quotationNo} ${q.customer.customerName} ${q.projectName} ${q.projectType}`.toLowerCase();
     return text.includes(search.toLowerCase());
@@ -234,65 +251,37 @@ export const SoftQuotationsModule: React.FC<SoftQuotationModuleProps> = ({
       };
       setDraft(saved);
       await refreshQuotes();
-      flash(status === 'REVIEW' ? 'Quotation request sent to manager for review.' : 'Draft saved.');
-      if (status === 'REVIEW' && currentRole === 'employee') navigate('/soft-quotations');
+      flash(status === 'REVIEW' ? 'Quotation request sent to Admin for review.' : 'Draft saved.');
+      if (status === 'REVIEW') navigate('/soft-quotations');
     } catch (e:any) {
       flash(e.message || 'Could not save quotation.');
     }
   };
 
-  const approveQuote = async (id: string) => {
-    if (!roleCanApprove(currentRole)) return flash('Manager or Admin approval is required.');
+  const approveQuote = async (quote: SoftQuotation) => {
+    if (!canApprove) return flash('Admin approval is required.');
     try {
-      await crm.quotation('approve',{id});
+      const appearance = getComputedStyle(document.documentElement);
+      const fontId = (property: string) => Object.entries(fonts)
+        .find(([, stack]) => stack === appearance.getPropertyValue(property).trim())?.[0] || 'system';
+      await crm.quotation('approve', {
+        id: quote.id,
+        expectedModifiedAt: quote.modifiedAt,
+        bodyFont: fontId('--akbs-body-font'),
+        headingFont: fontId('--akbs-heading-font')
+      });
       await refreshQuotes();
-      flash('Quotation approved. It is now eligible to be sent to the customer.');
+      flash('Admin verification saved. You can now send this quotation.');
     } catch(e:any) { flash(e.message || 'Could not approve quotation.'); }
   };
 
-  const rejectQuote = async (id: string) => {
-    if (!roleCanApprove(currentRole)) return;
+  const rejectQuote = async (quote: SoftQuotation) => {
+    if (!canApprove) return;
     try {
-      await crm.quotation('reject',{id,reason:'Revision requested by manager'});
+      await crm.quotation('reject', { id: quote.id, expectedModifiedAt: quote.modifiedAt, reason: 'Revision requested by Admin' });
       await refreshQuotes();
       flash('Quotation returned to employee for revision.');
     } catch(e:any) { flash(e.message || 'Could not reject quotation.'); }
-  };
-
-  const sendQuote = async (quote: SoftQuotation) => {
-    if (currentRole === 'employee') return flash('Only Manager/Admin can send an approved quotation.');
-    if (!['APPROVED', 'SENT', 'VIEWED'].includes(quote.status)) {
-      return flash('Manager approval is required before sending.');
-    }
-    if (quote.status === 'APPROVED') {
-      try {
-        await crm.quotation('mark_sent',{id:quote.id});
-        await refreshQuotes();
-      } catch(e:any) {
-        return flash(e.message || 'Could not mark quotation as sent.');
-      }
-    }
-    flash('Approved quotation ready for customer dispatch.');
-  };
-
-  const recordAcceptance = (quote: SoftQuotation) => {
-    if (!roleCanApprove(currentRole)) return flash('Only Manager/Admin can record customer acceptance.');
-    const now = new Date().toISOString();
-    const accepted: SoftQuotation = {
-      ...quote,
-      status: 'ACCEPTED',
-      acceptedAt: now,
-      acceptance: {
-        customerName: quote.customer.customerName || 'Customer',
-        email: quote.customer.email,
-        mobile: quote.customer.mobile,
-        typedSignature: quote.customer.customerName || 'Customer',
-        acceptedAt: now,
-        acceptanceVersion: quote.version
-      }
-    };
-    setQuotes(prev => prev.map(q => q.id === quote.id ? accepted : q));
-    flash('Customer acceptance recorded separately for this version.');
   };
 
   const archiveQuote = (id: string) => {
@@ -306,125 +295,50 @@ export const SoftQuotationsModule: React.FC<SoftQuotationModuleProps> = ({
     navigate(`/soft-quotations/${next[0].id}/edit`);
   };
 
-  const shareLink = (quote: SoftQuotation) => `${window.location.origin}/soft-quotations/accept/${quote.acceptanceToken}`;
-
-  const shareQuote = async (quote: SoftQuotation) => {
-    const url = shareLink(quote);
-    try {
-      if (navigator.share) await navigator.share({ title: quote.quotationNo, text: quote.projectName, url });
-      else {
-        await navigator.clipboard.writeText(url);
-        flash('Secure acceptance link copied.');
-      }
-    } catch {}
+  const releaseQuoteLink = async (quote: SoftQuotation) => {
+    if (!canApprove || !isDispatchable(quote)) throw new Error('Admin verification is required before dispatch.');
+    const released = await crm.quotation('mark_sent', { id: quote.id });
+    if (!released?.acceptanceToken) throw new Error('The quotation link could not be released.');
+    return `${window.location.origin}/soft-quotations/accept/${released.acceptanceToken}`;
   };
 
-  const copyEmployeeApprovedSummary = async (quote: SoftQuotation) => {
-    if (currentRole !== 'employee') return;
-    if (!['APPROVED','SENT','VIEWED'].includes(quote.status)) return;
-
-    const projectCost = Number(quote.grandTotal || 0);
-    const indicativeMargin = projectCost * 0.25;
-    const indicativeLoan = projectCost * 0.75;
-    const lotsLow = 6;
-    const lotsHigh = 7;
-    const weightLow = 2.25;
-    const weightHigh = 2.5;
-    const payoutLow = 13;
-    const payoutHigh = 15;
-    const annualLow = Number(quote.projectCapacity || 0) * weightLow * payoutLow * lotsLow;
-    const annualHigh = Number(quote.projectCapacity || 0) * weightHigh * payoutHigh * lotsHigh;
-    const roiLow = projectCost > 0 ? (annualLow / projectCost) * 100 : 0;
-    const roiHigh = projectCost > 0 ? (annualHigh / projectCost) * 100 : 0;
-
-    const costLines = (quote.costBreakup || []).map((item:any,index:number)=>{
-      const amount = Number(item.estimatedAmount ?? item.amount ?? 0);
-      return `${String(index+1).padStart(2,'0')}. ${item.component}: ${amount > 0 ? formatMoney(amount) : 'To be confirmed'}`;
-    }).join('\n');
-
-    const summary = `*AKBS Poultry Farming – Approved Soft Project Estimate*
-
-*Customer:* ${quote.customer.customerName}
-*Quotation Ref:* ${quote.quotationNo}
-*Project:* ${quote.projectName}
-*Capacity:* ${quote.projectCapacity.toLocaleString('en-IN')} ${quote.projectUnit}
-*Location:* ${quote.projectLocation || quote.customer.city || 'To be confirmed'}
-
-*ITEMIZED SCOPE & COST BREAKDOWN*
-${costLines || 'Detailed component costing: To be confirmed'}
-
-*Total Estimated Project Cost:* ${formatMoney(projectCost)}
-
-*FINANCING / FEASIBILITY*
-• Indicative Promoter Margin (25%): ${formatMoney(indicativeMargin)}
-• Indicative Bank Loan (75%): ${formatMoney(indicativeLoan)}
-• Subsidy: Subject to applicable scheme eligibility and approval
-
-*INDICATIVE CONTRACT FARMING RETURNS*
-• Lots per year: ${lotsLow}–${lotsHigh}
-• Avg. live weight assumption: ${weightLow}–${weightHigh} kg/bird
-• Payout assumption: ₹${payoutLow}–₹${payoutHigh}/kg
-• Approx. annual contract earnings: ${formatMoney(annualLow)} – ${formatMoney(annualHigh)}
-• Indicative gross ROI: ${roiLow.toFixed(1)}% – ${roiHigh.toFixed(1)}%
-
-*Important:* This is a preliminary project estimate for planning. Final project cost, subsidy eligibility, bank finance, commercial terms and net profit depend on site survey, engineering scope, lender/scheme approval, taxes, transport, operating costs and confirmed integrator terms.
-
-*AKBS Poultry Farming Private Limited*`;
-
+  const shareQuote = async (quote: SoftQuotation) => {
     try {
-      await navigator.clipboard.writeText(summary);
-      flash('Full approved quotation copied in WhatsApp format.');
-    } catch {
-      flash('Could not copy automatically. Please try again.');
+      const url = await releaseQuoteLink(quote);
+      await navigator.clipboard.writeText(url);
+      await refreshQuotes();
+      flash('Approved customer link copied.');
+    } catch (error) {
+      flash(error instanceof Error ? error.message : 'Could not copy the quotation link.');
     }
   };
 
-  const shareEmployeeApprovedEmail = (quote: SoftQuotation) => {
-    if (currentRole !== 'employee' || !['APPROVED','SENT','VIEWED'].includes(quote.status)) return;
-    const subject = `AKBS Approved Soft Quotation - ${quote.quotationNo}`;
-    const body = `Dear ${quote.customer.customerName},
-
-Please find the manager-approved AKBS Soft Quotation / Preliminary Project Estimate.
-
-Project: ${quote.projectName}
-Capacity: ${quote.projectCapacity.toLocaleString('en-IN')} ${quote.projectUnit}
-Estimated Project Cost: ${formatMoney(quote.grandTotal)}
-Quotation Ref: ${quote.quotationNo}
-
-Regards,
-AKBS Poultry Farming Private Limited`;
-    window.location.href = `mailto:${quote.customer.email || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  };
-
   const sendWhatsApp = async (quote: SoftQuotation) => {
-    if (currentRole === 'employee') return flash('Employee can only request a quotation. Manager approval is required before customer dispatch.');
-    if (!['APPROVED','SENT','VIEWED'].includes(quote.status)) return flash('Manager approval is required before sending.');
-    const phone = quote.customer.mobile.replace(/\D/g, '');
+    if (!canApprove || !isDispatchable(quote)) return;
+    const phone = (quote.customer.mobile || '').replace(/\D/g, '');
     const normalized = phone.length === 10 ? `91${phone}` : phone;
-    const message = `Dear ${quote.customer.customerName},
-
-Please find the Soft Quotation / Preliminary Project Estimate for your proposed ${quote.projectName}.
-
-Project Capacity: ${quote.projectCapacity.toLocaleString('en-IN')} ${quote.projectUnit}
-Estimated Project Cost: ${formatMoney(quote.grandTotal)}
-
-The quotation contains the proposed technical specifications, scope of work and preliminary cost estimate.
-
-Acceptance link: ${shareLink(quote)}
-
-Regards,
-AKBS Poultry Farming Private Limited`;
-    await sendQuote(quote);
-    window.open(`https://wa.me/${normalized}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    if (!/^[1-9]\d{9,14}$/.test(normalized)) return flash('Confirm the customer’s mobile number before sharing.');
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) return flash('Allow pop-ups to open WhatsApp.');
+    tab.opener = null;
+    try {
+      const url = await releaseQuoteLink(quote);
+      const message = `Dear ${quote.customer.customerName},\n\nYour AKBS Soft Quotation ${quote.quotationNo} is ready. Review it here: ${url}`;
+      tab.location.replace(`https://wa.me/${normalized}?text=${encodeURIComponent(message)}`);
+      await refreshQuotes();
+      flash('Approved quotation opened in WhatsApp for Admin to send.');
+    } catch (error) {
+      tab.close();
+      flash(error instanceof Error ? error.message : 'Could not open WhatsApp.');
+    }
   };
 
   const sendEmail = async (quote: SoftQuotation) => {
-    if (currentRole === 'employee') return flash('Employee can only request a quotation. Manager approval is required before customer dispatch.');
-    if (!['APPROVED','SENT','VIEWED'].includes(quote.status)) return flash('Manager approval is required before sending.');
+    if (!canApprove || !isDispatchable(quote)) return flash('Admin verification is required before dispatch.');
     try {
       const result = await crm.sendQuotationEmail(quote.id);
       await refreshQuotes();
-      flash(`Approved quotation emailed to ${result?.sent_to || quote.customer.email}.`);
+      flash(`Approved quotation queued for email to ${result?.queued_to || quote.customer.email}.`);
     } catch(e:any) {
       flash(e.message || 'Could not send quotation email.');
     }
@@ -439,6 +353,7 @@ AKBS Poultry Farming Private Limited`;
     }
     try {
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
+      await document.fonts.ready;
       const canvas = await html2canvas(element, { scale: 1.6, useCORS: true, backgroundColor: '#ffffff' });
       const imgWidth = 210;
       const pageHeight = 297;
@@ -485,21 +400,7 @@ AKBS Poultry Farming Private Limited`;
     if (!draft) return;
     const lead = leads.find(l => l.id === leadId);
     if (!lead) return;
-    setDraft({
-      ...draft,
-      customer: {
-        ...draft.customer,
-        leadId: lead.id,
-        customerName: lead.name,
-        mobile: lead.phone,
-        email: lead.email,
-        city: lead.district || lead.location,
-        state: lead.state || ''
-      },
-      projectLocation: lead.location,
-      projectCapacity: lead.birdCapacity || draft.projectCapacity,
-      projectName: `${(lead.birdCapacity || draft.projectCapacity).toLocaleString('en-IN')} Birds Environment Controlled Broiler Farm`
-    });
+    setDraft(quotationForLead(draft, lead));
   };
 
   const applyDefaultTemplate = () => {
@@ -577,7 +478,7 @@ AKBS Poultry Farming Private Limited`;
 
   if (route.mode === 'detail') {
     if (!activeQuote) return <div className="p-8">Quotation not found.</div>;
-    if (currentRole === 'employee' && !['APPROVED','SENT','VIEWED'].includes(activeQuote.status)) {
+    if (currentRole === 'employee' && !isDispatchable(activeQuote)) {
       return (
         <div className="p-4 sm:p-6 lg:p-8 max-w-3xl mx-auto">
           <button onClick={() => navigate('/soft-quotations')} className="text-xs text-emerald-700 font-bold flex items-center gap-1">
@@ -585,9 +486,9 @@ AKBS Poultry Farming Private Limited`;
           </button>
           <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center">
             <Clock3 className="w-10 h-10 text-amber-700 mx-auto"/>
-            <h2 className="mt-3 text-xl font-black text-slate-900">Manager Approval Pending</h2>
+            <h2 className="mt-3 text-xl font-black text-slate-900">Admin Approval Pending</h2>
             <p className="mt-2 text-sm text-slate-600">
-              Quotation details, amount, document preview, terms and PDF remain hidden until your manager approves the quotation request.
+              Quotation details, amount, document preview, terms and PDF remain hidden until your Admin approves the quotation request.
             </p>
           </div>
           <ModuleStyles/>
@@ -604,9 +505,8 @@ AKBS Poultry Farming Private Limited`;
     const templateMatched =
       activeQuote.projectType === AKBS_EC_20000_TEMPLATE.projectType &&
       Number(activeQuote.projectCapacity) === Number(AKBS_EC_20000_TEMPLATE.capacity);
-    const reviewReady = missingForReview.length === 0;
-    const isManagerReview = activeQuote.status === 'REVIEW' && roleCanApprove(currentRole);
-    const reviewAnalyzed = !isManagerReview || analyzedReviewIds.includes(activeQuote.id);
+    const isAdminReview = canApprove && isAwaitingApproval(activeQuote);
+    const reviewAnalyzed = !isAdminReview || analyzedReviewIds.includes(`${activeQuote.id}:${activeQuote.modifiedAt}`);
 
     return (
       <div className="p-4 sm:p-6 lg:p-8 space-y-5">
@@ -625,29 +525,17 @@ AKBS Poultry Farming Private Limited`;
               <button onClick={() => navigate(`/soft-quotations/${activeQuote.id}/edit`)} className="btn-secondary"><Edit3 className="w-4 h-4"/>Edit</button>
             )}
 
-            {currentRole === 'employee' ? (
-              ['APPROVED','SENT','VIEWED'].includes(activeQuote.status) ? <>
-                <button onClick={() => downloadPdf(activeQuote)} className="btn-secondary">
-                  <Download className="w-4 h-4"/>Download PDF
-                </button>
-                <button onClick={() => shareQuote(activeQuote)} className="btn-secondary">
-                  <Share2 className="w-4 h-4"/>Share (WhatsApp / Email)
-                </button>
-                <button onClick={() => copyEmployeeApprovedSummary(activeQuote)} className="btn-primary">
-                  <Copy className="w-4 h-4"/>Copy Summary
-                </button>
-              </> : null
-            ) : ['APPROVED','SENT','VIEWED','ACCEPTED'].includes(activeQuote.status) ? <>
-              <button onClick={() => window.print()} className="btn-secondary"><Printer className="w-4 h-4"/>Generate PDF</button>
+            {canApprove && isDispatchable(activeQuote) && <>
+              <button onClick={async () => { await document.fonts.ready; window.print(); }} className="btn-secondary"><Printer className="w-4 h-4"/>Generate PDF</button>
               <button onClick={() => downloadPdf(activeQuote)} className="btn-secondary"><Download className="w-4 h-4"/>Download PDF</button>
               <button onClick={() => sendWhatsApp(activeQuote)} className="btn-secondary"><Send className="w-4 h-4"/>WhatsApp</button>
               <button onClick={() => sendEmail(activeQuote)} className="btn-secondary"><Mail className="w-4 h-4"/>Email</button>
               <button onClick={() => shareQuote(activeQuote)} className="btn-secondary"><Share2 className="w-4 h-4"/>Share</button>
-            </> : null}
+            </>}
           </div>
         </div>
         {notice && <Notice>{notice}</Notice>}
-        {isManagerReview && !reviewAnalyzed && (
+        {isAdminReview && !reviewAnalyzed && (
           <div className="print:hidden rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm">
             <div className="mx-auto w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 grid place-items-center">
               <Sparkles className="w-6 h-6"/>
@@ -656,13 +544,13 @@ AKBS Poultry Farming Private Limited`;
             <p className="mt-2 text-sm text-slate-500 max-w-2xl mx-auto">
               Analyzer checks this request against the approved AKBS quotation template, project capacity, site/location fields and required confirmation items. No quotation document is shown before this check.
             </p>
-            <button onClick={() => markReviewAnalyzed(activeQuote.id)} className="btn-primary mt-5">
+            <button onClick={() => markReviewAnalyzed(`${activeQuote.id}:${activeQuote.modifiedAt}`)} className="btn-primary mt-5">
               <Sparkles className="w-4 h-4"/>Analyze Quotation
             </button>
           </div>
         )}
 
-        {isManagerReview && reviewAnalyzed && (
+        {isAdminReview && reviewAnalyzed && (
           <div className="print:hidden rounded-xl border border-slate-200 bg-white px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="text-xs text-slate-600">
               <span className="font-black text-slate-900">Analyzer completed.</span>{' '}
@@ -670,10 +558,10 @@ AKBS Poultry Farming Private Limited`;
               {missingForReview.length ? ` ${missingForReview.length} site/commercial item(s) remain indicative and will be finalized later.` : ' Standard template check complete.'}
             </div>
             <div className="flex gap-2 shrink-0">
-              <button onClick={() => rejectQuote(activeQuote.id)} className="btn-secondary text-rose-700">
+              <button onClick={() => rejectQuote(activeQuote)} className="btn-secondary text-rose-700">
                 <XCircle className="w-4 h-4"/>Return
               </button>
-              <button onClick={() => approveQuote(activeQuote.id)} className="btn-primary">
+              <button onClick={() => approveQuote(activeQuote)} className="btn-primary">
                 <BadgeCheck className="w-4 h-4"/>Approve Quotation
               </button>
             </div>
@@ -697,7 +585,7 @@ AKBS Poultry Farming Private Limited`;
         <div>
           <div className="text-xs uppercase tracking-[.16em] font-black text-emerald-700">Sales / Projects</div>
           <h1 className="mt-1 text-2xl sm:text-3xl font-black tracking-[-.04em] text-slate-950">Soft Quotations</h1>
-          <p className="text-sm text-slate-500 mt-1">{currentRole === 'employee' ? 'Request the standard AKBS soft quotation for an assigned lead. Customer sending requires manager approval.' : 'Template-based preliminary project estimates with manager review, approval and customer acceptance.'}</p>
+          <p className="text-sm text-slate-500 mt-1">{currentRole === 'employee' ? 'Request the standard AKBS soft quotation for an assigned lead. Admin approval is required before customer dispatch.' : 'Template-based preliminary project estimates with Admin review, approval and customer acceptance.'}</p>
         </div>
         <button onClick={() => navigate('/soft-quotations/new')} className="btn-primary"><Plus className="w-4 h-4"/>{currentRole === 'employee' ? 'Request Standard Quotation' : 'New Soft Quotation'}</button>
       </div>
@@ -716,7 +604,7 @@ AKBS Poultry Farming Private Limited`;
             </div>
             <div className="mt-1 text-[11px] text-amber-800/80">
               {employeePendingRequestCount > 0
-                ? 'Manager review is pending. Quotation details stay hidden until approval.'
+                ? 'Admin review is pending. Quotation details stay hidden until approval.'
                 : 'No quotation request is waiting for manager review.'}
               {employeeRevisionCount > 0 ? ` ${employeeRevisionCount} request(s) returned for revision.` : ''}
             </div>
@@ -725,7 +613,7 @@ AKBS Poultry Farming Private Limited`;
             <div className="text-[10px] uppercase tracking-wide font-bold text-emerald-700">Approved Quotations</div>
             <div className="mt-1 text-2xl font-black text-emerald-950">{employeeApprovedQuotes.length}</div>
             <div className="mt-1 text-[11px] text-emerald-800/80">
-              Only manager-approved quotations can be opened, downloaded as PDF and shared.
+              Admin-approved quotations are available here for internal viewing.
             </div>
           </div>
         </div>
@@ -758,7 +646,7 @@ AKBS Poultry Farming Private Limited`;
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-black text-amber-900">
                     <Clock3 className="w-3.5 h-3.5"/>
-                    Manager Review Pending
+                    Admin Review Pending
                   </span>
                 </div>
               </div>
@@ -834,8 +722,8 @@ AKBS Poultry Farming Private Limited`;
                   </td>
                   <td className="px-3 py-3">
                     <StatusBadge status={q.status}/>
-                    {currentRole === 'employee' && q.status === 'REVIEW' && <div className="text-[9px] text-amber-700 font-bold mt-1">Waiting for manager</div>}
-                    {currentRole === 'employee' && q.status === 'APPROVED' && <div className="text-[9px] text-emerald-700 font-bold mt-1">Approved by manager</div>}
+                    {currentRole === 'employee' && q.status === 'REVIEW' && <div className="text-[9px] text-amber-700 font-bold mt-1">Waiting for Admin</div>}
+                    {currentRole === 'employee' && q.status === 'APPROVED' && <div className="text-[9px] text-emerald-700 font-bold mt-1">Approved by Admin</div>}
                     {currentRole === 'employee' && q.status === 'REJECTED' && <div className="text-[9px] text-rose-700 font-bold mt-1">Revision requested</div>}
                   </td>
                   <td className="px-2 py-3 relative">
@@ -848,40 +736,12 @@ AKBS Poultry Farming Private Limited`;
                         >
                           <Eye className="w-4 h-4"/>
                         </button>
-                        <button
-                          title="Download PDF"
-                          onClick={() => navigate(`/soft-quotations/${q.id}`)}
-                          className="w-9 h-9 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 inline-flex items-center justify-center shadow-sm"
-                        >
-                          <Download className="w-4 h-4"/>
-                        </button>
-                        <button
-                          title="Copy summary"
-                          onClick={() => void copyEmployeeApprovedSummary(q)}
-                          className="w-9 h-9 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 inline-flex items-center justify-center shadow-sm"
-                        >
-                          <Copy className="w-4 h-4"/>
-                        </button>
-                        <button
-                          title="Share quotation"
-                          onClick={() => void shareQuote(q)}
-                          className="w-9 h-9 rounded-xl border border-violet-200 bg-violet-50 hover:bg-violet-100 text-violet-700 inline-flex items-center justify-center shadow-sm"
-                        >
-                          <Share2 className="w-4 h-4"/>
-                        </button>
-                        <button
-                          title="Email approved quotation"
-                          onClick={() => shareEmployeeApprovedEmail(q)}
-                          className="w-9 h-9 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 inline-flex items-center justify-center shadow-sm"
-                        >
-                          <Mail className="w-4 h-4"/>
-                        </button>
                       </div>
                     ) : (
                       <>
                         <div className="flex items-center gap-0.5 whitespace-nowrap">
-                          <button title={roleCanApprove(currentRole) && q.status === 'REVIEW' ? 'Review Template' : 'View'} onClick={() => navigate(`/soft-quotations/${q.id}`)} className={`${roleCanApprove(currentRole) && q.status === 'REVIEW' ? 'px-2.5 h-8 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black inline-flex items-center gap-1' : 'icon-btn'}`}>
-                            <Eye className="w-4 h-4"/>{roleCanApprove(currentRole) && q.status === 'REVIEW' ? <span>Review Template</span> : null}
+                          <button title={canApprove && isAwaitingApproval(q) ? 'Review Template' : 'View'} onClick={() => navigate(`/soft-quotations/${q.id}`)} className={`${canApprove && isAwaitingApproval(q) ? 'px-2.5 h-8 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-black inline-flex items-center gap-1' : 'icon-btn'}`}>
+                            <Eye className="w-4 h-4"/>{canApprove && isAwaitingApproval(q) ? <span>Review Template</span> : null}
                           </button>
                           {(currentRole !== 'employee' || ['DRAFT','REJECTED'].includes(q.status)) && (
                             <button title={currentRole === 'employee' ? 'Revise request' : 'Edit quotation'} onClick={() => navigate(`/soft-quotations/${q.id}/edit`)} className="icon-btn"><Edit3 className="w-4 h-4"/></button>
@@ -892,11 +752,11 @@ AKBS Poultry Farming Private Limited`;
                           <div className="absolute right-2 top-11 z-30 w-56 bg-white border rounded-xl shadow-xl p-1 text-xs">
                             {currentRole !== 'employee' && <Action label="Duplicate quotation" icon={<Copy/>} onClick={() => { duplicateQuote(q); setActionMenu(null); }}/>}
                             {currentRole === 'employee' ? null : <>
-                              <Action label="Generate / Print PDF" icon={<Printer/>} onClick={() => { navigate(`/soft-quotations/${q.id}`); setActionMenu(null); }}/>
-                              <Action label="Share secure link" icon={<Share2/>} onClick={() => shareQuote(q)}/>
-                              <Action label="Send via WhatsApp" icon={<Send/>} onClick={() => sendWhatsApp(q)}/>
-                              <Action label="Send via Email" icon={<Mail/>} onClick={() => sendEmail(q)}/>
-                              {roleCanApprove(currentRole) && q.status !== 'ACCEPTED' && <Action label="Record Customer Acceptance" icon={<CheckCircle2/>} onClick={() => recordAcceptance(q)}/>}
+                              {canApprove && isDispatchable(q) && <>
+                                <Action label="Share approved link" icon={<Share2/>} onClick={() => shareQuote(q)}/>
+                                <Action label="Open WhatsApp" icon={<Send/>} onClick={() => sendWhatsApp(q)}/>
+                                <Action label="Queue Email" icon={<Mail/>} onClick={() => sendEmail(q)}/>
+                              </>}
                               {q.status === 'ACCEPTED' && onConvertToProject && <Action label="Convert to Project / Deal" icon={<RefreshCcw/>} onClick={() => onConvertToProject(q)}/>}
                               <Action label="Archive" icon={<Archive/>} onClick={() => archiveQuote(q.id)} danger/>
                             </>}
@@ -911,7 +771,7 @@ AKBS Poultry Farming Private Limited`;
                 <tr>
                   <td colSpan={6} className="px-6 py-16 text-center text-slate-400">
                     {currentRole === 'employee'
-                      ? 'No manager-approved quotation is available yet. Create a request from an assigned lead.'
+                      ? 'No Admin-approved quotation is available yet. Create a request from an assigned lead.'
                       : 'No soft quotations found.'}
                   </td>
                 </tr>
@@ -971,11 +831,11 @@ const QuotationBuilder: React.FC<BuilderProps> = ({
             </button>
             <h1 className="mt-2 text-2xl font-black tracking-tight">Request Standard Soft Quotation</h1>
             <p className="mt-1 text-sm text-slate-500">
-              Select one of your assigned leads. The approved AKBS 20,000 Birds EC template will be sent to your manager for review.
+              Select one of your assigned leads. The approved AKBS 20,000 Birds EC template will be sent to your Admin for review.
             </p>
           </div>
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold text-amber-900">
-            After manager approval, the exact manager-approved quotation becomes available to the employee with PDF download, Share and Copy Summary options.
+            After manager approval, the exact Admin-approved quotation becomes available to the employee for internal viewing.
           </div>
         </div>
 
@@ -1033,7 +893,7 @@ const QuotationBuilder: React.FC<BuilderProps> = ({
               disabled={!quotation.customer.leadId}
               className="w-full h-12 rounded-xl bg-[#073323] hover:bg-[#0a4933] disabled:opacity-40 text-white font-black flex items-center justify-center gap-2"
             >
-              <Send className="w-4 h-4"/>Request Manager Review
+              <Send className="w-4 h-4"/>Request Admin Review
             </button>
           </div>
 
@@ -1043,9 +903,9 @@ const QuotationBuilder: React.FC<BuilderProps> = ({
               <div className="mt-4 space-y-3">
                 {[
                   ['1','Employee Request','Standard quotation request created'],
-                  ['2','Manager Review','Manager checks customer, cost and terms with the Quotation Analyzer'],
-                  ['3','Manager Approval','Approve or return for revision'],
-                  ['4','Customer Dispatch','Only approved quotation can be sent by Manager/Admin']
+                  ['2','Admin Review','Admin checks customer, cost and terms with the Quotation Analyzer'],
+                  ['3','Admin Approval','Approve or return for revision'],
+                  ['4','Customer Dispatch','Only approved quotation can be sent by Admin']
                 ].map(([n,title,desc]) => (
                   <div key={n} className="flex gap-3">
                     <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-800 grid place-items-center font-black text-xs shrink-0">{n}</div>
@@ -1056,7 +916,7 @@ const QuotationBuilder: React.FC<BuilderProps> = ({
             </div>
 
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
-              <b>Important:</b> WhatsApp, Email, Share Link and customer acceptance controls remain locked until Manager/Admin approval.
+              <b>Important:</b> WhatsApp, Email, Share Link and customer acceptance controls remain locked until Admin approval.
             </div>
           </div>
         </div>
@@ -1125,7 +985,11 @@ const QuotationBuilder: React.FC<BuilderProps> = ({
                     <Field label="Project Name" value={quotation.projectName} onChange={v => update('projectName', v)}/>
                     <Field label="Project Type" value={quotation.projectType} onChange={v => update('projectType', v)}/>
                     <Field label="Project Location" value={quotation.projectLocation} onChange={v => update('projectLocation', v)}/>
-                    <NumberField label="Project Capacity" value={quotation.projectCapacity} onChange={v => update('projectCapacity', v)}/>
+                    <NumberField label="Project Capacity" value={quotation.projectCapacity} onChange={capacity => setQuotation(recalculateTotals({
+                      ...quotation,
+                      projectCapacity: capacity,
+                      costBreakup: quotation.costBreakup.map(item => ({ ...item, estimatedAmount: 0 }))
+                    }))}/>
                     <Field label="Project Unit" value={quotation.projectUnit} onChange={v => update('projectUnit', v)}/>
                     <Field label="Shed Size" value={quotation.shedSize} onChange={v => update('shedSize', v)}/>
                     <Field label="Covered Area" value={quotation.coveredArea} onChange={v => update('coveredArea', v)}/>

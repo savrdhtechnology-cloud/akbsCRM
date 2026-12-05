@@ -18,7 +18,6 @@ import {
   Building
 } from 'lucide-react';
 import { Lead, Task, SiteVisitLog, LeadStatus } from '../../types';
-import { SoftQuotationModal } from '../SoftQuotationModal';
 
 interface EmployeePortalViewProps {
   leads: Lead[];
@@ -26,6 +25,7 @@ interface EmployeePortalViewProps {
   siteVisits: SiteVisitLog[];
   onAddSiteVisit: (visit: SiteVisitLog) => void;
   onUpdateLeadStatus: (id: string, status: LeadStatus) => void;
+  onRequestQuotation: (lead: Lead) => void;
   onRequestApproval?: (title: string, farmerName: string, amount: number) => void;
   onSwitchPortal?: (portal: 'admin' | 'manager' | 'partner') => void;
   isAdminViewing?: boolean;
@@ -38,6 +38,7 @@ export const EmployeePortalView: React.FC<EmployeePortalViewProps> = ({
   onAddSiteVisit,
   onUpdateLeadStatus,
   onRequestApproval,
+  onRequestQuotation,
   onSwitchPortal,
   isAdminViewing = true
 }) => {
@@ -45,7 +46,6 @@ export const EmployeePortalView: React.FC<EmployeePortalViewProps> = ({
   const [checkInTime] = useState('09:15 AM');
   const [activeTab, setActiveTab] = useState<'my-leads' | 'site-visit' | 'tasks' | 'incentives'>('my-leads');
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
-  const [quotationLead, setQuotationLead] = useState<Lead | null>(null);
 
   // Form state for Site Visit Logger
   const [farmerName, setFarmerName] = useState('');
@@ -330,7 +330,7 @@ export const EmployeePortalView: React.FC<EmployeePortalViewProps> = ({
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => setQuotationLead(lead)}
+                      onClick={() => onRequestQuotation(lead)}
                       className="px-2 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-black transition-colors flex items-center gap-1"
                       title="Send Soft Quotation"
                     >
@@ -485,29 +485,6 @@ export const EmployeePortalView: React.FC<EmployeePortalViewProps> = ({
           </div>
         </div>
       )}
-
-      <SoftQuotationModal
-        isOpen={Boolean(quotationLead)}
-        onClose={() => setQuotationLead(null)}
-        initialData={quotationLead ? {
-          name: quotationLead.name,
-          phone: quotationLead.phone,
-          email: quotationLead.email,
-          location: quotationLead.location,
-          state: quotationLead.state,
-          district: quotationLead.district,
-          village: quotationLead.village,
-          birdCapacity: quotationLead.birdCapacity || 20000,
-          poultryType: quotationLead.projectType || 'Broiler',
-          shedType: quotationLead.shedType || 'EC (Environment Controlled)',
-          leadId: quotationLead.id,
-          projectCost: quotationLead.estimatedCost || quotationLead.budgetEstimate
-        } : null}
-        onQuotationSent={(leadId) => {
-          if (leadId) onUpdateLeadStatus(leadId, 'Proposal Sent');
-          setQuotationLead(null);
-        }}
-      />
 
       {/* Modal: Log Field Site Visit */}
       {isLogModalOpen && (

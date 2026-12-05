@@ -30,9 +30,15 @@ function useActions(crm:Crm,props:ActionProps,onDraft?:(l:Lead)=>void){
  return {actions,notice};
 }
 export function PremiumDashboardView(props:React.ComponentProps<typeof Dashboard>){
- const crm=useCrm();const data=premiumData(crm,props.leads);const {actions,notice}=useActions(crm,props);
+ const crm=useCrm();const [revision,setRevision]=useState(0);const [draft,setDraft]=useState<DraftRow|null>(null);
+ const {drafts,error,loading}=useDraftRows(crm.user.role,revision);
+ const base=premiumData(crm,props.leads);
+ const rows=unifiedRows(base.leads,drafts);
+ const data={...base,leads:rows,total:rows.length};
+ const {actions,notice}=useActions(crm,props,l=>{if(l.draft)setDraft(l.draft);});
  const views:Record<string,NavigationSection>={followup:'followups',task:'tasks',projects:'proposals',financing:'loans',leads:'leads'};
- return <>{notice&&<p role="status" className="pc-notice">{notice}</p>}<PremiumDashboard data={data} onView={v=>props.onSelectSection(views[v]||'leads')} canSeeFinance={['ADMIN','FINANCE','MANAGER'].includes(crm.user.role)} {...actions}/></>;
+ if(draft)return <div className="pc-legacy-content"><button type="button" className="pc-btn gold" onClick={()=>setDraft(null)}><ArrowLeft size={16}/>Back to dashboard</button><IncompleteApplications kind="customer" embedded initialDraft={draft} onBack={()=>setDraft(null)} onCompleted={()=>{setDraft(null);setRevision(x=>x+1);void crm.refresh();}}/></div>;
+ return <>{notice&&<p role="status" className="pc-notice">{notice}</p>}{crm.user.role==='ADMIN'&&<div className="pc-draft-status"><span>{loading?'Loading saved registrations…':drafts.length+' saved registration drafts included. Drafts are not payment-eligible.'}</span><button type="button" className="pc-btn" onClick={()=>{setRevision(x=>x+1);void crm.refresh();}} disabled={loading}><RefreshCw size={16}/>Refresh</button></div>}{error&&<p role="alert" className="pc-notice"><AlertCircle size={16}/>Saved drafts could not load: {error}</p>}<PremiumDashboard data={data} onView={v=>props.onSelectSection(views[v]||'leads')} canSeeFinance={['ADMIN','FINANCE','MANAGER'].includes(crm.user.role)} {...actions}/></>;
 }
 function useDraftRows(role:string,revision:number){
  const [drafts,setDrafts]=useState<DraftRow[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(false);

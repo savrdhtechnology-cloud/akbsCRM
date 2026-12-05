@@ -75,7 +75,7 @@ export default function LeadsTable({data, leads, title = 'All Leads', subtitle =
   }, [menu]);
 
   const counts = useMemo(() => tabCounts(leads), [leads]);
-  const sources = useMemo(() => [...new Set(leads.map(l => l.source).filter(Boolean))].sort(), [leads]);
+  const sources = useMemo(() => [...new Set(['WHATSAPP', ...leads.map(l => l.source).filter(Boolean)])].sort(), [leads]);
   const states = useMemo(() => [...new Set(leads.map(stateOf).filter(Boolean))].sort(), [leads]);
   const staff = data.users.filter(u => u.active && ['EMPLOYEE', 'MANAGER'].includes(u.role));
 

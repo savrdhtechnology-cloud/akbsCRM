@@ -4,6 +4,7 @@ import {
   TrendingUp, Search, CheckCircle2, XCircle, Clock3, BriefcaseBusiness,
   Mail, Phone, MapPin, RefreshCcw, Plus, X, KeyRound, Shield, Eye, Check
 } from 'lucide-react';
+import { DeleteAccountButton } from './DeleteAccountButton';
 import { useCrm } from '../lib/crm';
 
 type Tab = 'employees' | 'partners' | 'pending-partners';
@@ -368,6 +369,7 @@ export const TeamManagementView: React.FC = () => {
                         {u.active?'Terminate Access':'Re-activate'}
                       </button>
                     )}
+                    {u.role !== 'ADMIN' && <DeleteAccountButton id={u.id} name={u.name} />}
                   </div>
                 </div>
               );

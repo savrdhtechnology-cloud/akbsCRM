@@ -1,6 +1,6 @@
 import type {Lead as UiLead} from '../../types';
 import type {useCrm} from '../../lib/crm';
-import {mapLead} from '../../lib/leadAdapter';
+import {mapLead,isWhatsAppInquiry} from '../../lib/leadAdapter';
 import {applicationEligible} from '../../lib/feeCollections';
 import type {DashboardData,Lead,DraftRow,Stage,Workflow} from './domain';
 
@@ -12,7 +12,7 @@ export function premiumData(crm:Crm,visible:UiLead[]):DashboardData {
  const leads:Lead[]=crm.leads.filter(l=>ids.has(l.id)).map(row=>{
   const ui=mapLead(row,crm.users);
   const raw=row as typeof row&{updated_at?:string};
-  return {...row,name:ui.name,phone:ui.phone,email:ui.email,location:ui.location,stage:row.stage as Stage,
+  return {...row,source:isWhatsAppInquiry(row)?'WHATSAPP':row.source,name:ui.name,phone:ui.phone,email:ui.email,location:ui.location,stage:row.stage as Stage,
    capacity:ui.birdCapacity,project_type:ui.projectType,project_cost:asNumber(row.project_cost),
    reference:asText(row.reference),details:row.details||{},applicationEligible:applicationEligible(row),
    updated_at:raw.updated_at||row.created_at};

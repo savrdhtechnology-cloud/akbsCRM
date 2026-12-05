@@ -26,6 +26,8 @@ const normalizeProjectType = (value:any): Lead['projectType'] => {
   return 'Other';
 };
 
+export const isWhatsAppInquiry = (row: {source?: string; message?: string}) => String(row.source || '').toUpperCase() === 'WHATSAPP' || (String(row.source || '').toUpperCase() === 'WEBSITE' && String(row.message || '').trim() === 'Website WhatsApp inquiry');
+
 export function mapLead(row: any, users: any[] = []): Lead {
   const root=row.details||{};
   const portal=root.portal_form||root.formData||{};
@@ -54,11 +56,11 @@ export function mapLead(row: any, users: any[] = []): Lead {
     id:row.id,
     applicationId:row.reference,
     applicationEligible:eligible,
-    sourceDetail:String(row.source).toUpperCase()==='WHATSAPP' ? 'WhatsApp Inquiry' : row.source==='WEBSITE' ? 'Website Inquiry Form' : ['CUSTOMER_PORTAL','CUSTOMER'].includes(row.source) ? 'Customer Self Registration' : ['PARTNER','PARTNER_PORTAL'].includes(row.source) ? 'Partner Referral' : 'Staff / Direct Lead',
+    sourceDetail:isWhatsAppInquiry(row) ? 'WhatsApp Inquiry' : row.source==='WEBSITE' ? 'Website Inquiry Form' : ['CUSTOMER_PORTAL','CUSTOMER'].includes(row.source) ? 'Customer Self Registration' : ['PARTNER','PARTNER_PORTAL'].includes(row.source) ? 'Partner Referral' : 'Staff / Direct Lead',
     name:pick(row.name,d.fullName,''),
     phone:pick(row.phone,d.mobileNumber,'') || '',
     email:pick(row.email,d.email,'') || '',
-    source:String(row.source).toUpperCase()==='WHATSAPP' ? 'WhatsApp' : row.source==='WEBSITE'||row.source==='CUSTOMER'||row.source==='CUSTOMER_PORTAL'
+    source:isWhatsAppInquiry(row) ? 'WhatsApp' : row.source==='WEBSITE'||row.source==='CUSTOMER'||row.source==='CUSTOMER_PORTAL'
       ? 'Website'
       : row.source==='PARTNER'||row.source==='PARTNER_PORTAL'
         ? 'Others'

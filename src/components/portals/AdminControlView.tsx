@@ -16,9 +16,13 @@ import {
   Eye,
   Sliders,
   Check,
-  X
+  Link
 } from 'lucide-react';
 import { PortalRole, PortalUser } from '../../types';
+import { useCrm } from '../../lib/crm';
+import { secureRequest } from '../../lib/secureRequest';
+
+const CRM_LOGIN_URL = 'https://crm.akbspoultry.com/';
 
 interface AdminControlViewProps {
   currentRole: PortalRole;
@@ -33,30 +37,34 @@ export const AdminControlView: React.FC<AdminControlViewProps> = ({
   portalUsers,
   onOpenSection
 }) => {
-  const [users, setUsers] = useState<PortalUser[]>(portalUsers);
-  const [showAddUserModal, setShowAddUserModal] = useState(false);
-  const [newUserName, setNewUserName] = useState('');
-  const [newUserEmail, setNewUserEmail] = useState('');
-  const [newUserRole, setNewUserRole] = useState<PortalRole>('employee');
-  const [newUserRoleTitle, setNewUserRoleTitle] = useState('Field Supervisor');
+  const crm = useCrm();
+  const users = portalUsers;
+  const [target, setTarget] = useState<PortalUser | null>(null);
+  const [sending, setSending] = useState(false);
+  const [notice, setNotice] = useState('');
 
-  const handleCreateUser = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newUserName) return;
-    const created: PortalUser = {
-      id: `usr-${Date.now()}`,
-      name: newUserName,
-      role: newUserRole,
-      roleTitle: newUserRoleTitle,
-      email: newUserEmail || `${newUserName.toLowerCase().replace(/\s+/g, '')}@akbspoultry.com`,
-      phone: '+91 98200 00000',
-      departmentOrCompany: newUserRole === 'partner' ? 'Supplier Partner' : 'Operations',
-      avatarLetter: newUserName.charAt(0).toUpperCase()
-    };
-    setUsers([...users, created]);
-    setShowAddUserModal(false);
-    setNewUserName('');
-    setNewUserEmail('');
+  const copyLoginLink = async () => {
+    try {
+      await navigator.clipboard.writeText(CRM_LOGIN_URL);
+      setNotice('CRM login link copied. Share it privately with the staff member.');
+    } catch {
+      setNotice(`Copy this CRM login link: ${CRM_LOGIN_URL}`);
+    }
+  };
+
+  const sendTemporaryPassword = async () => {
+    if (!target || sending) return;
+    setSending(true);
+    setNotice('');
+    try {
+      await secureRequest('akbs_staff_login_issue', { p_user_id: target.id });
+      setNotice(`Login email queued for ${target.email}. The employee must change the temporary password on first sign-in.`);
+      setTarget(null);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Could not queue the login email.');
+    } finally {
+      setSending(false);
+    }
   };
 
   const portalCards = [
@@ -121,11 +129,11 @@ export const AdminControlView: React.FC<AdminControlViewProps> = ({
         </div>
 
         <button
-          onClick={() => setShowAddUserModal(true)}
+          onClick={() => onOpenSection('team-management')}
           className="px-3.5 py-2 bg-[#0b2818] hover:bg-[#123e27] text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          <span>Provision New Portal User</span>
+          <span>Add Staff Account</span>
         </button>
       </div>
 
@@ -281,6 +289,12 @@ export const AdminControlView: React.FC<AdminControlViewProps> = ({
           Provisioned Portal Users ({users.length})
         </h2>
 
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={copyLoginLink} className="inline-flex items-center gap-2 rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold">
+            <Link size={14} /> Copy CRM Login Link
+          </button>
+          <p role="status" className="text-xs text-slate-600">{notice}</p>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {users.map((u) => (
             <div
@@ -298,7 +312,15 @@ export const AdminControlView: React.FC<AdminControlViewProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {crm.user.role === 'ADMIN' &&
+                  ['manager', 'employee', 'finance'].includes(u.role) &&
+                  crm.users.some(user => user.id === u.id && user.active) &&
+                  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email) && (
+                    <button type="button" onClick={() => { setNotice(''); setTarget(u); }} className="rounded-md border border-slate-300 px-2.5 py-1 text-[11px] font-semibold">
+                      Send Temporary Password
+                    </button>
+                  )}
                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                   u.role === 'admin'
                     ? 'bg-emerald-100 text-emerald-800'
@@ -333,83 +355,19 @@ export const AdminControlView: React.FC<AdminControlViewProps> = ({
         </div>
       </div>
 
-      {/* Modal: Provision User */}
-      {showAddUserModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="text-sm font-bold text-slate-900">Provision Portal User</h3>
-              <button onClick={() => setShowAddUserModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-4 h-4" />
+      {target && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <section role="dialog" aria-modal="true" aria-labelledby="staff-login-title" className="w-full max-w-md space-y-4 rounded-xl bg-white p-5">
+            <h3 id="staff-login-title" className="text-sm font-bold">Send temporary password</h3>
+            <p className="text-sm">Email a new temporary password and the CRM login link to <strong>{target.email}</strong>. This replaces the current password and signs {target.name} out of existing sessions.</p>
+            <p role="status" className="text-xs">{notice}</p>
+            <div className="flex justify-end gap-2">
+              <button type="button" disabled={sending} onClick={() => setTarget(null)} className="rounded-md border px-3 py-2 text-xs">Cancel</button>
+              <button type="button" disabled={sending} onClick={sendTemporaryPassword} className="rounded-md bg-[#0b2818] px-3 py-2 text-xs font-bold text-white">
+                {sending ? 'Queuing email…' : 'Send Login Email'}
               </button>
             </div>
-
-            <form onSubmit={handleCreateUser} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Ramesh Agrawal"
-                  value={newUserName}
-                  onChange={(e) => setNewUserName(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">Official Email</label>
-                <input
-                  type="email"
-                  placeholder="name@akbspoultry.com"
-                  value={newUserEmail}
-                  onChange={(e) => setNewUserEmail(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-slate-900"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Portal Access</label>
-                  <select
-                    value={newUserRole}
-                    onChange={(e) => setNewUserRole(e.target.value as PortalRole)}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-slate-900 font-medium"
-                  >
-                    <option value="admin">Super Admin</option>
-                    <option value="manager">Manager Portal</option>
-                    <option value="employee">Employee Portal</option>
-                    <option value="partner">Partner Portal</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Role Title</label>
-                  <input
-                    type="text"
-                    value={newUserRoleTitle}
-                    onChange={(e) => setNewUserRoleTitle(e.target.value)}
-                    className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddUserModal(false)}
-                  className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 bg-[#0b2818] hover:bg-[#123e27] text-white rounded-lg font-bold shadow-xs"
-                >
-                  Create Portal User
-                </button>
-              </div>
-            </form>
-          </div>
+          </section>
         </div>
       )}
     </div>

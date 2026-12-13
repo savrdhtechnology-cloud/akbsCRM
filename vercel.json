@@ -7,8 +7,10 @@
     }
   },
   "functions": {
-    "api/secure.ts": { "maxDuration": 60 }
+    "api/secure.ts": { "maxDuration": 60 },
+    "api/sales-review.ts": { "maxDuration": 60 }
   },
+  "crons": [{ "path": "/api/sales-review", "schedule": "0 3 * * *" }],
   "rewrites": [
     {
       "source": "/soft-quotations",

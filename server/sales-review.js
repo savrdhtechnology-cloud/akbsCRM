@@ -13,6 +13,11 @@ async function rpc(name, body) {
   return response.json();
 }
 
+export async function getSalesReviewStatus() {
+  const token = process.env.AKBS_SALES_REVIEW_TOKEN;
+  return token ? rpc('akbs_sales_review_status', { p_token: token }) : null;
+}
+
 /** @param {string} [leadId] @param {string} [reference] @returns {Promise<boolean>} */
 export async function runSalesReview(leadId, reference) {
   const token = process.env.AKBS_SALES_REVIEW_TOKEN;
@@ -40,5 +45,6 @@ export async function runSalesReview(leadId, reference) {
     if (!actions.includes(action)) continue;
     return rpc('akbs_sales_review_finish', { p_token: token, p_lead_id: id, p_lease: lease, p_action: action, p_model: model });
   }
+  await rpc('akbs_sales_review_release', { p_token: token, p_lead_id: id, p_lease: lease }).catch(() => {});
   throw new Error('Gemini sales review unavailable. The job remains queued.');
 }

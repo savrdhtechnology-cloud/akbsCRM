@@ -30,3 +30,5 @@
 @media(max-width:1200px){.dpr-studio .dx-grid.dx-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}.dpr-studio .dx-workspace{grid-template-columns:145px minmax(0,1fr)}}
 @media(max-width:950px){.dpr-studio .dx-workspace{grid-template-columns:1fr}.dpr-studio .dpr-tabs{min-height:0}.dpr-studio .dx-grid,.dpr-studio .dpr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.dpr-studio .dx-grid,.dpr-studio .dx-grid.dx-bottom{grid-template-columns:1fr}}
+
+.dpr-studio .dx-shed{display:flex;align-items:stretch;gap:8px;margin:18px 0;min-height:130px;color:#173344!important}.dpr-studio .dx-shed>div{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;background:#e0eee9;border:1px solid #8fb9ad;border-radius:7px;text-align:center}.dpr-studio .dx-shed-center{flex:1;gap:10px;background:repeating-linear-gradient(0deg,#eff8f5 0px,#eff8f5 23px,#b5d8cd 24px,#eff8f5 25px)!important}.dpr-studio .dx-shed-center strong{font-size:25px;background:white;padding:5px 12px}.dpr-studio .dx-shed-center span{background:white;padding:3px 6px}

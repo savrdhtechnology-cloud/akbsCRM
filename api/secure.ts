@@ -1,3 +1,4 @@
+import { runSalesReview } from '../server/sales-review';
 import { randomUUID } from 'node:crypto';
 class SecurityError extends Error { status:number; retryAt?:string; constructor(message:string,status=400,retryAt?:string){super(message);this.status=status;this.retryAt=retryAt;} }
 const STAFF_COOKIE='akbs_staff';
@@ -64,6 +65,13 @@ export default async function handler(req:any,res:any){const requestId=randomUUI
  const key=(process.env.GEMINI_API_KEY||'').trim();
  const model=(process.env.GEMINI_MODEL||'gemini-3.8-flash').trim();
  if(!/^gemini-[a-zA-Z0-9.-]+$/.test(model))throw new SecurityError('Invalid server model configuration.',503);
+ if(data.action==='sales-review'){
+  const id=typeof data.leadId==='string'?data.leadId:'';
+  if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))throw new SecurityError('Select a CRM lead.');
+  try{send(res,200,{reviewed:await runSalesReview(id)});}
+  catch{throw new SecurityError('Gemini sales review is pending retry.',503);}
+  return;
+ }
  if(data.action==='status'){send(res,200,{configured:!!key,model});return;}
  if(!['test','models'].includes(data.action))throw new SecurityError('Unsupported Gemini action.');
  if(!key)throw new SecurityError('Set GEMINI_API_KEY in server environment first.',503);
@@ -131,6 +139,7 @@ if(service==='akbs_fee_staff'&&data.p_action==='verify'&&data.p_data?.leadId&&Ar
   }
 }
 if(service==='akbs_crm_workspace'&&data.p_action==='lead_create'&&out?.lead){
+  if(out.lead.id) await runSalesReview(out.lead.id).catch(() => console.warn('AKBS automatic sales review pending'));
   try{await syncWorkforceLead(out.lead);}catch(e){console.error('AKBS workforce lead-create sync failed',e instanceof Error?e.message:'unknown');}
 }
 if(service==='akbs_crm_workspace'&&data.p_action==='snapshot'&&data.p_data?.workforce_sync===true&&Array.isArray(out?.leads)){
@@ -139,7 +148,9 @@ if(service==='akbs_crm_workspace'&&data.p_action==='snapshot'&&data.p_data?.work
 }
 if(service==='akbs_portal_custom'&&data.p_action==='submit'&&out?.submittedId&&Array.isArray(out?.applications)){
   const submitted=out.applications.find((x:any)=>String(x.appId||x.reference||x.id||'')===String(out.submittedId));
-  if(submitted){try{await syncWorkforceLead(submitted);}catch(e){console.error('AKBS workforce customer-submit sync failed',e instanceof Error?e.message:'unknown');}}
+  if(submitted){
+    await runSalesReview(undefined,String(out.submittedId)).catch(() => console.warn('AKBS automatic portal sales review pending'));
+    try{await syncWorkforceLead(submitted);}catch(e){console.error('AKBS workforce customer-submit sync failed',e instanceof Error?e.message:'unknown');}}
 }
 const nextToken=out.token||out.sessionToken;if(nextToken){if(!/^[a-f0-9]{64}$/.test(nextToken))throw new SecurityError('Invalid session response.',502);setCookie(res,cookieName,nextToken);delete out.token;delete out.sessionToken;out.authenticated=true;}delete out.temporary_credential;delete out.password;delete out.password_hash;if(data.p_action==='logout')setCookie(res,cookieName,'',0);send(res,200,out);}catch(e){const err=e instanceof SecurityError?e:new SecurityError('Unable to process this request.',500);send(res,err.status,{error:err.message,status:err.status,requestId,...(err.retryAt?{retryAt:err.retryAt}:{})});}}
 export const config={api:{bodyParser:{sizeLimit:'4mb'}}};

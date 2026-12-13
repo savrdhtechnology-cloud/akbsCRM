@@ -60,6 +60,7 @@ export function AiWorkforceView() {
   const reason=duplicate?'Review possible duplicate':missing.length?'Confirm '+missing.join(', '):'Confirm project requirements and interest';
   return {l,missing,duplicate,reason};
  });
+ const salesReviews=new Map(crm.activities.filter(a=>a.action==='AI_SALES_REVIEW_COMPLETED').map(a=>[a.lead_id,a.note]));
  const eligible=queue.filter(q=>!q.duplicate&&!pending.has(q.l.id));
  const draft=queue.find(q=>q.l.id===draftId);
  const chosen=eligible.filter(q=>selected.includes(q.l.id));
@@ -69,6 +70,18 @@ export function AiWorkforceView() {
  const visible=queue.filter(q=>(filter==='all'||(filter==='ready'&&!q.duplicate&&!pending.has(q.l.id))||(filter==='duplicate'&&q.duplicate)||(filter==='pending'&&pending.has(q.l.id)))&&[q.l.name,q.l.reference,q.reason].join(' ').toLowerCase().includes(query.toLowerCase()));
  const persisted=workforce.slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))).slice(0,30);
  const percent=workforce.length?Math.round(complete.length/workforce.length*100):0;
+ async function reviewLead(id:string){
+  if(lock.current)return;
+  lock.current=true;
+  setMessage('Reviewing lead with Gemini…');
+  try{
+   const result=await secureRequest('akbs_gemini_connection',{action:'sales-review',leadId:id});
+   await crm.refresh();
+   setMessage(result.reviewed?'Gemini sales review saved.':'No pending sales review for this lead.');
+  }catch(error){
+   setMessage(error instanceof Error?error.message:'Gemini sales review is pending retry.');
+  }finally{lock.current=false;}
+ }
  async function createTasks(){
   if(lock.current||crm.user.role!=='ADMIN'||!chosen.length)return;
   if(!window.confirm('Create '+chosen.length+' internal follow-up tasks? No customer message will be sent.'))return;
@@ -106,7 +119,7 @@ export function AiWorkforceView() {
    <div className="flex flex-wrap gap-2"><button disabled={busy} className="border rounded-lg px-3 py-2" onClick={()=>setSelected(eligible.map(q=>q.l.id))}>Select eligible</button><button disabled={busy||!chosen.length} className="bg-cyan-700 text-white rounded-lg px-3 py-2 disabled:opacity-50" onClick={()=>void createTasks()}>{busy?'Creating…':'Approve '+chosen.length+' tasks'}</button></div>
    {message&&<p role="status" className="text-sm">{message}</p>}
    <div className="flex flex-wrap items-center gap-2"><input aria-label="Search work queue" placeholder="Search lead or reference" className="border rounded-lg px-3 py-2 bg-transparent flex-1 min-w-0" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Filter work queue" className="border rounded-lg px-3 py-2 bg-transparent" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leads</option><option value="ready">Ready</option><option value="pending">Existing work</option><option value="duplicate">Duplicate review</option></select></div>
-   <div className="max-h-[52vh] overflow-y-auto space-y-2 pr-1">{visible.map(q=><div key={q.l.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-current/10 p-3"><input aria-label={'Select '+q.l.name} type="checkbox" disabled={busy||q.duplicate||pending.has(q.l.id)} checked={chosen.some(c=>c.l.id===q.l.id)} onChange={e=>setSelected(prev=>e.target.checked?[...prev,q.l.id]:prev.filter(id=>id!==q.l.id))}/><div className="flex-1 min-w-[180px]"><p className="font-semibold">{q.l.name}</p><p className="text-xs opacity-70">{q.l.reference} · {q.reason}</p><p className="text-xs opacity-70">{pending.has(q.l.id)?'Existing open task':q.duplicate?'Manual duplicate review':'Ready for review'}</p></div><button className="border rounded-lg px-3 py-2 text-sm" onClick={()=>{setDraftId(q.l.id);setDraftText('Hello '+q.l.name+', thank you for your interest in AKBS Poultry Farming. Could you please confirm your project location, planned bird capacity, land availability and estimated budget? Our team can then discuss suitable next steps. Regards, AKBS Poultry Farming');log('Draft prepared · '+q.l.name,'Draft only');}}>Draft message</button></div>)}
+   <div className="max-h-[52vh] overflow-y-auto space-y-2 pr-1">{visible.map(q=><div key={q.l.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-current/10 p-3"><input aria-label={'Select '+q.l.name} type="checkbox" disabled={busy||q.duplicate||pending.has(q.l.id)} checked={chosen.some(c=>c.l.id===q.l.id)} onChange={e=>setSelected(prev=>e.target.checked?[...prev,q.l.id]:prev.filter(id=>id!==q.l.id))}/><div className="flex-1 min-w-[180px]"><p className="font-semibold">{q.l.name}</p><p className="text-xs opacity-70">{q.l.reference} · {q.reason}</p><p className="text-xs opacity-70">{pending.has(q.l.id)?'Existing open task':q.duplicate?'Manual duplicate review':'Ready for review'}</p></div><button className="border rounded-lg px-3 py-2 text-sm" onClick={()=>{setDraftId(q.l.id);setDraftText('Hello '+q.l.name+', thank you for your interest in AKBS Poultry Farming. Could you please confirm your project location, planned bird capacity, land availability and estimated budget? Our team can then discuss suitable next steps. Regards, AKBS Poultry Farming');log('Draft prepared · '+q.l.name,'Draft only');}}>Draft message</button>{salesReviews.has(q.l.id)&&<p className="text-xs opacity-75">{salesReviews.get(q.l.id)}</p>}<button disabled={salesReviews.has(q.l.id)} className="border rounded-lg px-3 py-1.5 text-sm" onClick={()=>void reviewLead(q.l.id)}>Run AI review</button></div>)}
    {!visible.length&&<p>No leads match this view.</p>}</div>
   </div>
   </>}

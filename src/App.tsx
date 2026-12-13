@@ -1,6 +1,7 @@
 // AKBS production sync trigger
 // Vercel production sync trigger — latest CRM production
 import React, { useEffect, useState } from 'react';
+import { DprStudio } from './features/dpr/DprStudio';
 import { WorkforceOperations } from './components/WorkforceOperations';
 import { AiWorkforceView } from './components/AiWorkforceView';
 import { Sidebar } from './components/Sidebar';
@@ -82,7 +83,7 @@ export default function App() {
   useEffect(()=>{const scope=crm.user.role.toLowerCase() as Scope;const apply=()=>{const value=sharedAppearanceJson?normalizeAppearance(JSON.parse(sharedAppearanceJson)):loadAppearance();applyAppearance(value,scope);if(sharedAppearanceJson){try{saveAppearance(value);}catch{}}};apply();window.addEventListener('storage',apply);return()=>window.removeEventListener('storage',apply);},[crm.user.role,sharedAppearanceJson]);
 
   const roleSections: Record<string, NavigationSection[]> = {
-    ADMIN: ['dashboard','ai-workforce','website-management','website-visitors','registrations','leads','followups','customers','partners','team-management','soft-quotations','proposals','loans','fee-management','manager-portal','tasks','reports','communication','admin-control','settings'],
+    ADMIN: ['dashboard','ai-workforce','website-management','website-visitors','registrations','leads','followups','customers','partners','team-management','soft-quotations','dpr-studio','proposals','loans','fee-management','manager-portal','tasks','reports','communication','admin-control','settings'],
     MANAGER: ['dashboard','leads','followups','customers','soft-quotations','proposals','manager-portal','tasks','reports','communication'],
     EMPLOYEE: ['dashboard','leads','followups','customers','soft-quotations','employee-portal','tasks','communication'],
     FINANCE: ['dashboard','loans','reports','communication']
@@ -424,6 +425,7 @@ export default function App() {
           {currentSection === 'website-management' && crm.user.role==='ADMIN' && <WebsiteManagement leads={leads} onOpenLead={lead=>{setSelectedLeadId(lead.id);setSelectedLeadForDrawer(lead);}} onEditLead={lead=>handleOpenQuickAction('edit',lead)}/>}
           {moduleTitles[currentSection]&&<PremiumHero crumb={'CRM / '+moduleTitles[currentSection]} title={moduleTitles[currentSection]!} subtitle="Manage your AKBS operations securely in one workspace."/>}
           <div className="pc-legacy-content">
+          {currentSection === 'dpr-studio' && crm.user.role === 'ADMIN' && <DprStudio /> }
           {currentSection === 'ai-workforce' && crm.user.role==='ADMIN' && <><div className="px-4 pt-4 lg:px-6"><WorkforceOperations openPartner={id=>{setWorkforcePartnerId(id);setCurrentSection('partners');}} /></div><AiWorkforceView /></>}
           {currentSection === 'website-visitors' && <WebsiteVisitorsView />}
 

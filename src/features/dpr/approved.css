@@ -1,0 +1,108 @@
+.pc-main[data-crm-module="dpr-studio"] .pc-legacy-content{padding:0!important}
+.pc-main[data-crm-module="dpr-studio"] .dpr-approved{display:block;min-height:calc(100vh - 60px);background:#f9fcfa!important;border:1px solid #d9e6df;border-radius:14px;overflow:hidden;color:#102f23!important}
+.dpr-approved .dpr-masthead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 22px;background:linear-gradient(105deg,#f8fcf9,#e8f5ee 72%,#edf8ef);border-bottom:1px solid #c8ddd0;border-right:5px solid #e4bf49;border-bottom-right-radius:35px}
+.dpr-approved .dpr-masthead h1{font-size:24px;line-height:1.14;margin:2px 0;font-weight:800;color:#073e29!important}
+.dpr-approved .dpr-masthead small{font-size:10px;font-weight:750;color:#213a30!important}
+.dpr-approved .dpr-masthead p,.dpr-approved .dpr-screen-title p{margin:0;color:#182f26!important;font-size:13px}
+.dpr-approved .dpr-head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.dpr-approved .dpr-head-actions button,.dpr-approved .dpr-switch button{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:700;color:#084931!important;background:#fafffc!important;border:1px solid #8daf9f;border-radius:7px;padding:7px 12px;min-height:34px}
+.dpr-approved .dpr-head-actions .dpr-primary,.dpr-approved .dpr-switch button[aria-pressed=true]{background:#07583a!important;color:white!important;border-color:#07583a}
+.dpr-approved .dpr-screen{padding:12px 15px 16px;display:grid;gap:10px;min-width:0}
+.dpr-approved .dpr-screen-title{display:flex;align-items:center;gap:10px;color:#096343}
+.dpr-approved .dpr-screen-title svg{flex:none}
+.dpr-approved .dpr-screen-title h2{font-size:clamp(19px,1.65vw,27px);font-weight:850;line-height:1.12;color:#0a3925!important;margin:0 0 3px}
+.dpr-approved .dpr-context{margin-left:auto;padding:7px 10px;background:#fbf3d8;color:#413300;border-radius:8px;font-size:11px;font-weight:700;text-align:center}
+.dpr-approved .dpr-grid{display:grid;gap:9px;min-width:0}
+.dpr-approved .dpr-overview{grid-template-columns:minmax(0,1.04fr) minmax(0,1.1fr) minmax(0,.92fr)}
+.dpr-approved .dpr-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.dpr-approved .dpr-three,.dpr-approved .dpr-risk{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dpr-approved .dpr-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dpr-approved .dpr-farm-cover,.dpr-approved .dpr-infra-cover{display:block;width:100%;height:100%;max-height:225px;object-fit:cover;border-radius:9px}
+.dpr-approved .dpr-infra-cover{max-height:285px;aspect-ratio:4/1;object-position:50% 55%}
+.dpr-approved .dx-panel,.dpr-approved .dpr-panel{min-width:0;background:white!important;color:#103827!important;padding:0;box-shadow:0 1px 2px #163e1f10;border:1px solid #dbe7de;border-radius:9px;overflow:hidden}
+.dpr-approved .dx-panel h3,.dpr-approved .dpr-panel>h3,.dpr-approved .farm-panel>h2{margin:0!important;background:linear-gradient(100deg,#074832,#076a44)!important;color:white!important;font-size:13px!important;line-height:1.15;padding:7px 10px;font-weight:750}
+.dpr-approved .dpr-gold-panel h3{background:linear-gradient(100deg,#5e4804,#896b09)!important}
+.dpr-approved .dx-panel .dx-body{padding:7px 9px;font-size:12px!important}
+.dpr-approved .dx-panel .dx-rows dt,.dpr-approved .dx-panel .dx-rows dd{font-size:11.5px!important;line-height:1.28}
+.dpr-approved .dx-rows div{padding:4px 1px;border-bottom:1px solid #e8eeea}
+.dpr-approved .dx-rows div:last-child{border-bottom:0}
+.dpr-approved .dx-rows dd{max-width:63%;text-align:right;overflow-wrap:anywhere}
+.dpr-approved .dx-bars{display:block;width:100%;max-height:171px}
+.dpr-approved .dx-funding{display:flex;align-items:center;gap:10px}
+.dpr-approved .dx-funding svg{width:min(50%,150px);flex:none}
+.dpr-approved .dpr-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:7px}
+.dpr-approved .dpr-metrics>div{min-width:0;display:flex;align-items:center;gap:10px;background:#ebf8ef;border:1px solid #d6e8dc;border-radius:8px;padding:8px 11px;color:#07583a}
+.dpr-approved .dpr-metrics>div:nth-child(4n+1){background:#f6f8e9}
+.dpr-approved .dpr-metrics svg{flex:none}
+.dpr-approved .dpr-metrics strong,.dpr-approved .dpr-metrics small{display:block}
+.dpr-approved .dpr-metrics strong{font-size:clamp(15px,1.42vw,23px);font-weight:850;color:#092f1e!important;line-height:1.15}
+.dpr-approved .dpr-metrics small{margin-top:2px;color:#15382a!important;font-size:11.5px}
+.dpr-approved .dpr-switch{display:flex;gap:6px;flex-wrap:wrap}
+.dpr-approved .dpr-switch button{flex:1;white-space:normal}
+.dpr-approved .dpr-table{overflow:auto;max-width:100%;padding:4px 7px}
+.dpr-approved .dpr-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.dpr-approved .dpr-table th,.dpr-approved .dpr-table td{padding:6px 9px;color:#122d23!important;text-align:left;white-space:normal}
+.dpr-approved .dpr-table th{background:#d2ead9!important}
+.dpr-approved .dpr-table tr:nth-child(even){background:#eef7f0}
+.dpr-approved .dpr-table tr[data-base=true]{background:#f8edbc;font-weight:bold}
+.dpr-approved .dpr-report-section>p,.dpr-approved .dpr-status{margin:0;padding:6px 9px;background:#fbf6e3;color:#42380c!important;border-radius:6px;font-size:12px}
+.dpr-approved .dpr-company{display:grid;grid-template-columns:95px minmax(0,1fr);align-items:center;gap:10px}
+.dpr-approved .dpr-company img{max-width:100%}
+.dpr-approved .dpr-person{display:grid;gap:3px;padding:7px;border:1px solid #e4eee6;border-radius:7px;background:#f7fbf8;min-width:0}
+.dpr-approved .dpr-checks{margin:0;padding:0;list-style:none}
+.dpr-approved .dpr-checks li{padding:3px 0;font-size:12px}
+.dpr-approved .dpr-checks li::before{content:'□';margin-right:7px;color:#076a44}
+.dpr-approved .dpr-library{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:#103827;background:#edf7f1;border:1px solid #d6e7dd;padding:8px;border-radius:8px}
+.dpr-approved .dpr-actions{display:flex!important}
+.dpr-approved .dpr-panel>.dpr-actions,.dpr-approved .dpr-fields{padding:7px 9px}
+.dpr-approved .dpr-fields{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+.dpr-approved .dpr-fields label{font-size:12px;font-weight:650;color:#173a2b!important;min-width:0}
+.dpr-approved .dpr-fields input{width:100%;max-width:100%;min-width:0;margin-top:3px;padding:5px 6px;color:#15382a!important;border:1px solid #b8d0c2;background:#f7fbf8!important;border-radius:5px}
+.dpr-approved .dpr-panel>button{margin:7px 9px}
+.dpr-approved .farm-panel>p,.dpr-approved .farm-panel>.farm-facts,.dpr-approved .farm-panel>.farm-cycle,.dpr-approved .farm-panel>.farm-cash,.dpr-approved .farm-panel>.farm-steps,.dpr-approved .farm-panel>.farm-two,.dpr-approved .farm-panel>.dpr-equipment{margin:7px 9px}
+.dpr-approved .dpr-preview-overlay{position:fixed;inset:0;z-index:100;background:#06241cc9;display:grid;place-items:center;padding:12px}
+.dpr-approved .dpr-preview-overlay>div{width:min(960px,100%);background:white;border-radius:10px;padding:9px}
+.dpr-approved button:focus-visible,.dpr-approved input:focus-visible{outline:2px solid #aa800c;outline-offset:2px}
+@media(max-width:1150px){.dpr-approved .dpr-four{grid-template-columns:repeat(2,minmax(0,1fr))}.dpr-approved .dpr-context{display:none}}
+@media(max-width:750px){
+ .dpr-approved .dpr-screen{padding:9px}
+ .dpr-approved .dpr-masthead{padding:10px}
+ .dpr-approved .dpr-overview,.dpr-approved .dpr-three,.dpr-approved .dpr-risk,.dpr-approved .dpr-pair{grid-template-columns:minmax(0,1fr)}
+ .dpr-approved .dpr-farm-cover{aspect-ratio:2/1}
+ .dpr-approved .dpr-table table{min-width:460px}
+ .dpr-approved .dpr-infra-cover{aspect-ratio:2/1}
+}
+@media(max-width:450px){.dpr-approved .dpr-four{grid-template-columns:minmax(0,1fr)}.dpr-approved .dpr-company{grid-template-columns:70px minmax(0,1fr)}}
+.dpr-approved .farm-visuals:not(.dpr-business){grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dpr-approved .farm-visuals:not(.dpr-business)>.farm-panel:first-child{display:none}
+.dpr-approved .farm-visuals:not(.dpr-business)>.farm-panel:nth-child(n+4){grid-column:1/-1}
+.dpr-approved .farm-two{grid-template-columns:minmax(0,1fr)!important}
+.dpr-approved .farm-two .farm-systems{display:none}
+.dpr-approved .dpr-operating-steps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;padding:9px}
+.dpr-approved .dpr-operating-steps article{min-width:0}
+.dpr-approved .dpr-operating-steps img{display:block;width:100%;height:clamp(48px,5.3vw,92px);object-fit:cover;border-radius:6px;margin-bottom:5px}
+.dpr-approved .dpr-operating-steps strong{display:flex;gap:4px;align-items:center;font-size:11.5px;line-height:1.2}
+.dpr-approved .dpr-operating-steps strong span{background:#087644;color:#fff!important;border-radius:50%;padding:4px;font-size:10px;flex:none}
+.dpr-approved .dpr-operating-steps p{font-size:11px;margin:4px 0 0;line-height:1.24}
+.dpr-approved .dpr-business-inner,.dpr-approved .dpr-economics{padding:9px}
+.dpr-approved .dpr-business-inner>div{padding:6px;border-radius:6px;background:#edf8f2;font-size:12px}
+.dpr-approved .dpr-economics{display:flex;flex-wrap:wrap;gap:5px}
+.dpr-approved .dpr-economics>div{flex:1 1 83px;background:#edf8f2;border-radius:6px;padding:6px;text-align:center;font-size:11px}
+.dpr-approved .dpr-economics b{display:block;color:#064b31;font-size:15px}
+.dpr-approved .dpr-cycle-summary{display:flex;gap:10px;align-items:center;justify-content:center;padding:8px}
+.dpr-approved .dpr-ring{width:95px;aspect-ratio:1;flex:none;display:grid;place-items:center;border-radius:50%;background:conic-gradient(#d7b234 25%,#175e40 0 55%,#3baf75 0 78%,#b8d56a 0)}
+.dpr-approved .dpr-ring strong{background:white;border-radius:50%;display:grid;place-content:center;text-align:center;width:72%;height:72%;font-size:13px}
+.dpr-approved .dpr-ring small{display:block;font-size:10px;color:#134332!important}
+.dpr-approved .dpr-business-detail{font-size:12px;padding:8px;background:#eef8f2;border-radius:7px}
+@media(max-width:950px){.dpr-approved .dpr-operating-steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){
+ .dpr-approved .farm-visuals:not(.dpr-business){grid-template-columns:minmax(0,1fr)}
+ .dpr-approved .dpr-operating-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.dpr-approved .dpr-farm-cover{max-height:none;object-fit:cover}
+.dpr-approved .dpr-overview .dx-body{padding:5px 9px}
+.dpr-approved .dpr-overview .dx-rows div{padding:3px 0}
+.dpr-approved .dpr-overview .dx-funding{min-height:150px}
+.dpr-approved .dpr-four .dx-bars{max-height:151px}
+.dpr-approved .dpr-library input,.dpr-approved .dpr-library select{background:#fafffc!important;color:#17382b!important;border-color:#afc9bb!important}
+.dpr-approved input[type=range]{accent-color:#08734a}

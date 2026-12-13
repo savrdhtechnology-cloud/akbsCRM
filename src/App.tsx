@@ -70,6 +70,8 @@ import {
 
 const DprStudio = React.lazy(() => import('./features/dpr/DprStudio').then(module => ({ default: module.DprStudio })));
 
+const GoatryDprStudio = React.lazy(() => import('./features/goatry/GoatryDprStudio').then(module => ({ default: module.GoatryDprStudio })));
+
 export default function App() {
   const isCustomerRegistrationRoute = typeof window !== 'undefined' && /^\/customer-registration\/?$/.test(window.location.pathname);
   const isPartnerRegistrationRoute = typeof window !== 'undefined' && /^\/partner-registration\/?$/.test(window.location.pathname);
@@ -80,7 +82,7 @@ export default function App() {
   const [dprTab,setDprTab] = useState<DprTab>('Executive Summary');
   const dprDirty = useRef(false);
   const recordDprDirty = useCallback((dirty: boolean) => { dprDirty.current = dirty; }, []);
-  const confirmDprExit = () => currentSection !== 'dpr-studio' || !dprDirty.current || window.confirm('Discard unsaved DPR changes?');
+  const confirmDprExit = () => (currentSection !== 'dpr-studio' && currentSection !== 'goatry-dpr') || !dprDirty.current || window.confirm('Discard unsaved DPR changes?');
 
   const [currentRole, setCurrentRole] = useState<PortalRole>('admin');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -91,7 +93,7 @@ export default function App() {
   useEffect(()=>{const scope=crm.user.role.toLowerCase() as Scope;const apply=()=>{const value=sharedAppearanceJson?normalizeAppearance(JSON.parse(sharedAppearanceJson)):loadAppearance();applyAppearance(value,scope);if(sharedAppearanceJson){try{saveAppearance(value);}catch{}}};apply();window.addEventListener('storage',apply);return()=>window.removeEventListener('storage',apply);},[crm.user.role,sharedAppearanceJson]);
 
   const roleSections: Record<string, NavigationSection[]> = {
-    ADMIN: ['dashboard','ai-workforce','website-management','website-visitors','registrations','leads','followups','customers','partners','team-management','soft-quotations','dpr-studio','proposals','loans','fee-management','manager-portal','tasks','reports','communication','admin-control','settings'],
+    ADMIN: ['dashboard','ai-workforce','website-management','website-visitors','registrations','leads','followups','customers','partners','team-management','soft-quotations','dpr-studio','goatry-dpr','proposals','loans','fee-management','manager-portal','tasks','reports','communication','admin-control','settings'],
     MANAGER: ['dashboard','leads','followups','customers','soft-quotations','proposals','manager-portal','tasks','reports','communication'],
     EMPLOYEE: ['dashboard','leads','followups','customers','soft-quotations','employee-portal','tasks','communication'],
     FINANCE: ['dashboard','loans','reports','communication']
@@ -336,6 +338,7 @@ export default function App() {
       <Sidebar
         dprTab={dprTab}
         onDprTab={crm.user.role==='ADMIN'?tab=>{
+          if(currentSection !== 'dpr-studio' && !confirmDprExit()) return;
           setDprTab(tab);
           setCurrentSection('dpr-studio');
           document.querySelector('.pc-main')?.scrollTo({top:0});
@@ -443,6 +446,7 @@ export default function App() {
           {moduleTitles[currentSection]&&<PremiumHero crumb={'CRM / '+moduleTitles[currentSection]} title={moduleTitles[currentSection]!} subtitle="Manage your AKBS operations securely in one workspace."/>}
           <div className="pc-legacy-content">
           {currentSection === 'dpr-studio' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading DPR Studio…</p>}><DprStudio key={crm.user.id} userId={crm.user.id} tab={dprTab} onDirtyChange={recordDprDirty} /></React.Suspense> }
+          {currentSection === 'goatry-dpr' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading AKBS Goatry Farming…</p>}><GoatryDprStudio key={crm.user.id} userId={crm.user.id} onDirtyChange={recordDprDirty} /></React.Suspense>}
           {currentSection === 'ai-workforce' && crm.user.role==='ADMIN' && <><div className="px-4 pt-4 lg:px-6"><WorkforceOperations openPartner={id=>{setWorkforcePartnerId(id);setCurrentSection('partners');}} /></div><AiWorkforceView /></>}
           {currentSection === 'website-visitors' && <WebsiteVisitorsView />}
 

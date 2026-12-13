@@ -200,3 +200,25 @@ test('final cost template reconciles per-lot and annual working capital in all t
   }
  }
 });
+
+test('poultry KCC assessment caps the indicative split without changing base cash flow or loan',async()=>{
+ const {newProject,restoreProject}=await import('../src/features/dpr/model');
+ const {newPoultryAssistance}=await import('../src/features/dpr/assistance');
+ const {bankReportSections}=await import('../src/features/dpr/report');
+ const project=newProject();
+ const original=calculate(project);
+ const tracked={...project,poultryAssistance:{...newPoultryAssistance(),applicant:'individual' as const,shed:'leased' as const,
+  requested:7,districtScale:4,bankAcceptedBase:3.5,sanctioned:7,drawn:2,stage:'Disbursed' as const}};
+ const hypothetical=calculate(tracked);
+ assert.equal(hypothetical.poultryAssistance.requested,3.5);
+ assert.equal(hypothetical.poultryAssistance.sanctioned,0);
+ assert.deepEqual(hypothetical.monthly,original.monthly);
+ assert.deepEqual(hypothetical.years,original.years);
+ tracked.poultryAssistance.reference='Bank decision reference';
+ tracked.poultryAssistance.evidence='Draw statement reference';
+ const reopened=restoreProject(JSON.parse(JSON.stringify(tracked)));
+ const recorded=calculate(reopened);
+ assert.equal(recorded.poultryAssistance.drawn,2);
+ assert.equal(recorded.cost,124.5);
+ assert.ok(bankReportSections(reopened,recorded).some(section=>section.title.includes('Government Assistance')));
+});

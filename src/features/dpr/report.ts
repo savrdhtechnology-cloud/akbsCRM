@@ -1,3 +1,4 @@
+import { kccDocuments, kccMilestones, newPoultryAssistance, poultryKccReference } from './assistance';
 import { appraisalWarnings, calculate, sensitivity, workingScenarios, type Dpr } from './model';
 
 import { cashReturns } from './cashReturns';
@@ -46,6 +47,29 @@ const balanceNotes=(years:Year[])=>[
  'Current debt includes principal due in the next 12 months. Balance check is total assets less total equity and liabilities.',
  ...(years.some(year=>year.cashShortfall>0)?['An unfunded cash shortfall is shown separately as a balancing requirement. Projected cash flow assumes no additional borrowing.']:[]),
 ];
+
+export function poultryAssistanceSection(project:Dpr,model:Model):Section {
+ const inputs=project.poultryAssistance??newPoultryAssistance();
+ const assessment=model.poultryAssistance;
+ return {title:'Government Assistance | Poultry Working Capital',paragraphs:[
+  'Animal Husbandry Kisan Credit Card | '+assessment.status+'. '+assessment.reason,
+  'This is a short-term working-capital credit assessment. Hypothetical funding and unverified benefits do not change project cost, term repayment or debt service.',
+  'No confirmed CGTMSE cover or government capital subsidy arises from this assessment.',
+  'Official reference: '+poultryKccReference,
+ ],tables:[
+  {title:'Poultry working capital and bank assessment',headers:['Particulars','Details'],rows:[
+   ['Applicant type',inputs.applicant],['Shed access',inputs.shed],['District',inputs.district],
+   ['Bank and branch',inputs.bank],['Application stage',inputs.stage],['Application number',inputs.application],
+   ['Working capital requirement (INR lakh)',model.openingWorking],['Recorded district limit (INR lakh)',inputs.districtScale||null],
+   ['Indicative KCC within current financing (INR lakh)',assessment.requested],
+   ['Illustrative remaining term finance (INR lakh)',assessment.illustrativeTerm],
+   ['Recorded sanction with evidence (INR lakh)',assessment.sanctioned],['Recorded drawdown with evidence (INR lakh)',assessment.drawn],
+  ]},
+  {title:'Application and drawdown timeline',headers:['Milestone','Estimated','Confirmed'],
+   rows:kccMilestones.map(item=>[item,inputs.datePlan[item]?.estimated||null,inputs.datePlan[item]?.confirmed||null])},
+  {title:'Document status',headers:['Document','Status'],rows:kccDocuments.map(item=>[item,inputs.checked.includes(item)?'Checked':'Pending'])},
+ ]};
+}
 
 export function workingCapitalSection(project:Dpr, model:Model):Section {
  const w=model.workingCapital;
@@ -385,6 +409,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    paragraphs:loan?[...(loan.paragraphs??[]),'Aggregate accounting DSCR: '+model.aggregate?.toFixed(2)+'x | Minimum annual accounting DSCR: '+model.minimum?.toFixed(2)+'x.']:undefined,
    tables:[...(loan?.tables??[]),...(ratios?.tables?.slice(0,1)??[]),...(!loan?get('Working Capital Assessment').tables??[]:[])]},
   ...(model.workingCapital?[workingCapitalSection(project,model)]:[]),
+  ...(project.poultryAssistance?[poultryAssistanceSection(project,model)]:[]),
   chapter(get('Operating and Debt-Service Sensitivity'),'8. Sensitivity Analysis'),
   {title:'9. Subsidy and Interest Subvention',paragraphs:[model.subsidy.applied?'The confirmed upfront grant is modeled as a capital reserve and reduces the opening term loan.':'Projected loan and debt service exclude unconfirmed capital subsidy and interest subvention.'],tables:[
    fields('Appraisal treatment',[...model.subsidy.rows,['Term loan in the projections (INR lakh)',model.loan]]),

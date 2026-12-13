@@ -208,7 +208,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   label(number(model.subsidy.rate)+'%'+(model.subsidy.capital?'':' annually')+' | Estimated benefit '+money(model.subsidy.estimate),14,171,9,false,navy,125);
   label(model.subsidy.applied?'Upfront funding applied: '+money(model.subsidy.applied):'Shown separately from base projections',14,180,9,false,navy,125);
  }else{
-  label('No subsidy scheme selected.',14,163,10,false,navy,124);
+  label(project.poultryAssistance?'Poultry KCC: '+model.poultryAssistance.status+' | Indicative '+money(model.poultryAssistance.requested):'No subsidy scheme selected.',14,163,10,false,navy,124);
  }
  label('Needed before sanction',154,153,12,true);
  ['Signed integrator agreement and growing-charge terms','Applicant KYC, financial records and margin evidence','Land title or use rights and technical approvals','Civil estimates and equipment quotations','Lender approval of terms and guarantee eligibility'].forEach((item,i)=>label(item,154,161+i*5,8));

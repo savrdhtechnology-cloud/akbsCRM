@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import type { Dpr } from './model';
-import { bankReportSections, reportSections, workingCapitalSection, type Cell, type Model, type Table } from './report';
+import { bankReportSections, reportSections, workingCapitalSection, poultryAssistanceSection, type Cell, type Model, type Table } from './report';
 
 
 const navy = '#193958';
@@ -20,8 +20,8 @@ export function reportFilename(project: Dpr, date: string) {
  return `${slug(project.company)||'AKBS'}_${slug(project.bank)||'Bank-Pending'}_DPR_${date}.pdf`;
 }
 
-export function generateDpr(project: Dpr, model: Model, options: { version: string; date: string; crossSection?: Uint8Array; report?:'working'|'capital'|'finance'|'repayment'|'subsidy' }) {
- const reportTitles={working:'WORKING CAPITAL ASSESSMENT',capital:'CAPITAL EXPENDITURE REPORT',finance:'FIVE-YEAR FINANCIAL PROJECTION',repayment:'REPAYMENT AND DSCR REPORT',subsidy:'SUBSIDY ASSESSMENT'};
+export function generateDpr(project: Dpr, model: Model, options: { version: string; date: string; crossSection?: Uint8Array; report?:'working'|'capital'|'finance'|'repayment'|'subsidy'|'assistance' }) {
+ const reportTitles={working:'WORKING CAPITAL ASSESSMENT',capital:'CAPITAL EXPENDITURE REPORT',finance:'FIVE-YEAR FINANCIAL PROJECTION',repayment:'REPAYMENT AND DSCR REPORT',subsidy:'SUBSIDY ASSESSMENT',assistance:'POULTRY WORKING CAPITAL ASSISTANCE'};
  const coverTitle=options.report?reportTitles[options.report]:'TERM LOAN PROPOSAL AND FINANCIAL PROJECTIONS';
  const doc = new jsPDF({compress:true, format:'a4', unit:'mm', orientation:'landscape'});
  doc.setProperties({title:project.company+' | Detailed Project Report',author:project.prepared,subject:'Indicative poultry project appraisal'});
@@ -183,7 +183,7 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
 
  const bank=bankReportSections(project,model);
  const standard=reportSections(project,model);
- const selected=options.report==='working'?[workingCapitalSection(project,model)]:
+ const selected=options.report==='assistance'?[poultryAssistanceSection(project,model)]:options.report==='working'?[workingCapitalSection(project,model)]:
   options.report==='capital'?bank.filter(s=>s.title.includes('Project Cost, Means of Finance')):
   options.report==='finance'?standard.filter(s=>s.title.startsWith('Five-Year')||s.title==='Investment Returns'||s.title==='DSCR and Financial Ratios'):
   options.report==='repayment'?bank.filter(s=>s.title.startsWith('7.')||s.title.startsWith('Annexure B.')):

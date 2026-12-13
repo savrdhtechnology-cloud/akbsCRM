@@ -123,9 +123,8 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
   setPdfBusy(true);
   try {
-   const [exporter,response,exterior,section] = await Promise.all([
+   const [exporter,response,exterior] = await Promise.all([
     import('./printDpr'),fetch(logo),fetch('/images/akbs/dpr-infrastructure.jpg'),
-    fetch('/images/akbs/dpr-cross-section.jpg'),
    ]);
    const {generateDpr,reportFilename}=exporter;
    if(!response.ok)throw Error('The AKBS logo could not load.');
@@ -133,7 +132,6 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
    const doc = generateDpr(project,model,{
     logo:new Uint8Array(await response.arrayBuffer()),date,version:dirty||!selected?'Draft':String(selected.version),
     exterior:exterior.ok&&project.length===300&&project.width===45?new Uint8Array(await exterior.arrayBuffer()):undefined,
-    section:section.ok?new Uint8Array(await section.arrayBuffer()):undefined,
    });
    if(action==='download') doc.save(reportFilename(project,date));
    else if(action==='print'&&printWindow) {

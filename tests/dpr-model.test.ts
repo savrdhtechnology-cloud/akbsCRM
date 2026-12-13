@@ -42,3 +42,14 @@ test('financial charts follow their own statement and preserve unavailable ratio
  ]);
  assert.equal(statementCharts('DSCR and Financial Ratios',calculate({...defaults,margin:100}))[0].points[0].value,null);
 });
+
+test('bank DPR retains the required financial statements and separates loan schedules', async()=>{
+ const {bankReportSections}=await import('../src/features/dpr/report');
+ const report=bankReportSections(defaults,calculate(defaults));
+ for(const name of ['Projected Profit and Loss','Projected Balance Sheet','Projected Cash Flow'])
+  assert.ok(report.some(section=>section.title.endsWith(name)));
+ assert.ok(!report.some(section=>section.title.includes('Production Lifecycle')));
+ assert.equal(report.find(section=>section.title.startsWith('Annexure B.'))?.tables?.[0].rows.length,96);
+ const equityFunded={...defaults,margin:100};
+ assert.ok(!bankReportSections(equityFunded,calculate(equityFunded)).some(section=>section.title.includes('Loan Repayment')));
+});

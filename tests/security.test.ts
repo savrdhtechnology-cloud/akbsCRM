@@ -46,3 +46,26 @@ test('Edge endpoints restrict browser origins and bounded JSON',async()=>{
  assert.throws(()=>headers(new Request('https://example.invalid',{headers:{origin:'https://evil.invalid'}})));
  await assert.rejects(readJson(new Request('https://example.invalid',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({v:'long'})}),2));
 });
+
+test('DPR API verifies the staff role before forwarding project data',async()=>{
+ const previous=globalThis.fetch;
+ const calls:string[]=[];
+ let role='MANAGER';
+ globalThis.fetch=async(url)=>{
+  calls.push(String(url).split('/').at(-1)!);
+  return new Response(JSON.stringify(calls.at(-1)==='akbs_crm_workspace'?{user:{role,active:true}}:{projects:[]}));
+ };
+ try {
+  const body={service:'akbs_dpr_workspace',p_action:'list'};
+  const headers={cookie:'akbs_staff='+token};
+  const blocked=response();
+  await handler(req(body,headers),blocked);
+  assert.equal(blocked.statusCode,403);
+  assert.deepEqual(calls,['akbs_crm_workspace']);
+  role='ADMIN';
+  const allowed=response();
+  await handler(req(body,headers),allowed);
+  assert.equal(allowed.statusCode,200);
+  assert.deepEqual(calls.slice(1),['akbs_crm_workspace','akbs_dpr_workspace']);
+ } finally {globalThis.fetch=previous;}
+});

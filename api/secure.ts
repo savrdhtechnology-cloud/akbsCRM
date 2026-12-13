@@ -1,4 +1,4 @@
-import { runSalesReview } from '../server/sales-review.js';
+import { getSalesReviewStatus, runSalesReview } from '../server/sales-review.js';
 import { randomUUID } from 'node:crypto';
 class SecurityError extends Error { status:number; retryAt?:string; constructor(message:string,status=400,retryAt?:string){super(message);this.status=status;this.retryAt=retryAt;} }
 const STAFF_COOKIE='akbs_staff';
@@ -65,6 +65,11 @@ export default async function handler(req:any,res:any){const requestId=randomUUI
  const key=(process.env.GEMINI_API_KEY||'').trim();
  const model=(process.env.GEMINI_MODEL||'gemini-3.8-flash').trim();
  if(!/^gemini-[a-zA-Z0-9.-]+$/.test(model))throw new SecurityError('Invalid server model configuration.',503);
+ if(data.action==='sales-review-status'){
+  const status=await getSalesReviewStatus().catch(()=>null);
+  send(res,200,{status});
+  return;
+ }
  if(data.action==='sales-review'){
   const id=typeof data.leadId==='string'?data.leadId:'';
   if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))throw new SecurityError('Select a CRM lead.');

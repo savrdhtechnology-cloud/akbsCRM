@@ -65,28 +65,45 @@ export default async function handler(req:any,res:any){const requestId=randomUUI
  const model=(process.env.GEMINI_MODEL||'gemini-3.8-flash').trim();
  if(!/^gemini-[a-zA-Z0-9.-]+$/.test(model))throw new SecurityError('Invalid server model configuration.',503);
  if(data.action==='status'){send(res,200,{configured:!!key,model});return;}
- if(data.action!=='test')throw new SecurityError('Unsupported Gemini action.');
+ if(!['test','models'].includes(data.action))throw new SecurityError('Unsupported Gemini action.');
  if(!key)throw new SecurityError('Set GEMINI_API_KEY in server environment first.',503);
- const start=Date.now();
- let response:Response;
- try{
-  response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:'Reply with exactly: AKBS connection OK'}]}],generationConfig:{maxOutputTokens:512}}),signal:AbortSignal.timeout(18000),cache:'no-store'});
- }catch(e){
-  const name=e instanceof Error?e.name:'Unknown';
-  const code=String((e as any)?.cause?.code||'');
-  console.warn('AKBS Gemini transport failure',{requestId,name,code:/^[A-Z0-9_]{1,40}$/.test(code)?code:'OTHER'});
-  throw new SecurityError(name==='TimeoutError'||name==='AbortError'?'Gemini request timed out. Retry the connection test.':'Unable to reach Google Gemini API from the server. Check network or runtime logs.',502);
+ const start=Date.now(),base='https://generativelanguage.googleapis.com/v1beta/models';
+ const headers={'Content-Type':'application/json','x-goog-api-key':key};
+ const request=async(url:string,init:RequestInit={})=>{
+  try{return await fetch(url,{...init,headers,signal:AbortSignal.timeout(Math.max(1,Math.min(7000,22000-(Date.now()-start)))),cache:'no-store'});}
+  catch(e){console.warn('AKBS Gemini transport failure',{requestId,name:e instanceof Error?e.name:'Unknown'});throw new SecurityError('Gemini network request failed or timed out. Retry shortly.',502);}
+ };
+ const list=async()=>{
+  const out=await request(base+'?pageSize=100');
+  if(!out.ok)throw new SecurityError('Gemini model discovery failed (HTTP '+out.status+').',out.status===429?429:502);
+  const body=await out.json();
+  return (Array.isArray(body.models)?body.models:[]).filter((m:any)=>typeof m.name==='string'&&/^models\/gemini-[a-zA-Z0-9.-]+$/.test(m.name)&&m.supportedGenerationMethods?.includes('generateContent')).map((m:any)=>m.name.slice(7)) as string[];
+ };
+ if(data.action==='models'){send(res,200,{configured:true,model,models:await list()});return;}
+ const requested=typeof data.model==='string'?data.model:model;
+ if(!/^gemini-[a-zA-Z0-9.-]+$/.test(requested))throw new SecurityError('Invalid Gemini model.');
+ const models=await list();
+ const choices=[requested,...models.filter(m=>m!==requested&&/flash/.test(m)&&!/(preview|experimental|exp-|image|audio|live|tts|robotics)/i.test(m))].filter((m,i,arr)=>models.includes(m)&&arr.indexOf(m)===i).slice(0,2);
+ if(!choices.length)throw new SecurityError('No supported generation model found for this project.',503);
+ const attempts:{model:string;status:number}[]=[];
+ for(const candidate of choices){
+  for(let retry=0;retry<2;retry++){
+   if(Date.now()-start>18000)break;
+   if(retry)await new Promise(resolve=>setTimeout(resolve,700));
+   const response=await request(base+'/'+candidate+':generateContent',{method:'POST',body:JSON.stringify({contents:[{parts:[{text:'Reply with exactly: AKBS connection OK'}]}],generationConfig:{maxOutputTokens:512}})});
+   attempts.push({model:candidate,status:response.status});
+   const result=await response.json().catch(()=>null);
+   if(response.ok){
+    const answer=Array.isArray(result?.candidates?.[0]?.content?.parts)?result.candidates[0].content.parts.filter((p:any)=>!p?.thought&&typeof p?.text==='string').map((p:any)=>p.text).join('').trim():'';
+    if(!answer)throw new SecurityError('Gemini returned no visible text.',502);
+    send(res,200,{configured:true,connected:true,model:candidate,requestedModel:requested,fallback:candidate!==requested,attempts,latencyMs:Date.now()-start,response:answer.slice(0,200)});return;
+   }
+   console.warn('AKBS Gemini test attempt',{requestId,model:candidate,status:response.status});
+   if(response.status===404)break;
+   if(![500,502,503,504].includes(response.status))throw new SecurityError(response.status===429?'Gemini quota or rate limit reached.':response.status===401||response.status===403?'Gemini authentication or permission failed.':'Gemini rejected the test (HTTP '+response.status+').',response.status===429?429:502);
+  }
  }
- const result=await response.json().catch(()=>null);
- if(!response.ok){
-  const status=response.status;
-  const reason=Array.isArray(result?.error?.details)?result.error.details.find((x:any)=>typeof x?.reason==='string')?.reason:'';
-  console.warn('AKBS Gemini upstream failure',{requestId,status,reason:/^[A-Z0-9_]{1,80}$/.test(reason||'')?reason:'OTHER'});
-  throw new SecurityError(reason==='API_KEY_INVALID'?'Google rejected the Gemini API key. Check the server key.':status===429?'Gemini quota or rate limit reached.':status===401||status===403?'Gemini authentication or model permission failed.':status===404?'Configured Gemini model is unavailable. Check GEMINI_MODEL against your Google AI Studio project.':status===400?'Google rejected the Gemini request. Check API key, model configuration and project eligibility.':'Gemini connection test failed (HTTP '+status+').',status===429?429:502);
- }
- const answer=Array.isArray(result?.candidates?.[0]?.content?.parts)?result.candidates[0].content.parts.filter((p:any)=>!p?.thought&&typeof p?.text==='string').map((p:any)=>p.text).join('').trim():'';
- if(!answer)throw new SecurityError('Gemini responded but returned no visible text. Check model output limits or safety settings.',502);
- send(res,200,{configured:true,connected:true,model,latencyMs:Date.now()-start,response:answer.slice(0,200)});return;
+ throw new SecurityError('Gemini unavailable after '+attempts.length+' attempt(s). Try another model or retry shortly.',503);
 }delete data.p_token;delete data.p_session_token;delete data.token;delete data.sessionToken;delete data.staffToken;let cookieName='';const edge=service.includes('-');if(staffServices.has(service)){cookieName=STAFF_COOKIE;const token=cookie(req,cookieName);const publicAction=service==='akbs_crm_workspace'&&data.p_action==='login';if(!token&&!publicAction)throw new SecurityError('Please sign in.',401);if(['akbs-staff-payment-receipt','akbs-payment-proof-view'].includes(service))data.staffToken=token;else if(edge)data.token=token;else data.p_token=token;}else if(portalServices.has(service)){const kind=edge?'customer':data.p_kind;if(!['customer','partner'].includes(kind))throw new SecurityError('Invalid portal.');cookieName=portalCookie(kind);const token=cookie(req,cookieName);if(!token&&!['akbs_portal_otp_send','akbs_portal_otp_verify'].includes(service))throw new SecurityError('Please verify your email OTP.',401);if(edge)data.sessionToken=token;else if(!service.includes('_otp_'))data.p_session_token=token;}const out=await upstream(service==='akbs-staff-payment-receipt'?'akbs-customer-payment-receipt':service,data,edge);
 if(service==='akbs_fee_staff'&&data.p_action==='verify'&&data.p_data?.leadId&&Array.isArray(out?.rows)){
   const feeRow=out.rows.find((x:any)=>String(x.leadId||'')===String(data.p_data.leadId||''));

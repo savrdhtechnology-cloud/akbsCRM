@@ -1,4 +1,4 @@
-import { getSalesReviewStatus, runSalesReview } from '../server/sales-review.js';
+import { getSalesReviewStatus, runSalesReview, setSalesReviewMode } from '../server/sales-review.js';
 import { randomUUID } from 'node:crypto';
 class SecurityError extends Error { status:number; retryAt?:string; constructor(message:string,status=400,retryAt?:string){super(message);this.status=status;this.retryAt=retryAt;} }
 const STAFF_COOKIE='akbs_staff';
@@ -68,6 +68,19 @@ export default async function handler(req:any,res:any){const requestId=randomUUI
  if(data.action==='sales-review-status'){
   const status=await getSalesReviewStatus().catch(()=>null);
   send(res,200,{status});
+  return;
+ }
+ if(data.action==='sales-review-mode'){
+  if(typeof data.enabled!=='boolean')throw new SecurityError('Choose Ready or Standby.');
+  try{await setSalesReviewMode(data.enabled);}
+  catch{throw new SecurityError('Unable to change workforce mode.',503);}
+  let processed=0;
+  let retryPending=false;
+  if(data.enabled){
+   try{processed=await runSalesReview()?1:0;}
+   catch{retryPending=true;}
+  }
+  send(res,200,{status:await getSalesReviewStatus().catch(()=>null),processed,retryPending});
   return;
  }
  if(data.action==='sales-review'){

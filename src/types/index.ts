@@ -14,6 +14,7 @@ export type NavigationSection =
   | 'employees'
   | 'soft-quotations'
   | 'dpr-studio'
+  | 'goatry-dpr'
   | 'proposals'
   | 'loans'
   | 'fee-management'

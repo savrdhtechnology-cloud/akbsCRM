@@ -128,3 +128,64 @@ export function reportSections(p: Dpr, m: Model): Section[] {
   ]},
  ];
 }
+
+/** The bank document uses the same figures as the studio, with a shorter reading order. */
+export function bankReportSections(project: Dpr, model: Model): Section[] {
+ const source = reportSections(project,model);
+ const section = (title:string) => source.find(item=>item.title===title)!;
+ const tables = (title:string) => section(title).tables??[];
+ const detailRows = (title:string) => tables(title)[0].rows;
+ const fields = (title:string, rows:Cell[][]): Table => ({title,headers:['Particulars','Details'],rows});
+ const populated = (rows:Cell[][]) => rows.filter(([,value])=>typeof value==='string'?Boolean(value.trim()):value!==null);
+ const summary = detailRows('Executive Summary').filter(([label])=>[
+  'Capacity and footprint','Integrator','Annual placement / live weight','Aggregate / minimum DSCR',
+ ].includes(String(label)));
+ const applicant = populated(detailRows('Company Profile').filter(([label])=>label!=='Project address'));
+ const namedPromoters = project.directors.filter(person=>person.name.trim());
+ const promoterRows = namedPromoters.map(person=>[person.name,person.role||'To be confirmed',person.margin>0?person.margin:'Allocation pending']);
+ const balanceSheet = tables('Five-Year Balance Sheet')[0];
+ const hasTermLoan = model.loan>0;
+ return [
+  {title:'1. Executive Summary',tables:[
+   fields('Project and financing highlights',[
+    ['Project address',project.location],...summary,
+    ['Project cost (INR lakh)',model.cost],['Proposed term loan (INR lakh)',model.loan],
+    ['Promoter contribution (INR lakh)',model.equity],['Year 1 revenue (INR lakh)',model.years[0].revenue],
+    ['Year 1 EBITDA (INR lakh)',model.years[0].ebitda],['Year 1 net profit (INR lakh)',model.years[0].profit],
+   ]),
+  ]},
+  {title:'2. Applicant and Promoters',tables:[
+   fields('Applicant and banking details',applicant),
+   ...(promoterRows.length?[{title:'Promoters and proposed contributions',headers:['Name','Role','Amount (INR lakh)'],rows:promoterRows}]:[]),
+  ]},
+  {title:'3. Technical and Operating Plan',paragraphs:[
+   'The project proposes one automated environment-controlled broiler shed. Revenue is earned on live weight lifted under proposed contract-growing terms.',
+   'Site rights, equipment specifications, technical approvals and integrator terms are subject to verification before implementation.',
+  ],tables:[...tables('Project Overview'),tables('Business Model')[1]]},
+  {title:'4. Project Cost and Means of Finance',tables:[
+   ...tables('Machinery and Equipment'),
+   fields('Project cost and funding summary (INR lakh)',[
+    ...detailRows('Project Cost'),['Proposed term loan',model.loan],['Promoter contribution',model.equity],
+    ...(Math.abs(model.marginGap)>0.005?[['Promoter contribution allocation variance',model.marginGap]]:[]),
+   ]),
+  ]},
+  {title:'5. Working Capital Assessment',landscape:true,paragraphs:section('Working Capital').paragraphs,tables:tables('Working Capital')},
+  {title:'6. Projected Profit and Loss',landscape:true,paragraphs:section('Five-Year Profit and Loss').paragraphs,tables:[tables('Five-Year Profit and Loss')[1]]},
+  {title:'7. Projected Balance Sheet',landscape:true,tables:[
+   {...balanceSheet,rows:balanceSheet.rows.filter(([label])=>label!=='Reconciliation')},
+  ]},
+  {title:'8. Projected Cash Flow',landscape:true,tables:tables('Five-Year Cash Flow')},
+  ...(hasTermLoan?[
+   {...section('Loan Repayment'),title:'9. Loan Repayment'},
+   {...section('DSCR and Financial Ratios'),title:'10. Debt Coverage and Financial Ratios'},
+  ]:[{...section('DSCR and Financial Ratios'),title:'9. Financial Ratios',paragraphs:undefined,
+   tables:tables('DSCR and Financial Ratios').map(table=>({...table,rows:table.rows.filter(([label])=>label!=='Accounting DSCR (x)'&&label!=='Cash debt coverage (x)')}))}]),
+  {...section('Risk and Sensitivity'),title:hasTermLoan?'11. Sensitivity and Key Risks':'10. Sensitivity and Key Risks',
+   paragraphs:appraisalWarnings(project,model)},
+  {...section('Implementation Timeline'),title:hasTermLoan?'12. Implementation Milestones':'11. Implementation Milestones'},
+  {...section('Documents and Annexures'),title:hasTermLoan?'13. Appraisal Documents':'12. Appraisal Documents'},
+  {title:'Annexure A. Conceptual Shed Layout',landscape:true,
+   paragraphs:['Dimensions are indicative. Equipment placement and quantities require engineering and integrator approval.']},
+  ...(hasTermLoan?[{...section('Monthly Repayment Annexure'),title:'Annexure B. Monthly Loan Repayment'}]:[]),
+ ];
+}

@@ -151,8 +151,6 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
  const hasTermLoan = model.loan>0;
  const fundingGap=(year:Year)=>Math.max(0,-year.cash);
  const hasGap=years.some(year=>fundingGap(year)>0);
- const debt=model.years.slice(0,project.tenure);
- const totalPrincipal=debt.reduce((sum,y)=>sum+y.principal,0);
  const yearOpening=(y:Year)=>model.monthly[(y.year-1)*12]?.opening??0;
  const annualRepayment=statement('Term loan movement and debt service (INR lakh except DSCR)',[
   ['Opening balance',y=>y.year===1?0:yearOpening(y)],
@@ -161,10 +159,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
   ['Interest paid',y=>y.interest],['Total debt service',y=>y.service,'total'],
   ['Accounting DSCR (x)',y=>y.dscr],
  ]);
- const check=(name:string,actual:number,expected:number):Cell[]=>[
-  name,actual,expected,actual-expected,Math.abs(actual-expected)<0.005?'OK':'Review',
- ];
- return [
+ const sections:Section[] = [
   {title:'1. Applicant Profile',tables:[
    fields('Corporate and contact details',applicant),
    ...(promoterRows.length?[{title:'Promoters and proposed contributions',headers:['Name','Role','Amount (INR lakh)'],rows:promoterRows}]:[]),
@@ -209,12 +204,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
   ]},
   ...(hasTermLoan?[
    {title:'6. Loan Repayment',startPage:true,paragraphs:section('Loan Repayment').paragraphs,tables:[
-    fields('Modeled term loan assumptions',[
-     ['Loan amount (INR lakh)',model.loan],['Annual interest rate (%)',project.rate],
-     ['Tenure (months)',project.tenure*12],['Principal moratorium (months)',project.moratorium],
-     ['Principal method','Equal monthly principal after moratorium'],
-     ['Aggregate accounting DSCR (x)',model.aggregate],['Minimum annual accounting DSCR (x)',model.minimum],
-    ]),annualRepayment,
+    annualRepayment,
    ]},
   ]:[]),
   {title:'7. Projected Cash Flow',startPage:true,
@@ -259,25 +249,47 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    ]),
   ]},
   {...section('Risk and Sensitivity'),title:'11. Operating and Debt-Service Sensitivity',paragraphs:appraisalWarnings(project,model)},
-  {title:'12. Model Checks',paragraphs:['These checks reconcile the projection arithmetic.'],tables:[
-   {title:'Sources, debt and statement reconciliations',headers:['Check','Calculated','Expected','Difference','Status'],rows:[
-    check('Total funding equals project cost',model.loan+model.equity,model.cost),
-    ...(hasTermLoan?[check('Total principal equals disbursement',totalPrincipal,model.loan),check('Closing loan balance at maturity',debt.at(-1)?.closing??0,0)]:[]),
-    ...years.map(y=>check('Balance sheet difference - FY'+y.year,y.check,0)),
-    check('Maximum cash movement difference',Math.max(...years.map(y=>Math.abs(y.openingCash+y.cfads-y.service-y.cash))),0),
-   ]},
-  ]},
-  {title:'13. Sources and Audit Trail',tables:[
-   fields('Input sources and appraisal evidence',[
-    ['Applicant profile','DPR project configuration; verify against applicant KYC and registration evidence.'],
-    ['Project costs and funding','Configured project budget and promoter margin; validate against quotations and lender sanction.'],
-    ['Production, growing charges and operating expenses','Configured estimates; verify against the integrator agreement and operating assumptions.'],
-    ['Loan schedule','Computed from configured loan, interest, tenure and moratorium; subject to sanction.'],
-    ['Financial statements and ratios','Computed using the current CRM project model.'],
-   ]),...tables('Documents and Annexures'),
-  ]},
+  {title:'Enclosures and Declaration',paragraphs:[
+   'The applicant should confirm the accuracy of the particulars and attach supporting records before signing.',
+   'For '+project.company+'  |  Authorised signatory: ____________________  |  Date: ____________________',
+  ],tables:tables('Documents and Annexures')},
   {title:'Annexure A. Conceptual Shed Layout',startPage:true,
    paragraphs:['Dimensions are indicative. Equipment placement and quantities require engineering and integrator approval.']},
   ...(hasTermLoan?[{...section('Monthly Repayment Annexure'),title:'Annexure B. Monthly Loan Repayment'}]:[]),
  ];
+ const get = (title:string) => sections.find(entry=>entry.title.endsWith(title))!;
+ const chapter = (entry:Section, title:string) => ({...entry,title});
+ const loan = sections.find(entry=>entry.title.endsWith('Loan Repayment'));
+ const ratios = sections.find(entry=>entry.title.endsWith('Debt Service Coverage Ratio'));
+ const money = (amount:number) => amount.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+ return [
+  {title:'Covering Letter',paragraphs:[
+   'Date: ____________________',
+   'To the Branch Manager, '+(project.bank||'____________________')+' | Branch: '+(project.branch||'____________________'),
+   'Subject: Term loan proposal for a '+project.capacity.toLocaleString('en-IN')+'-bird EC broiler farm',
+   'Dear Sir / Madam,',
+   project.company+' proposes a contract-growing broiler farm at '+project.location+'. The total project investment is INR '+money(model.cost)+' lakh, including a proposed promoter contribution of INR '+money(model.equity)+' lakh.',
+   model.loan>0?'We request a term loan of INR '+money(model.loan)+' lakh with '+project.tenure+' years of tenure, including '+project.moratorium+' months of principal moratorium. The projected repayment and supporting financial statements are enclosed.':'The project is modeled with promoter funding. The projected financial statements are enclosed for review.',
+   'Yours faithfully,',
+   'For '+project.company+'  |  Authorised signatory: ____________________',
+  ]},
+  chapter(get('Applicant Profile'),'1. Applicant and Project Profile'),
+  chapter(get('Project Cost and Means of Finance'),'2. Project Cost, Means of Finance and Security'),
+  chapter(get('Model Assumptions'),'3. Key Assumptions'),
+  {...chapter(get('Projected Profit and Loss'),'4. Operating Statement and Projected Profit and Loss'),
+   tables:[...(get('Projected Profit and Loss').tables??[]),get('Contract Broiler Growing').tables![0]]},
+  chapter(get('Projected Balance Sheet'),'5. Projected Balance Sheet'),
+  {...chapter(get('Projected Cash Flow'),'6. Projected Cash Flow'),
+   tables:[...(get('Projected Cash Flow').tables??[]),...(loan?get('Working Capital Assessment').tables??[]:[])]},
+  {...chapter(loan??get('Working Capital Assessment'),'7. '+(loan?'Loan Repayment, DSCR and Key Ratios':'Working Capital Assessment')),
+   paragraphs:loan?[...(loan.paragraphs??[]),'Aggregate accounting DSCR: '+model.aggregate?.toFixed(2)+'x | Minimum annual accounting DSCR: '+model.minimum?.toFixed(2)+'x.']:undefined,
+   tables:[...(loan?.tables??[]),...(ratios?.tables?.slice(0,1)??[]),...(!loan?get('Working Capital Assessment').tables??[]:[])]},
+  chapter(get('Operating and Debt-Service Sensitivity'),'8. Sensitivity Analysis'),
+  {title:'9. Subsidy and Interest Subvention',paragraphs:['The base projections assume zero capital subsidy and zero interest subvention. Any benefit requires separate eligibility assessment and sanction.'],tables:[
+   fields('Appraisal treatment',[['Capital subsidy','Not included'],['Interest subvention','Not included'],['Term loan in the base projections',model.loan]]),
+  ]},
+  chapter(get('Enclosures and Declaration'),'10. Enclosures and Declaration'),
+  ...sections.filter(entry=>entry.title.startsWith('Annexure ')),
+ ];
+
 }

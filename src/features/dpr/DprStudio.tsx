@@ -117,17 +117,22 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
   finally {setSaving(false);}
  }
 
- async function pdf(action:'download'|'preview'|'print') {
+ async function pdf(action:'download'|'preview'|'print'|'dashboard') {
   if(!model || pdfBusy) return;
   const printWindow = action==='print'?window.open('','_blank'):null;
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
   setPdfBusy(true);
   try {
+   const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   if(action==='dashboard'){
+    const {generateDashboard}=await import('./printDashboard');
+    generateDashboard(project,model,date).save('Executive_Dashboard_'+date+'.pdf');
+    return;
+   }
    const [exporter,crossSection] = await Promise.all([
     import('./printDpr'),fetch('/images/akbs/dpr-cross-section.jpg'),
    ]);
    const {generateDpr,reportFilename}=exporter;
-   const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const doc = generateDpr(project,model,{
     date,version:dirty||!selected?'Draft':String(selected.version),
     crossSection:crossSection.ok?new Uint8Array(await crossSection.arrayBuffer()):undefined,
@@ -188,6 +193,7 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
      <div className="dpr-head-actions">
       <button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}><Eye size={16}/>Preview DPR</button>
       <button disabled={!model||pdfBusy} onClick={()=>void pdf('download')}><Download size={16}/>Download PDF</button>
+      <button disabled={!model||pdfBusy} onClick={()=>void pdf('dashboard')}><Download size={16}/>Executive PDF</button>
       <button disabled={!model||pdfBusy} onClick={()=>void pdf('print')}><Printer size={16}/>Print</button>
       <button className="dpr-primary" disabled={!model||saving} onClick={()=>void save()}><Save size={16}/>{saving?'Saving…':'Save DPR'}</button>
      </div>

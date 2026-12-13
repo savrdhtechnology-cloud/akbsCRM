@@ -1,7 +1,7 @@
 // AKBS production sync trigger
 // Vercel production sync trigger — latest CRM production
-import React, { useEffect, useState } from 'react';
-import { DprStudio } from './features/dpr/DprStudio';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+
 import { WorkforceOperations } from './components/WorkforceOperations';
 import { AiWorkforceView } from './components/AiWorkforceView';
 import { Sidebar } from './components/Sidebar';
@@ -67,6 +67,8 @@ import {
   ManagerApproval
 } from './types';
 
+const DprStudio = React.lazy(() => import('./features/dpr/DprStudio').then(module => ({ default: module.DprStudio })));
+
 export default function App() {
   const isCustomerRegistrationRoute = typeof window !== 'undefined' && /^\/customer-registration\/?$/.test(window.location.pathname);
   const isPartnerRegistrationRoute = typeof window !== 'undefined' && /^\/partner-registration\/?$/.test(window.location.pathname);
@@ -74,6 +76,10 @@ export default function App() {
   const isSoftQuotationRoute = typeof window !== 'undefined' && /^\/soft-quotations(?:\/|$)/.test(window.location.pathname) && !isSoftQuotationAcceptanceRoute;
   const [workforcePartnerId, setWorkforcePartnerId] = useState('');
   const [currentSection, setCurrentSection] = useState<NavigationSection>(isSoftQuotationRoute ? 'soft-quotations' : 'dashboard');
+  const dprDirty = useRef(false);
+  const recordDprDirty = useCallback((dirty: boolean) => { dprDirty.current = dirty; }, []);
+  const confirmDprExit = () => currentSection !== 'dpr-studio' || !dprDirty.current || window.confirm('Discard unsaved DPR changes?');
+
   const [currentRole, setCurrentRole] = useState<PortalRole>('admin');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
@@ -93,7 +99,7 @@ export default function App() {
     (roleSections[crm.user.role] || ['dashboard']).includes(section);
 
   const safeSetSection = (section: NavigationSection) => {
-    if (canOpenSection(section)) {setSaveError('');setCurrentSection(section);}
+    if (canOpenSection(section) && (section === currentSection || confirmDprExit())) {setSaveError('');setCurrentSection(section);}
     else setSaveError('This module is not available for your staff role.');
   };
 
@@ -334,6 +340,7 @@ export default function App() {
             setSaveError('This module is not available for your staff role.');
             return;
           }
+          if (sec !== currentSection && !confirmDprExit()) return;
           setSaveError('');setSelectedLeadForDrawer(null);setCurrentSection(sec);
           if(sec==='leads')setSelectedLeadId('');
           if (sec === 'soft-quotations') {
@@ -348,7 +355,7 @@ export default function App() {
         }}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
-        onLogout={crm.logout}
+        onLogout={()=>{if(confirmDprExit())crm.logout();}}
       />
 
       {/* Main Content Area */}
@@ -362,6 +369,7 @@ export default function App() {
               setSaveError('This module is not available for your staff role.');
               return;
             }
+            if (sec !== currentSection && !confirmDprExit()) return;
             setSaveError('');setCurrentSection(sec);
             if (sec === 'soft-quotations') {
               window.history.pushState({}, '', '/soft-quotations');
@@ -425,7 +433,7 @@ export default function App() {
           {currentSection === 'website-management' && crm.user.role==='ADMIN' && <WebsiteManagement leads={leads} onOpenLead={lead=>{setSelectedLeadId(lead.id);setSelectedLeadForDrawer(lead);}} onEditLead={lead=>handleOpenQuickAction('edit',lead)}/>}
           {moduleTitles[currentSection]&&<PremiumHero crumb={'CRM / '+moduleTitles[currentSection]} title={moduleTitles[currentSection]!} subtitle="Manage your AKBS operations securely in one workspace."/>}
           <div className="pc-legacy-content">
-          {currentSection === 'dpr-studio' && crm.user.role === 'ADMIN' && <DprStudio /> }
+          {currentSection === 'dpr-studio' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading DPR Studio…</p>}><DprStudio onDirtyChange={recordDprDirty} /></React.Suspense> }
           {currentSection === 'ai-workforce' && crm.user.role==='ADMIN' && <><div className="px-4 pt-4 lg:px-6"><WorkforceOperations openPartner={id=>{setWorkforcePartnerId(id);setCurrentSection('partners');}} /></div><AiWorkforceView /></>}
           {currentSection === 'website-visitors' && <WebsiteVisitorsView />}
 

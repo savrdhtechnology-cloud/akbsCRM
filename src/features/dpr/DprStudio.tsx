@@ -1,37 +1,261 @@
-import React,{useState,useEffect} from 'react';
-import {secureRequest} from '../../lib/secureRequest';
-import {motion} from 'motion/react';
-import {defaults,calculate,type Dpr} from './model';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { secureRequest } from '../../lib/secureRequest';
+import { calculate, defaults, restoreProject, type Dpr } from './model';
+import { reportSections, type Table } from './report';
 import './studio.css';
-import {printDpr} from './printDpr';
-import {ExecutiveSummary} from './ExecutiveSummary';
-import {FarmVisuals,BusinessJourney} from './FarmVisuals';
-const fmt=(n:number|null)=>n===null?'N/A':n.toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2});
-const applyTemplate=(data:Partial<Dpr>):Dpr=>({...structuredClone(defaults),company:data.company??defaults.company,constitution:data.constitution??defaults.constitution,cin:data.cin??defaults.cin,bank:data.bank??defaults.bank,branch:data.branch??defaults.branch,directors:data.directors??structuredClone(defaults.directors),margin:data.margin??defaults.margin});
-export function DprStudio(){
- const [p,setP]=useState<Dpr>(()=>structuredClone(defaults)),[tab,setTab]=useState('Dashboard');
- const [projects,setProjects]=useState<{id:string;version:number;data:Dpr;updated_at:string}[]>([]),[selected,setSelected]=useState<{id:string;version:number}|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[saved,setSaved]=useState('');
- const request=(action:string,data:Record<string,unknown>={})=>secureRequest('akbs_dpr_workspace',{p_action:action,p_data:data});
- const reload=async()=>{const out=await request('list');setProjects(out.projects??[]);};
- useEffect(()=>{void reload().catch(e=>setNotice(String(e.message||e)));},[]);
- const dirty=JSON.stringify(p)!==saved;
- const confirmSwitch=()=>!dirty||window.confirm('Discard unsaved changes?');
- const openProject=(id:string)=>{if(!confirmSwitch())return;const row=projects.find(a=>a.id===id);if(!row)return;try{const next=applyTemplate(row.data);calculate(next);setP(next);setSelected({id:row.id,version:row.version});setSaved(JSON.stringify(row.data));setNotice('Saved project loaded using the current DPR template. Save to update the stored version.');}catch(e){setNotice(String(e));}};
- const save=async(copy=false)=>{if(busy)return;setBusy(true);setNotice('');try{calculate(p);const snapshot=structuredClone(p);const out=await request('save',{project:snapshot,...(!copy&&selected?selected:{})});if(!out.project?.id)throw Error('Save was not confirmed');setSelected({id:out.project.id,version:out.project.version});setSaved(JSON.stringify(snapshot));setNotice('Saved to database.');try{await reload()}catch{setNotice('Saved to database; library refresh failed.')}}catch(e){setNotice(String(e instanceof Error?e.message:e))}finally{setBusy(false)}};
- const set=(k:keyof Dpr,v:any)=>setP(prev=>({...prev,[k]:v}));
- let m:ReturnType<typeof calculate>|undefined,error='';try{m=calculate(p)}catch(e){error=String(e)}
- const field=(k:keyof Dpr,label:string)=> <label key={k}>{label}<input type={typeof p[k]==='number'?'number':'text'} step="any" value={String(p[k])} onChange={e=>set(k,typeof p[k]==='number'?Number(e.target.value):e.target.value)}/></label>;
- const table=(title:string,headers:string[],rows:(string|number|null)[][])=><section className="dpr-panel"><h2>{title}</h2><div className="dpr-table"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j}>{typeof v==='number'?fmt(v):v??'N/A'}</td>)}</tr>)}</tbody></table></div></section>;
- const trend=(title:string,values:number[])=>{const min=Math.min(0,...values),max=Math.max(min+1,...values),points=values.map((v,i)=>[35+i*530/Math.max(1,values.length-1),145-(v-min)/(max-min)*110]);return <section className="dpr-panel"><h2>{title}</h2><svg viewBox="0 0 600 180" role="img" aria-label={title}>{[35,90,145].map(y=><line key={y} x1="35" x2="565" y1={y} y2={y} stroke="#829a91" opacity=".25"/>)}<motion.polyline key={values.join(',')} points={points.map(a=>a.join(',')).join(' ')} fill="none" stroke="#10b981" strokeWidth="3" initial={{pathLength:0}} animate={{pathLength:1}} transition={{duration:.7}}/>{points.map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r="4" fill="#10b981"/><text x={x} y={y-9} textAnchor="middle" fontSize="10" fill="currentColor">{fmt(values[i])}</text><text x={x} y="168" textAnchor="middle" fontSize="10" fill="currentColor">Y{i+1}</text></g>)}</svg></section>};
- const y=m?.years.slice(0,5)??[];
- return <div className="dpr-studio"><header className="dpr-banner"><div><small>CREDIT PROPOSAL · DETAILED PROJECT REPORT</small><h1>{p.company}</h1><p>{p.company} · {p.capacity.toLocaleString('en-IN')} birds · EC contract growing</p></div><div className="dx-bank"><strong>{p.bank||'Bank to be selected'}</strong><small>{p.branch||'Branch pending'} · {m?'₹'+fmt(m.loan)+' lakh term loan':''}</small></div><div className="dpr-actions"><button onClick={()=>{if(m)printDpr(p,m)}} disabled={!m}>Print / PDF</button><button onClick={()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}));a.download='dpr-project.json';a.click();URL.revokeObjectURL(a.href)}}>Export project</button><label className="dpr-import">Import project<input type="file" accept=".json" onChange={async e=>{try{const f=e.target.files?.[0];if(!f)return;const next=applyTemplate(JSON.parse(await f.text()));calculate(next);if(!confirmSwitch())return;setP(next);setSelected(null);setSaved('')}catch{alert('Invalid project file')}e.target.value=''}}/></label></div></header>
- <section className="dpr-panel dpr-library"><h2>Saved DPR projects</h2><div className="dpr-actions"><select aria-label="Saved projects" value={selected?.id??''} disabled={busy} onChange={e=>openProject(e.target.value)}><option value="">Select saved project</option>{projects.map(a=><option key={a.id} value={a.id}>{a.data.company} · {a.data.bank||'Bank pending'} · {a.data.capacity} birds · v{a.version}</option>)}</select><button disabled={busy} onClick={()=>{if(confirmSwitch()){setP(structuredClone(defaults));setSelected(null);setSaved('');setNotice('New unsaved project.')}}}>New DPR</button><button disabled={busy||!m} onClick={()=>void save()}> {busy?'Saving…':'Save DPR'}</button><button disabled={busy||!m} onClick={()=>void save(true)}>Save as copy</button><button disabled={busy} onClick={()=>void reload().catch(e=>setNotice(String(e.message||e)))}>Refresh library</button></div><p role="status">{notice} {dirty?' · Unsaved changes':' · Saved'}</p></section><div className="dx-workspace"><nav className="dpr-tabs" aria-label="DPR sections">{['Dashboard','Profile','Infrastructure','Business model','Report','Repayment','Risk','Configuration'].map(t=><button key={t} aria-pressed={tab===t} onClick={()=>{setTab(t);document.querySelector('.pc-main')?.scrollTo({top:0,behavior:'smooth'})}}>{t==='Dashboard'?'Executive Summary':t==='Report'?'Financial Projections':t==='Repayment'?'Debt & Repayment':t==='Profile'?'Company & Promoters':t==='Infrastructure'?'Farm Infrastructure':t==='Risk'?'Risk & Sensitivity':t}</button>)}</nav><div className="dx-content">
- {error&&<p role="alert">{error}</p>}
- {tab==='Configuration'&&<><section className="dpr-panel"><h2>Company, bank and preparer</h2><div className="dpr-fields">{(['company','constitution','cin','bank','branch'] as const).map(k=>field(k,k))}</div></section><section className="dpr-panel"><h2>Promoter margin</h2><div className="dpr-fields">{field('margin','Combined promoter margin (%)')}</div><p>Project technical and operating assumptions are fixed to the approved 20,000-bird DPR template. All financial schedules recalculate automatically.</p></section><section className="dpr-panel"><h2>Directors / promoters</h2>{p.directors.map((d,i)=><div className="dpr-fields" key={i}>{(['name','role','profile','margin'] as const).map(k=><label key={k}>{k} {k==='margin'?'(lakh)':''}<input type={k==='margin'?'number':'text'} value={d[k]} onChange={e=>set('directors',p.directors.map((a,j)=>j===i?{...a,[k]:k==='margin'?Number(e.target.value):e.target.value}:a))}/></label>)}<button onClick={()=>set('directors',p.directors.filter((_,j)=>i!==j))}>Remove</button></div>)}<button onClick={()=>set('directors',[...p.directors,{name:'',role:'',profile:'',margin:0}])}>Add director</button></section></>}
- {m&&<>{tab==='Dashboard'&&<><h2 className="dx-title">Executive Summary Dashboard</h2><ExecutiveSummary p={p} m={m}/></>}{tab==='Report'&&<><div className="dpr-kpis">{[['Project cost',m.cost],['Term loan',m.loan],['Margin',m.equity],['Annual GC revenue',y[0].revenue],['EBITDA',y[0].ebitda],['Aggregate DSCR',m.aggregate],['Minimum DSCR',m.minimum],['Year 5 net worth',y[4].netWorth]].map(([label,value])=><motion.div key={String(label)} className="dpr-panel" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}}><small>{label}</small><strong>{String(label).includes('DSCR')?'':'₹'}{fmt(value as number|null)} {String(label).includes('DSCR')?'x':'L'}</strong></motion.div>)}</div><div className="dpr-charts">{trend('Revenue (lakh)',y.map(a=>a.revenue))}{trend('Operating profit (lakh)',y.map(a=>a.ebitda))}{trend('Cash balance (lakh)',y.map(a=>a.cash))}{trend('Net profit (lakh)',y.map(a=>a.profit))}{trend('Outstanding debt (lakh)',m.years.slice(0,p.tenure).map(a=>a.closing))}{trend('DSCR (x)',m.years.filter(a=>a.dscr!==null).map(a=>a.dscr!))}</div><section className="dpr-panel"><h2>Appraisal checks</h2><p>Margin not allocated to promoters: ₹{fmt(m.marginGap)} L. Minimum DSCR: {fmt(m.minimum)}. Funding gap warning: {m.years.some(a=>a.cash<0)?'Yes':'No (annual model only)'}. Density: {fmt(m.density)} birds/sq ft; engineering approval required.</p><p>Projected values only. CGTMSE, integrator agreement, construction interest, guarantee fees and quotes require confirmation. No subsidy assumed.</p></section></>}
- {tab==='Business model'&&<><BusinessJourney p={p} m={m}/><section className="dpr-panel"><h2>Contract growing business model</h2><div className="dpr-flow"><div>{p.integrator}<p>Proposed chicks, feed and technical support</p></div><b>→</b><div>{p.company}<p>{p.length} × {p.width} ft / {p.capacity} birds</p></div><b>→</b><div>GC settlement<p>{fmt(m.kg)} kg/year × ₹{p.gc}/kg</p></div></div><p>Per lot GC: ₹{fmt(p.lots?y[0].revenue/p.lots:0)} L. Farm pays operating expenses and debt service; agreement terms pending.</p></section>{table('Production economics',['Particular','Per lot','Annual'],[['Chicks placed',p.capacity,p.capacity*p.lots],['Birds lifted',p.capacity*(1-p.mortality/100),p.capacity*p.lots*(1-p.mortality/100)],['Live weight kg',m.kg/p.lots,m.kg],['Growing charge income (L)',y[0].revenue/p.lots,y[0].revenue],['Operating expenses (L)',y[0].expense/p.lots,y[0].expense],['EBITDA (L)',y[0].ebitda/p.lots,y[0].ebitda]])}{table('Responsibility matrix',['Integrator (proposed)','AKBS farm'],[['Chicks and feed','EC shed and equipment'],['Technical guidance','Labour, power and water'],['Bird lifting and GC settlement','Maintenance and debt servicing']])}{table('Lot-wise debt service reserve · Year 2',['Particular','INR lakh'],[['GC receipt',y[1].revenue/p.lots],['Operating expenses',y[1].expense/p.lots],['Principal reserve',y[1].principal/p.lots],['Interest reserve',y[1].interest/p.lots],['Surplus after debt and tax/NWC', (y[1].cfads-y[1].service)/p.lots]])}</>}
- {tab==='Profile'&&<>{table('Applicant and bank profile',['Field','Details'],[['Company',p.company],['Reference CIN (historical)','U01463MP2026PTC083191 — verify current status'],['Constitution',p.constitution],['CIN',p.cin],['Location',p.location],['AKBS website','www.akbspoultry.com'],['Contact','9893345906 / info@akbspoultry.com (reference)'],['Bank',p.bank],['Branch',p.branch],['Scheme',p.scheme],['Prepared by',p.prepared],['Address',p.preparerAddress],['Website',p.website]])}{table('Promoter profiles',['Name','Role','Profile','Margin (L)'],p.directors.map(d=>[d.name,d.role,d.profile,d.margin]))}{table('Promoter funding',['Particular','INR lakh'],[['Required contribution',m.equity],['Allocated',m.equity-m.marginGap],['Unallocated',m.marginGap]])}</>}{tab==='Infrastructure'&&<><FarmVisuals p={p}/>{table('Equipment and project cost',['Item','Cost (L)','Life (years)'],[...p.items.map(a=>[a.name,a.cost,a.life]),['Opening cash',p.working,'—'],['Total',m.cost,'—']])}</>}{tab==='Report'&&<>{table('Production and debt assumptions',['Field','Value'],[['Capacity',p.capacity],['Lots',p.lots],['Mortality %',p.mortality],['Weight kg',p.weight],['GC INR/kg',p.gc],['Interest %',p.rate],['Tenure',p.tenure],['Moratorium months',p.moratorium],['Tax %',p.tax]])}{table('Profit and loss (lakh)',['Metric',...y.map(a=>'Y'+a.year)],[['Revenue',...y.map(a=>a.revenue)],['Expenses',...y.map(a=>a.expense)],['EBITDA',...y.map(a=>a.ebitda)],['Depreciation',...y.map(a=>a.dep)],['Interest',...y.map(a=>a.interest)],['Tax',...y.map(a=>a.tax)],['Net profit',...y.map(a=>a.profit)]])}{table('Balance sheet (lakh)',['Metric',...y.map(a=>'Y'+a.year)],[['Fixed assets',...y.map(a=>a.netAssets)],['Receivables',...y.map(a=>a.receivables)],['Inventory',...y.map(a=>a.inventory)],['Cash / funding gap',...y.map(a=>a.cash)],['Total assets',...y.map(a=>a.assets)],['Equity',...y.map(()=>m!.equity)],['Retained profit',...y.map(a=>a.retained)],['Loan',...y.map(a=>a.closing)],['Trade payables',...y.map(a=>a.payables)],['Total liabilities and equity',...y.map(a=>a.liabilities)],['Check',...y.map(a=>a.check)]])}{table('Cash flow (lakh)',['Metric',...y.map(a=>'Y'+a.year)],[['Opening cash',...y.map(a=>a.openingCash)],['Increase / release in NWC',...y.map(a=>a.deltaNwc)],['Cash available for debt service',...y.map(a=>a.cfads)],['Interest',...y.map(a=>a.interest)],['Principal',...y.map(a=>a.principal)],['Closing cash',...y.map(a=>a.cash)],['Debt/equity',...y.map(a=>a.debtEquity)],['Current ratio',...y.map(a=>a.currentRatio)],['Cash coverage',...y.map(a=>a.cashCoverage)]])}</>}
- {(tab==='Report'||tab==='Repayment')&&table('Annual repayment (lakh)',['Year','Principal','Interest','Payment','Closing','DSCR'],m.years.slice(0,p.tenure).map(a=>[a.year,a.principal,a.interest,a.service,a.closing,a.dscr]))}
- {tab==='Risk'&&<>{table('GC sensitivity · Year 2',['GC INR/kg','Revenue (L)','EBITDA (L)','DSCR','Cash coverage'],[1,.9,.8].map(k=>{const q=calculate({...p,gc:p.gc*k}).years[1];return [p.gc*k,q.revenue,q.ebitda,q.dscr,q.cashCoverage]}))}<section className="dpr-panel"><h2>Appraisal conditions</h2><p>CGTMSE eligibility and IB contract pending. No subsidy assumed. Verify construction interest, guarantee fees, promoter funds, equipment quotes and engineering approval.</p></section></>}{tab==='Repayment'&&table('Monthly repayment (lakh)',['Month','Opening','Principal','Interest','Payment','Closing'],m.monthly.map(a=>[a.month,a.opening,a.principal,a.interest,a.payment,a.closing]))}</>}
- </div></div></div>
+
+const ExecutiveSummary = lazy(()=>import('./ExecutiveSummary').then(m=>({default:m.ExecutiveSummary})));
+const FarmVisuals = lazy(()=>import('./FarmVisuals').then(m=>({default:m.FarmVisuals})));
+const BusinessJourney = lazy(()=>import('./FarmVisuals').then(m=>({default:m.BusinessJourney})));
+
+const navigation = [
+ 'Executive Summary','Company Profile','Directors and Promoters','Business Model','Farm Infrastructure',
+ 'Machinery and Equipment','Project Cost','Means of Finance','Financial Projections','Working Capital',
+ 'Loan Repayment','DSCR and Financial Ratios','Risk and Sensitivity','Implementation Timeline',
+ 'Documents and Annexures','DPR Configuration','Print Preview',
+] as const;
+
+type Tab = typeof navigation[number];
+type SavedProject = {id:string; version:number; data:Dpr; updated_at:string};
+const request = (action:string,data:Record<string,unknown>={}) =>
+ secureRequest('akbs_dpr_workspace',{p_action:action,p_data:data});
+const logo = '/akbs-quotation-logo.jpg';
+const format = (value:number) => value.toLocaleString('en-IN',{maximumFractionDigits:2});
+const message = (error:unknown) => error instanceof Error ? error.message : String(error);
+
+const basicFields = [
+ ['company','Company name'],['constitution','Legal constitution'],['cin','CIN (if applicable)'],
+ ['registration','Other registrations'],['contact','Company contact'],['companyWebsite','Company website'],
+ ['bank','Bank name'],['branch','Branch name'],['ifsc','IFSC'],['bankAddress','Branch address'],
+ ['prepared','Prepared by'],['preparerAddress','Preparer address reference'],['website','Preparer website'],
+] as const;
+const advancedFields = [
+ ['location','Project location'],['integrator','Proposed integrator'],['scheme','Guarantee scheme'],
+ ['capacity','Birds per batch'],['length','Length (ft)'],['width','Width (ft)'],['lots','Annual cycles'],
+ ['mortality','Mortality (%)'],['weight','Average weight (kg)'],['gc','Growing charge (INR/kg)'],
+ ['rate','Annual interest (%)'],['tenure','Loan tenure (years)'],['moratorium','Principal moratorium (months)'],
+ ['tax','Tax provision (%)'],['expenses','Year 1 operating expenses (lakh)'],['inflation','Expense escalation (%)'],
+ ['escalation','GC escalation (%)'],['working','Opening working cash (lakh)'],
+] as const;
+
+function ReportTable({table}:{table:Table}) {
+ return <section className="dpr-panel"><h3>{table.title}</h3><div className="dpr-table" tabIndex={0} aria-label={table.title}>
+  <table><thead><tr>{table.headers.map(header=><th scope="col" key={header}>{header}</th>)}</tr></thead>
+   <tbody>{table.rows.map((row,i)=><tr key={i}>{row.map((cell,j)=>
+    <td key={j}>{typeof cell==='number'?format(cell):cell||'—'}</td>)}</tr>)}</tbody></table>
+ </div></section>;
+}
+
+export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void}) {
+ const [project,setProject] = useState(()=>structuredClone(defaults));
+ const [saved,setSaved] = useState(()=>JSON.stringify(defaults));
+ const [projects,setProjects] = useState<SavedProject[]>([]);
+ const [selected,setSelected] = useState<Pick<SavedProject,'id'|'version'>|null>(null);
+ const [tab,setTab] = useState<Tab>('Executive Summary');
+ const [search,setSearch] = useState('');
+ const [notice,setNotice] = useState('');
+ const [saving,setSaving] = useState(false);
+ const [pdfBusy,setPdfBusy] = useState(false);
+ const [preview,setPreview] = useState('');
+ const [advanced,setAdvanced] = useState(false);
+ const dirty = JSON.stringify(project)!==saved;
+ const {model,error} = useMemo(()=>{
+  try { return {model:calculate(project),error:''}; }
+  catch (error) { return {model:null,error:message(error)}; }
+ },[project]);
+ const sections = useMemo(()=>model?reportSections(project,model):[],[project,model]);
+ const reload = async()=>{const out=await request('list');setProjects(out.projects??[]);};
+ useEffect(()=>{void reload().catch(error=>setNotice(message(error)));},[]);
+ useEffect(()=>{onDirtyChange(dirty);return ()=>onDirtyChange(false);},[dirty,onDirtyChange]);
+ useEffect(()=>{
+  if(!dirty)return;
+  const warn = (event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
+  window.addEventListener('beforeunload',warn);
+  return ()=>window.removeEventListener('beforeunload',warn);
+ },[dirty]);
+ useEffect(()=>{setPreview('');},[project,selected]);
+ useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview);},[preview]);
+
+ function update<K extends keyof Dpr>(key:K,value:Dpr[K]) {
+  setProject(previous=>({...previous,[key]:value}));
+ }
+
+ function open(id:string) {
+  const row = projects.find(entry=>entry.id===id);
+  if (!row || (dirty&&!window.confirm('Discard unsaved changes?'))) return;
+  try {
+   const next = restoreProject(row.data);
+   setProject(next);
+   setSaved(JSON.stringify(next));
+   setSelected({id:row.id,version:row.version});
+   setNotice('Opened version '+row.version+'.');
+  } catch(error) {setNotice(message(error));}
+ }
+
+ async function save(copy = false) {
+  if (saving || !model) return;
+  setSaving(true);
+  const snapshot = structuredClone(project);
+  try {
+   const out = await request('save',{project:snapshot,...(!copy&&selected?selected:{})});
+   if(!out.project?.id)throw Error('Save was not confirmed.');
+   setSelected({id:out.project.id,version:out.project.version});
+   setSaved(JSON.stringify(snapshot));
+   setNotice('Saved version '+out.project.version+'.');
+   await reload().catch(()=>setNotice('Saved successfully. The project list could not refresh.'));
+  } catch(error) {setNotice(message(error));}
+  finally {setSaving(false);}
+ }
+
+ function go(next:Tab) {
+  setTab(next);
+  document.querySelector('.pc-main')?.scrollTo({top:0});
+ }
+
+ async function pdf(action:'download'|'preview'|'print') {
+  if(!model || pdfBusy) return;
+  const printWindow = action==='print'?window.open('','_blank'):null;
+  if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
+  setPdfBusy(true);
+  try {
+   const [{generateDpr,reportFilename},response] = await Promise.all([import('./printDpr'),fetch(logo)]);
+   if(!response.ok)throw Error('The AKBS logo could not load.');
+   const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   const doc = generateDpr(project,model,{logo:new Uint8Array(await response.arrayBuffer()),date,version:dirty||!selected?'Draft':String(selected.version)});
+   if(action==='download') doc.save(reportFilename(project,date));
+   else if(action==='print'&&printWindow) {
+    doc.autoPrint();
+    const url = URL.createObjectURL(doc.output('blob'));
+    printWindow.opener = null;
+    printWindow.location.replace(url);
+    window.setTimeout(()=>URL.revokeObjectURL(url),300000);
+   } else {
+    go('Print Preview');
+    setPreview(URL.createObjectURL(doc.output('blob')));
+   }
+  } catch(error) {printWindow?.close();setNotice(message(error));}
+  finally {setPdfBusy(false);}
+ }
+
+ const input = (key:keyof Dpr,label:string) => <label key={key}>{label}
+  <input type={typeof project[key]==='number'?'number':'text'} step="any" value={String(project[key])}
+   onChange={e=>update(key,typeof project[key]==='number'?Number(e.target.value):e.target.value)}/>
+ </label>;
+ function exportProject() {
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}));
+  link.href = url;
+  link.download = 'dpr-project.json';
+  link.click();
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+
+ async function importProject(file:File) {
+  try {
+   if(file.size>65536)throw Error('Project file is too large.');
+   const raw = JSON.parse(await file.text());
+   if (!raw || Array.isArray(raw) || typeof raw !== 'object' || typeof raw.company !== 'string') throw Error('Invalid project file.');
+   const next = restoreProject(raw);
+   if(dirty&&!window.confirm('Discard unsaved changes?'))return;
+   setProject(next);
+   setSaved('');
+   setSelected(null);
+   setNotice('Imported as a new project.');
+  } catch(error) {setNotice(message(error));}
+ }
+
+ const financial = ['Five-Year Profit and Loss','Five-Year Balance Sheet','Five-Year Cash Flow'];
+ const visible = sections.filter(section=>section.title===tab ||
+  (tab==='Financial Projections'&&financial.includes(section.title)) ||
+  (tab==='Loan Repayment'&&section.title==='Monthly Repayment Annexure') ||
+  (tab==='Business Model'&&section.title==='IB Integration and Production Lifecycle') ||
+  (tab==='Company Profile'&&section.title==='Project Overview'));
+ const matching = projects.filter(row=>row.id===selected?.id||[row.data.company,row.data.bank,row.data.branch]
+  .some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
+
+ return <div className="dpr-studio">
+  <header className="dpr-banner">
+   <div className="dpr-identity"><img src={logo} alt="AKBS logo"/><div><h1>{project.company}</h1><p>Detailed Project Report · EC broiler farm</p></div></div>
+   <div className="dpr-actions">
+    <button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}>Preview DPR</button>
+    <button disabled={!model||pdfBusy} onClick={()=>void pdf('download')}>Download DPR PDF</button>
+    <button disabled={!model||pdfBusy} onClick={()=>void pdf('print')}>Print DPR</button>
+   </div>
+  </header>
+  <section className="dpr-panel dpr-library">
+   <h2>Saved DPR projects</h2>
+   <div className="dpr-actions">
+    <input type="search" aria-label="Search saved projects" placeholder="Search company or bank" value={search} onChange={e=>setSearch(e.target.value)}/>
+    <select aria-label="Saved projects" value={selected?.id??''} disabled={saving} onChange={e=>open(e.target.value)}>
+     <option value="">Select saved project</option>
+     {matching.map(row=><option key={row.id} value={row.id}>{row.data.company} · {row.data.bank||'Bank pending'} · v{row.version} · {row.updated_at?.slice(0,10)}</option>)}
+    </select>
+    <button disabled={saving} onClick={()=>{
+     if(dirty&&!window.confirm('Discard unsaved changes?'))return;
+     setProject(structuredClone(defaults));setSaved(JSON.stringify(defaults));setSelected(null);setNotice('');
+    }}>New DPR</button>
+    <button disabled={!model||saving} onClick={()=>void save()}>{saving?'Saving…':'Save DPR'}</button>
+    <button disabled={!model||saving} onClick={()=>void save(true)}>Duplicate DPR</button>
+    <button disabled={saving} onClick={()=>void reload().catch(error=>setNotice(message(error)))}>Refresh projects</button>
+   </div>
+   <p role="status">{[notice,dirty?'Unsaved changes':selected?'Saved':'New project'].filter(Boolean).join(' · ')}</p>
+  </section>
+  <div className="dx-workspace">
+   <nav className="dpr-tabs" aria-label="DPR sections">{navigation.map(item=><button key={item} aria-pressed={item===tab} onClick={()=>go(item)}>{item}</button>)}</nav>
+   <main className="dx-content">
+    <h2 className="dx-title">{tab}</h2>
+    {error&&<p role="alert">{error}</p>}
+    <Suspense fallback={<p role="status">Loading section…</p>}>
+     {tab==='Executive Summary'&&model&&<ExecutiveSummary p={project} m={model}/>}
+     {tab==='Farm Infrastructure'&&<FarmVisuals p={project}/>}
+     {tab==='Business Model'&&model&&<BusinessJourney p={project} m={model}/>}
+    </Suspense>
+    {visible.filter(section=>section.title!=='Executive Summary').map(section=><div className="dpr-report-section" key={section.title}>
+     {section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}
+     {section.tables?.map(table=><ReportTable key={table.title} table={table}/>)}
+    </div>)}
+    {tab==='DPR Configuration'&&<>
+     <section className="dpr-panel"><h3>Company, bank and preparer</h3><div className="dpr-fields">{basicFields.map(([key,label])=>input(key,label))}</div></section>
+     <section className="dpr-panel"><h3>Promoter funding</h3><div className="dpr-fields">
+      {input('margin','Combined margin (%)')}
+      <label>Combined contribution (INR lakh)<input type="number" step="any" value={model?Number(model.equity.toFixed(4)):''}
+       onChange={e=>{if(model?.cost)update('margin',Number(e.target.value)*100/model.cost);}}/></label>
+     </div>
+     {project.directors.map((director,i)=><div className="dpr-fields" key={i}>
+      {(['name','role','profile','margin'] as const).map(key=><label key={key}>{({name:'Name',role:'Verified role',profile:'Profile',margin:'Contribution (INR lakh)'})[key]}
+       <input type={key==='margin'?'number':'text'} step="any" value={director[key]} onChange={e=>update('directors',project.directors.map((d,j)=>i===j?{...d,[key]:key==='margin'?Number(e.target.value):e.target.value}:d))}/>
+      </label>)}
+      <button onClick={()=>update('directors',project.directors.filter((_,j)=>j!==i))}>Remove promoter</button>
+     </div>)}
+     <button onClick={()=>update('directors',[...project.directors,{name:'',role:'',profile:'',margin:0}])}>Add promoter</button>
+     </section>
+     <section className="dpr-panel"><div className="dpr-actions">
+      <button onClick={exportProject}>Export project</button>
+      <label className="dpr-import">Import project<input type="file" accept=".json" onChange={event=>{
+       const file=event.currentTarget.files?.[0];
+       if(file)void importProject(file);
+       event.currentTarget.value='';
+      }}/></label>
+      <button disabled={saving} onClick={()=>{
+       if (!window.confirm('Create an unsaved copy using the standard AKBS technical and financial assumptions?')) return;
+       setProject({...structuredClone(defaults),...Object.fromEntries(basicFields.map(([key])=>[key,project[key]])),directors:structuredClone(project.directors),margin:project.margin});
+       setSelected(null);setSaved('');setNotice('Standard template applied to a new unsaved copy.');
+      }}>Apply standard template to copy</button>
+     </div></section>
+     <section className="dpr-panel"><button aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>Advanced Settings</button>
+      {advanced&&<>
+       <div className="dpr-fields">{advancedFields.map(([key,label])=>input(key,label))}</div>
+       <h3>Capital cost and depreciation</h3>
+       {project.items.map((item,i)=><div key={i} className="dpr-fields">
+        <label>Item<input value={item.name} onChange={e=>update('items',project.items.map((a,j)=>i===j?{...a,name:e.target.value}:a))}/></label>
+        <label>Cost (INR lakh)<input type="number" step="any" value={item.cost} onChange={e=>update('items',project.items.map((a,j)=>i===j?{...a,cost:Number(e.target.value)}:a))}/></label>
+        <label>Annual WDV (%)<input type="number" step="any" value={Number((100/item.life).toFixed(4))} onChange={e=>update('items',project.items.map((a,j)=>i===j?{...a,life:100/Number(e.target.value)}:a))}/></label>
+       </div>)}
+      </>}
+     </section>
+    </>}
+    {tab==='Print Preview'&&(preview?<iframe className="dpr-preview" title="DPR PDF preview" src={preview}/>:<button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}>Generate PDF preview</button>)}
+   </main>
+  </div>
+ </div>;
 }

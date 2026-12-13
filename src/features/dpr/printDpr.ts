@@ -1,31 +1,228 @@
-import {type Dpr,calculate} from './model';
-const esc=(v:unknown)=>String(v??'Pending').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-const f=(v:number|null)=>v===null?'N/A':v.toFixed(2);
-export function printDpr(p:Dpr,m:ReturnType<typeof calculate>){
- const w=window.open('','_blank');if(!w){alert('Allow pop-ups to open the print-ready DPR.');return;}
- const y=m.years.slice(0,5),pages:string[]=[];
- const table=(headers:string[],rows:unknown[][])=>'<table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(typeof v==='number'?f(v):v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
- const series=(rows:[string,(a:typeof y[number])=>number|null][])=>table(['Particulars',...y.map(a=>'Y'+a.year)],rows.map(([n,g])=>[n,...y.map(g)]));
- const card=(name:string,value:string)=>'<div class="kpi"><small>'+esc(name)+'</small><strong>'+esc(value)+'</strong></div>';
- const chart=(name:string,vals:number[])=>{const min=Math.min(0,...vals),max=Math.max(min+1,...vals),points=vals.map((v,i)=>[32+i*435/Math.max(1,vals.length-1),112-(v-min)/(max-min)*80]);return '<div class="chart"><h3>'+esc(name)+'</h3><svg viewBox="0 0 500 145" xmlns="http://www.w3.org/2000/svg"><path d="M32 112 H467 M32 72 H467 M32 32 H467" stroke="#d5e0e4" fill="none"/><polyline points="'+points.map(a=>a.join(',')).join(' ')+'" fill="none" stroke="#087c58" stroke-width="2.5"/>'+points.map(([x,z],i)=>'<circle cx="'+x+'" cy="'+z+'" r="3" fill="#087c58"/><text x="'+x+'" y="'+(z-8)+'" text-anchor="middle" font-size="10" fill="#18394a">'+f(vals[i])+'</text><text x="'+x+'" y="135" text-anchor="middle" font-size="10" fill="#18394a">Y'+(i+1)+'</text>').join('')+'</svg></div>'};
- const bars=(name:string,vals:number[],color:string)=>{const low=Math.min(0,...vals),high=Math.max(low+1,...vals)*1.15,scale=(v:number)=>110-(v-low)/(high-low)*85,zero=scale(0),step=420/vals.length;return '<div class="chart"><h3>'+esc(name)+'</h3><svg viewBox="0 0 500 145" xmlns="http://www.w3.org/2000/svg"><path d="M35 110 H465 M35 65 H465 M35 25 H465" stroke="#d5e0e4" fill="none"/>'+vals.map((v,i)=>{const x=40+i*step+step*.15,z=scale(v);return '<rect x="'+x+'" y="'+Math.min(z,zero)+'" width="'+step*.7+'" height="'+Math.abs(z-zero)+'" rx="3" fill="'+color+'"/><text x="'+(x+step*.35)+'" y="'+(v>=0?z-5:z+12)+'" text-anchor="middle" font-size="11" fill="#173344">'+f(v)+'</text><text x="'+(x+step*.35)+'" y="135" text-anchor="middle" font-size="10" fill="#173344">Y'+(i+1)+'</text>'}).join('')+'</svg></div>'};
- const funding='<div class="funding"><svg viewBox="0 0 120 120" width="115" height="115"><circle cx="60" cy="60" r="42" fill="none" stroke="#c9a04b" stroke-width="17"/><circle cx="60" cy="60" r="42" fill="none" stroke="#147c6c" stroke-width="17" pathLength="100" stroke-dasharray="'+(100-p.margin)+' '+p.margin+'" transform="rotate(-90 60 60)"/><text x="60" y="60" text-anchor="middle" font-size="15" font-weight="bold" fill="#173344">'+f(m.cost)+'</text><text x="60" y="75" text-anchor="middle" font-size="10" fill="#173344">INR lakh</text></svg><div><strong>Funding architecture</strong><p>Bank: '+f(m.loan)+' L ('+(100-p.margin)+'%)<br>Promoters: '+f(m.equity)+' L ('+p.margin+'%)</p></div></div>';
- const add=(title:string,body:string)=>pages.push('<h1>'+esc(title)+'</h1>'+body);
- const note=(s:string)=>'<p class="note">'+esc(s)+'</p>';
- add('Detailed Project Report','<div class="hero"><small>EC BROILER FARM | CREDIT APPRAISAL</small><h2>'+esc(p.company)+'</h2><p>'+esc(p.location)+'</p><h2>'+esc(p.capacity.toLocaleString('en-IN'))+' birds</h2><p>'+esc(p.length)+' × '+esc(p.width)+' ft · Fully automatic single shed</p></div>'+table(['Credit proposal','Details'],[['Bank',p.bank||'Pending'],['Branch',p.branch||'Pending'],['Project cost (INR L)',m.cost],['Term loan (INR L)',m.loan],['Promoter funds (INR L)',m.equity],['Tenure / moratorium',p.tenure+' years / '+p.moratorium+' months'],['Guarantee',p.scheme],['Prepared by',p.prepared]])+note('Indicative appraisal only. No subsidy assumed. Integrator, lender and technical approvals pending.'));
- add('Executive financial dashboard','<div class="grid">'+[['Project cost',m.cost],['Term loan',m.loan],['Promoter funds',m.equity],['Annual GC revenue',y[0].revenue],['Year 1 EBITDA',y[0].ebitda],['Year 5 net worth',y[4].netWorth]].map(([n,v])=>card(String(n),'INR '+f(Number(v))+' L')).join('')+card('Aggregate DSCR',f(m.aggregate)+'x')+card('Minimum DSCR',f(m.minimum)+'x')+'</div>'+funding+'<div class="chartgrid">'+bars('GC revenue · INR L',y.map(a=>a.revenue),'#397fba')+bars('EBITDA · INR L',y.map(a=>a.ebitda),'#198b77')+bars('CFADS · INR L',y.map(a=>a.cfads),'#28a5a2')+bars('Net profit · INR L',y.map(a=>a.profit),'#397fba')+'</div>'+note('Margin allocation gap: INR '+f(m.marginGap)+' lakh. All data are projections.'));
- add('Applicant, directors and funding',table(['Company profile','Details'],[['Firm',p.company],['Constitution',p.constitution],['CIN',p.cin||'Pending'],['Location',p.location],['Bank',p.bank||'Pending'],['Branch',p.branch||'Pending']])+table(['Name','Role','Profile / evidence','Margin (L)'],p.directors.map(d=>[d.name,d.role,d.profile||'Not supplied',d.margin]))+table(['Funding','INR lakh'],[['Term loan',m.loan],['Promoter contribution',m.equity],['Unallocated contribution',m.marginGap],['Total',m.cost]])+note('Promoter contribution and assets require evidence. Existing land is excluded from this project cost.'));
- add('Farm infrastructure and equipment','<div class="shed"><div class="pad">Cooling</div><div class="shedbody">'+esc(p.capacity)+' birds<br>'+esc(p.length)+' × '+esc(p.width)+' ft<br>'+esc(p.length*p.width)+' sq.ft.</div><div class="pad">Exhaust</div></div>'+table(['Capital item','INR lakh'],[...p.items.map(a=>[a.name,a.cost]),['Initial working cash',p.working],['Total project cost',m.cost]])+note('Conceptual layout; stocking density, ventilation, electrical backup and vendor BOQ require engineering and integrator approval.'));
- add('Contract growing business model','<div class="flow"><div>'+esc(p.integrator)+'<br>Chicks, feed and technical support</div><span>→</span><div>'+esc(p.company)+'<br>EC farm operations</div><span>→</span><div>GC receipts<br>Bank repayment</div></div>'+table(['Operating assumptions','Per lot','Annual'],[['Chicks placed',p.capacity,p.capacity*p.lots],['Live weight (kg)',p.lots?m.kg/p.lots:0,m.kg],['GC rate (INR/kg)',p.gc,p.gc],['GC receipts (L)',p.lots?y[0].revenue/p.lots:0,y[0].revenue],['Mortality (%)',p.mortality,p.mortality],['Average weight (kg)',p.weight,p.weight],['Operating expense (L)',p.lots?y[0].expense/p.lots:0,y[0].expense]])+note('GC rate is an applicant assumption, not confirmed IB policy. Written agreement must establish placement, recovery, settlement and performance terms.'));
- add('Farm development and operating workflow',table(['Stage','Proposed execution'],[['1. Project preparation','Verify site, land rights, margin and quotations. Obtain integrator site acceptance and lender appraisal.'],['2. Development','Construct insulated EC shed and install feeding, drinking, cooling, ventilation, electrical and backup systems. Commission before placement.'],['3. Integration','Agree chick and feed supply, technical support, GC formula, deductions, lifting and payment dates in writing.'],['4. Batch operations','Trained farm team manages daily monitoring, welfare, utilities and biosecurity under veterinary guidance.'],['5. Settlement','Integrator arranges lifting; reconcile actual live weight and contracted growing charge.'],['6. Debt servicing','Reserve operating expenses and scheduled bank payments from settlement receipts. Retain liquidity for the next cycle.']])+note('Target '+p.lots+' lots annually, approximately '+f(365/p.lots)+' calendar days per lot including downtime. Placement and settlement depend on signed integration terms.'));
- add('EC shed · conceptual engineering layout','<svg viewBox="0 0 700 250" width="100%" xmlns="http://www.w3.org/2000/svg"><rect x="55" y="45" width="590" height="135" fill="#edf6f2" stroke="#385e60" stroke-width="2"/><rect x="55" y="45" width="22" height="135" fill="#258977"/><rect x="623" y="45" width="22" height="135" fill="#254a59"/>'+[70,95,130,155].map((z,i)=>'<path d="M90 '+z+' H610" stroke="'+(i%2?'#3988bc':'#c39337')+'" stroke-width="3" stroke-dasharray="8 5"/>').join('')+'<path d="M130 112 H560 l-12 -7 m12 7 l-12 7" stroke="#168b81" stroke-width="3" fill="none"/><text x="350" y="30" text-anchor="middle" font-size="16" fill="#173344">'+esc(p.length)+' ft × '+esc(p.width)+' ft</text><text x="55" y="202" font-size="13" fill="#173344">Cooling pads</text><text x="535" y="202" font-size="13" fill="#173344">Tunnel exhaust</text><text x="350" y="233" text-anchor="middle" font-size="12" fill="#173344">Gold: feed lines · Blue: nipple drinkers · Green: airflow</text></svg>'+table(['System','Conceptual provision'],[['Civil structure','Insulated roof and sidewalls; concrete floor and litter'],['Climate control','Tunnel fans, evaporative cooling, sensors and controller'],['Feeding and drinking','Automated feed delivery and nipple lines'],['Utilities','Water storage, power distribution and backup'],['Biosecurity','Controlled entry and veterinary-approved waste management']])+note('Concept diagram, not a construction drawing. Final equipment quantities, engineering and stocking density require integrator and vendor approval.'));
- add('Five-year profit and loss',series([['Revenue',a=>a.revenue],['Operating expenses',a=>a.expense],['EBITDA',a=>a.ebitda],['Depreciation',a=>a.dep],['Interest',a=>a.interest],['Profit before tax',a=>a.pbt],['Tax provision',a=>a.tax],['Net profit',a=>a.profit]])+chart('Operating earnings',y.map(a=>a.ebitda))+chart('Profit after tax',y.map(a=>a.profit)));
- add('Five-year balance sheet',series([['Net fixed assets',a=>a.netAssets],['Receivables',a=>a.receivables],['Inventory',a=>a.inventory],['Cash / funding gap',a=>a.cash],['Total assets',a=>a.assets],['Term loan',a=>a.closing],['Trade payables',a=>a.payables],['Promoter equity',()=>m.equity],['Retained earnings',a=>a.retained],['Liabilities + equity',a=>a.liabilities],['Balance check',a=>a.check]])+series([['Net working capital',a=>a.nwc],['Increase / release',a=>a.deltaNwc]])+note('Amounts in INR lakh. Negative cash indicates additional funding need, not cash available.'));
- add('Five-year cash flow',series([['Opening cash',a=>a.openingCash],['Net profit',a=>a.profit],['Depreciation',a=>a.dep],['Interest add-back',a=>a.interest],['Increase in NWC',a=>a.deltaNwc],['CFADS',a=>a.cfads],['Principal',a=>a.principal],['Interest',a=>a.interest],['Closing cash',a=>a.cash]])+chart('Closing cash (INR lakh)',y.map(a=>a.cash))+note('Receivables 15 days, inventory 7 days, payables 15 days. No additional borrowing or withdrawals assumed.'));
- for(let i=0;i<p.tenure;i+=12)add('Annual loan repayment',table(['Year','Principal','Interest','Debt service','Closing','DSCR'],m.years.slice(i,Math.min(i+12,p.tenure)).map(a=>[a.year,a.principal,a.interest,a.service,a.closing,a.dscr]))+note('INR lakh. Equal principal after moratorium; interest payable monthly at '+p.rate+'% reducing balance.'));
- add('Financial ratios and credit checks',series([['Standard DSCR',a=>a.dscr],['Cash coverage',a=>a.cashCoverage],['Current ratio',a=>a.currentRatio],['Debt/equity',a=>a.debtEquity],['EBITDA margin (%)',a=>a.revenue?a.ebitda/a.revenue*100:null]])+chart('DSCR trend',m.years.slice(0,p.tenure).map(a=>a.dscr??0))+note('No subsidy or guaranteed GC assumed. CGTMSE eligibility, guarantee fee, construction-period interest, vendor quotations and promoter financial documents remain pending.')+table(['Prepared by','Details'],[['Firm',p.prepared],['Address',p.preparerAddress||'Pending'],['Website',p.website]]));
- for(let i=0;i<m.monthly.length;i+=24)add('Monthly repayment annexure',table(['Month','Opening','Principal','Interest','Payment','Closing'],m.monthly.slice(i,i+24).map(a=>[String(a.month),a.opening,a.principal,a.interest,a.payment,a.closing]))+note('All financial amounts in INR lakh.'));
- add('Risk and sensitivity',table(['GC INR/kg','Revenue L','EBITDA L','DSCR','Cash coverage'],[1,.9,.8].map(k=>{const q=calculate({...p,gc:p.gc*k}).years[1];return [p.gc*k,q.revenue,q.ebitda,q.dscr,q.cashCoverage]}))+note('Year 2 stress scenarios. No subsidy assumed.'));
- const css='*{box-sizing:border-box}body{margin:0;background:#e5ecef;color:#173344;font:11pt Arial,sans-serif} .funding{display:flex;gap:18px;align-items:center;margin:10px 0;padding:8px;border:1px solid #d5e0e4;background:#f1f7f6}.funding p{margin:5px 0}.chartgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.chartgrid .chart{margin:0;padding:6px}.chartgrid .chart svg{height:105px} .page{width:186mm;min-height:260mm;margin:12mm auto;padding:0;display:flex;flex-direction:column;background:white}header{background:#153b53;color:white;padding:12px 18px;border-bottom:4px solid #c9a04b;font-size:10pt;font-weight:bold}article{padding:14px 16px;flex:1}h1{font-size:22pt;color:#153b53;margin:0 0 16px}h2{font-size:22pt;margin:10px 0}h3{font-size:11pt;margin:0 0 5px}p{line-height:1.45}table{width:100%;border-collapse:collapse;table-layout:fixed;margin:12px 0;font-size:9.5pt}td,th{padding:5px 5px;border:1px solid #cbd8df;text-align:right;overflow-wrap:anywhere}td:first-child,th:first-child{text-align:left;width:34%}th{background:#153b53;color:#fff}tbody tr:nth-child(even){background:#f0f5f7}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.kpi{padding:10px;border:1px solid #b9d1d4;border-left:4px solid #087c58;background:#f1f7f6}.kpi small{display:block;font-size:9pt;color:#345462}.kpi strong{display:block;font-size:14pt;margin-top:7px;color:#087c58}.chart{margin:12px 0;padding:9px;border:1px solid #d5e0e4}.chart svg{display:block;width:100%;height:132px}.hero{background:#153b53;color:white;padding:24px;margin-bottom:16px;border-bottom:4px solid #c9a04b}.note{background:#f8f4e8;border-left:3px solid #c9a04b;padding:10px;font-size:9.5pt}.flow,.shed{display:flex;align-items:center;gap:8px;margin:12px 0}.flow div,.shedbody,.pad{flex:1;padding:14px;border:1px solid #93b8b3;background:#e9f5f1;text-align:center}.shedbody{flex:4}.footer{border-top:1px solid #b9c9d0;padding:9px 16px;font-size:8pt;color:#345462;display:flex;justify-content:space-between;gap:12px}.toolbar{text-align:center;padding:12px}button{padding:10px 20px}@page{size:A4 portrait;margin:12mm}@media print{body{background:white;print-color-adjust:exact;-webkit-print-color-adjust:exact}.toolbar{display:none}.page{width:auto;min-height:270mm;margin:0;break-after:page}.page:last-child{break-after:auto}table,tr,.chart,.kpi{break-inside:avoid}thead{display:table-header-group}}';
- w.document.open();w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(p.company)+' - DPR</title><style>'+css+'</style></head><body><div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button></div>'+pages.map((body,i)=>'<section class="page"><header>'+esc(p.company)+' | PROJECT APPRAISAL</header><article>'+body+'</article><div class="footer"><span>'+esc(p.prepared)+' | Indicative appraisal</span><span>'+String(i+1).padStart(2,'0')+' / '+pages.length+'</span></div></section>').join('')+'</body></html>');w.document.close();w.opener=null;w.focus();
+import { jsPDF } from 'jspdf';
+import type { Dpr } from './model';
+import { reportSections, type Cell, type Model, type Table } from './report';
+
+const navy = '#142c45';
+const emerald = '#08765c';
+const gold = '#bd9550';
+const ink = '#18334a';
+const margin = 15;
+
+function clean(value: Cell) {
+ if (value === null || value === '') return 'Not provided';
+ if (typeof value === 'number') return (Math.abs(value) < 0.005 ? 0 : value).toFixed(2);
+ return value.replace(/[\u0000-\u001f\u007f]/g,' ').replaceAll('₹','INR ');
+}
+
+export function reportFilename(project: Dpr, date: string) {
+ const slug = (value: string) => value.trim().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,70);
+ return `${slug(project.company)||'AKBS'}_${slug(project.bank)||'Bank-Pending'}_DPR_${date}.pdf`;
+}
+
+export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Array; version: string; date: string }) {
+ const doc = new jsPDF({compress:true, format:'a4', unit:'mm'});
+ doc.setProperties({title:project.company+' | Detailed Project Report',author:project.prepared,subject:'Indicative poultry project appraisal'});
+ let pageWidth = 210, pageHeight = 297, y = 0, landscape = false;
+ let sectionTitle = '';
+
+ function write(value: Cell, x: number, at: number, size: number, bold = false, color = ink) {
+  doc.setFont('helvetica',bold ? 'bold' : 'normal').setFontSize(size).setTextColor(color);
+  doc.text(clean(value),x,at);
+ }
+
+ function header() {
+  pageWidth = doc.internal.pageSize.getWidth();
+  pageHeight = doc.internal.pageSize.getHeight();
+  doc.setFillColor(navy).rect(0,0,pageWidth,21,'F');
+  doc.setFillColor(gold).rect(0,21,pageWidth,0.8,'F');
+  write('AKBS POULTRY FARMING  /  PROJECT APPRAISAL',margin,13,10,true,'#ffffff');
+  y = 33;
+ }
+
+ function wrapped(value: Cell, width: number, size: number, bold = false): string[] {
+  doc.setFont('helvetica',bold?'bold':'normal').setFontSize(size);
+  return doc.splitTextToSize(clean(value),width);
+ }
+
+ function heading(title: string) {
+  const lines = wrapped(title,pageWidth-2*margin,22,true);
+  lines.forEach(line=>{write(line,margin,y,22,true,navy);y+=9;});
+  y+=3;
+ }
+
+ function newPage(continued = false) {
+  doc.addPage('a4',landscape?'landscape':'portrait');
+  header();
+  if (continued) heading(sectionTitle+' (continued)');
+ }
+
+ function available(height: number) {
+  if (y+height>pageHeight-20) newPage(true);
+ }
+
+ function paragraph(value: string) {
+  for (const line of wrapped(value,pageWidth-2*margin,11)) {
+   available(5.5);
+   write(line,margin,y,11);
+   y+=5.5;
+  }
+  y+=4;
+ }
+
+ function grid(table: Table) {
+  const width = pageWidth-2*margin;
+  const widths = table.headers.length===2 ? [width*.36,width*.64] :
+   [width*.26,...table.headers.slice(1).map(()=>width*.74/(table.headers.length-1))];
+  const lineHeight = 4.0;
+  const split = (row: Cell[], bold: boolean) => row.map((cell,i)=>wrapped(cell,widths[i]-6,10,bold));
+  const height = (cells: string[][]) => Math.max(...cells.map(c=>c.length))*lineHeight+2;
+  function row(cells: string[][], headerRow: boolean, index: number) {
+   const h = height(cells);
+   doc.setFillColor(headerRow?navy:index%2===0?'#eef5f3':'#ffffff').rect(margin,y,width,h,'F');
+   let x = margin;
+   cells.forEach((lines,i)=>{
+    lines.forEach((line,j)=>write(line,x+3,y+4.5+j*lineHeight,10,headerRow,headerRow?'#ffffff':ink));
+    x+=widths[i];
+   });
+   y+=h;
+  }
+  const labels = split(table.headers,true);
+  function tableHeader() {
+   write(table.title,margin,y,12,true,emerald);
+   y+=5;
+   row(labels,true,0);
+  }
+  available(height(labels)+22);
+  tableHeader();
+  table.rows.forEach((values,i)=>{
+   const cells = split(values,false);
+   const maxLines = Math.max(1,Math.floor((pageHeight-80-height(labels))/lineHeight));
+   const lineCount = Math.max(...cells.map(cell=>cell.length));
+   for (let offset=0;offset<lineCount;offset+=maxLines) {
+    const slice = cells.map(cell=>cell.slice(offset,offset+maxLines));
+    if (y+height(slice)>pageHeight-20) {
+     newPage(true);
+     tableHeader();
+    }
+    row(slice,false,i);
+   }
+  });
+  y+=10;
+ }
+
+ function concept(kind: 'exterior'|'plan'|'section'|'site') {
+  available(66);
+  const x = margin+8, w = pageWidth-2*(margin+8), top = y;
+  doc.setFillColor('#edf5f1').roundedRect(margin,top,pageWidth-2*margin,61,2,2,'F');
+  if (kind==='exterior') {
+   const front = x+w*.09, right = x+w*.86;
+   doc.setFillColor('#cfdbcb').triangle(x,top+46,right,top+12,x+w,top+43,'F');
+   doc.setFillColor('#7299a8').triangle(front,top+34,front+13,top+16,right,top+26,'F');
+   doc.setFillColor('#b4c9d0').triangle(front+13,top+16,right-3,top+8,right,top+26,'F');
+   doc.setFillColor('#94b5b7').rect(front,top+34,right-front,12,'F');
+   doc.setFillColor(emerald).rect(front,top+34,14,12,'F');
+   doc.setFillColor(navy).rect(right-12,top+34,12,12,'F');
+   write('Cooling pad end',front,top+52,9);
+   write('Insulated EC shed',x+w*.38,top+52,9,true);
+   write('Exhaust end',right-14,top+52,9);
+  } else if (kind==='plan') {
+   const length = w-30;
+   doc.setDrawColor(ink).setLineWidth(.35).line(x,top+10,x+length,top+10);
+   doc.line(x,top+8,x,top+12).line(x+length,top+8,x+length,top+12);
+   write(project.length+' ft',x+length/2-6,top+8,10,true);
+   doc.setFillColor('#dcece5').rect(x,top+14,length,28,'F');
+   doc.setFillColor(emerald).rect(x,top+14,8,28,'F');
+   doc.setFillColor(navy).rect(x+length-8,top+14,8,28,'F');
+   [20,24,33,37].forEach((line,i)=>doc.setDrawColor(i%2?'#3579ad':gold).line(x+12,top+line,x+length-12,top+line));
+   doc.setDrawColor(emerald).line(x+20,top+28,x+length-20,top+28).line(x+length-20,top+28,x+length-27,top+26);
+   write(project.width+' ft',x+length+4,top+29,10,true);
+   write('Cooling pads',x,top+48,9);
+   write('Brooding / service access / climate controls',x+length*.32,top+48,9);
+   write('Tunnel exhaust',x+length-22,top+48,9);
+   write('Gold: feeder lines    Blue: nipple drinkers    Green: airflow',x,top+55,9);
+  } else if (kind==='section') {
+   doc.setFillColor('#bbd0d9').triangle(x+12,top+27,x+w/2,top+7,x+w-12,top+27,'F');
+   doc.setDrawColor(navy).rect(x+12,top+27,w-24,20);
+   doc.setDrawColor(gold).line(x+12,top+46,x+w-12,top+46);
+   write('Insulated roof structure',x+w/2-18,top+23,9,true);
+   for (const offset of [.22,.4,.6,.78]) {
+    const support = x+w*offset;
+    doc.setDrawColor('#537c8a').line(support,top+27,support,top+40);
+    doc.setFillColor(offset<.5?gold:'#3579ad').ellipse(support,top+41,3,1.3,'F');
+   }
+   write('Suspended feeder and drinker lines',x+23,top+35,9);
+   write('Concrete floor and litter',x+23,top+54,9);
+  } else {
+   const labels = ['Controlled entry','Office / utilities','Water storage','Vehicle access','EC poultry shed','Feed storage','Waste provision','Generator','Electrical control'];
+   labels.forEach((label,i)=>{
+    const left = x+(i%3)*w/3, at = top+7+Math.floor(i/3)*16;
+    doc.setFillColor(i===4?emerald:'#dcece5').roundedRect(left,at,w/3-3,12,2,2,'F');
+    write(label,left+3,at+7,9,true,i===4?'#ffffff':ink);
+   });
+  }
+  y+=68;
+ }
+
+ function chart(title: string, values: number[], chartWidth: number, x: number, top: number) {
+  write(title,x,top,10,true,emerald);
+  const min = Math.min(0,...values), max = Math.max(min+1,...values);
+  const scale = (v:number)=>top+26-(v-min)/(max-min)*13;
+  const step = chartWidth/values.length;
+  const zero = scale(0);
+  doc.setDrawColor('#8ca4ac').line(x,zero,x+chartWidth,zero);
+  values.forEach((v,i)=>{
+   const left = x+i*step+step*.29, at = scale(v);
+   doc.setFillColor(i%2?navy:emerald).rect(left,Math.min(at,zero),step*.42,Math.max(.1,Math.abs(at-zero)),'F');
+   write(v.toFixed(2),left-1,v>=0?at-2:at+4,8);
+   write('Y'+(i+1),left,top+33,8);
+  });
+ }
+
+ header();
+ const logoSize = doc.getImageProperties(options.logo);
+ const logoHeight = Math.min(28,52*logoSize.height/logoSize.width);
+ doc.addImage(options.logo,'JPEG',margin,y,logoHeight*logoSize.width/logoSize.height,logoHeight);
+ y+=logoHeight+14;
+ heading('Detailed Project Report');
+ paragraph(project.company);
+ paragraph('Fully Automatic Environment Controlled Broiler Poultry Farm');
+ paragraph(project.capacity.toLocaleString('en-IN')+' birds per batch  |  '+project.location);
+ concept('exterior');
+ grid({title:'Indicative credit proposal',headers:['Particulars','Details'],rows:[
+  ['Prepared for',[project.bank,project.branch].filter(Boolean).join(' / ')||'Proposed lender'],['Prepared by',project.prepared],
+  ['Investment / loan / promoter margin (INR lakh)',[model.cost,model.loan,model.equity].map(n=>n.toFixed(2)).join(' / ')],
+  ['Report date / version',options.date+' / '+options.version],['Status','Indicative appraisal'],
+ ]});
+
+ const sharedPages = new Set(['Directors and Promoters','Project Overview','Means of Finance']);
+ for (const section of reportSections(project,model)) {
+  landscape = !!section.landscape;
+  sectionTitle = section.title;
+  if (!sharedPages.has(section.title) || y+75>pageHeight-20) newPage();
+  heading(sectionTitle);
+  section.paragraphs?.forEach(paragraph);
+  if (sectionTitle==='Farm Infrastructure') {concept('exterior');concept('site');}
+  if (sectionTitle==='Dimensioned Farm Layout') concept('plan');
+  if (sectionTitle==='Cross-Section and Equipment Systems') concept('section');
+  if (sectionTitle==='Executive Summary') {
+   const data = model.years.slice(0,5);
+   const width = (pageWidth-2*margin-20)/3;
+   chart('GC revenue (INR lakh)',data.map(a=>a.revenue),width,margin,y);
+   chart('EBITDA (INR lakh)',data.map(a=>a.ebitda),width,margin+width+10,y);
+   chart('Cash available (INR lakh)',data.map(a=>a.cfads),width,margin+2*(width+10),y);
+   y+=39;
+  }
+  section.tables?.forEach(grid);
+ }
+
+ const pages = doc.getNumberOfPages();
+ for (let page=1;page<=pages;page++) {
+  doc.setPage(page);
+  const width = doc.internal.pageSize.getWidth(), height = doc.internal.pageSize.getHeight();
+  doc.setDrawColor(gold).line(margin,height-15,width-margin,height-15);
+  const footer = wrapped(project.prepared+'  |  Indicative appraisal',width-2*margin-30,8)[0];
+  write(footer,margin,height-9,8);
+  write(page+' / '+pages,width-margin-15,height-9,8);
+ }
+ return doc;
 }

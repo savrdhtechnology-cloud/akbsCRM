@@ -34,7 +34,9 @@ import {
   FileBarChart2,
   History,
   Globe2,
-  Activity
+  Activity,
+  Layers3,
+  ChartNoAxesCombined
 } from 'lucide-react';
 import { NavigationSection, PortalRole } from '../types';
 import broilerHeroImg from '../assets/images/broiler_farmer_hero_1790287489096.jpg';
@@ -180,7 +182,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
 
               {currentRole==='admin'&&<div className="akbs-workspace-switch"><label htmlFor="akbs-workspace">Workspace</label><select id="akbs-workspace" value={currentSection==='goatry-dpr'?'goatry':'poultry'} onChange={e=>navigate(e.target.value==='goatry'?'goatry-dpr':'dashboard')}><option value="poultry">AKBS Poultry Farming</option><option value="goatry">AKBS Goatry Farming</option></select></div>}
-              {currentSection==='goatry-dpr'&&currentRole==='admin'?<nav aria-label="Goatry workspace navigation" className="goat-sidebar-nav">{['Overview','Project Setup','Business Model','Financial Analysis','Reports & PDF'].map((name,i)=><button key={name} type="button" aria-current={goatCategory===i?'page':undefined} onClick={()=>{onGoatCategory?.(i);if(window.innerWidth<1024)handleClose();}}>{name}</button>)}</nav>:<nav aria-label="Main navigation" className="mt-5">
+              {currentSection==='goatry-dpr'&&currentRole==='admin'?<nav aria-label="Goatry workspace navigation" className="goat-sidebar-nav">{([['Overview',LayoutDashboard],['Project Setup',Building2],['Business Model',Layers3],['Financial Analysis',ChartNoAxesCombined],['Reports & PDF',FileText]] as const).map(([name,Icon],i)=><button key={name} type="button" aria-current={goatCategory===i?'page':undefined} onClick={()=>{onGoatCategory?.(i);if(window.innerWidth<1024)handleClose();}}><Icon size={19}/><span>{name}</span></button>)}</nav>:<nav aria-label="Main navigation" className="mt-5">
                 {groups.map((group) => (
                   <div key={group.label} className="mb-3 last:mb-0">
                     <div className="mb-1.5 px-2.5 text-[10px] uppercase tracking-[0.16em] text-emerald-100/52 font-bold">
@@ -326,7 +328,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </nav>}
 
               {/* Compact lower brand image */}
-              <div className="mt-4 relative overflow-hidden rounded-[22px] border border-emerald-300/10 shadow-[0_14px_28px_rgba(0,0,0,0.24)]">
+              {currentSection==='goatry-dpr'?<div className="goat-workspace-card"><Leaf size={24}/><strong>Premium Breed Farming</strong><small>AKBS Goatry · Dedicated project workspace</small></div>:<div className="mt-4 relative overflow-hidden rounded-[22px] border border-emerald-300/10 shadow-[0_14px_28px_rgba(0,0,0,0.24)]">
                 <img
                   src={broilerHeroImg}
                   alt="Healthy Farmers Healthy India"
@@ -350,7 +352,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </p>
                   </div>
                 </div>
-              </div>
+              </div>}
 
               {/* Compact admin profile */}
               <div className="mt-3 rounded-[20px] border border-white/10 bg-[linear-gradient(180deg,rgba(13,74,52,0.70),rgba(5,42,29,0.92))] p-3 shadow-[0_12px_24px_rgba(0,0,0,0.18)] backdrop-blur-xl">

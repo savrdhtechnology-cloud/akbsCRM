@@ -4,19 +4,29 @@ import { calculate, defaults, restoreProject, type Dpr } from './model';
 import { reportSections, type Table } from './report';
 import './studio.css';
 
-const ExecutiveSummary = lazy(()=>import('./ExecutiveSummary').then(m=>({default:m.ExecutiveSummary})));
-const SectionVisuals = lazy(()=>import('./ExecutiveSummary').then(m=>({default:m.SectionVisuals})));
+import { Download, Eye, Printer, Save } from 'lucide-react';
+import { dprNavigation, type DprTab } from './navigation';
+import { Dashboard, FinancialCharts, Metrics, farmImage } from './DprDashboards';
+import { Funding, Panel, Rows, money } from './ExecutiveSummary';
+import './approved.css';
+
 const FarmVisuals = lazy(()=>import('./FarmVisuals').then(m=>({default:m.FarmVisuals})));
 const BusinessJourney = lazy(()=>import('./FarmVisuals').then(m=>({default:m.BusinessJourney})));
-
-const navigation = [
- 'Executive Summary','Company Profile','Directors and Promoters','Business Model','Farm Infrastructure',
- 'Machinery and Equipment','Project Cost','Means of Finance','Financial Projections','Working Capital',
- 'Loan Repayment','DSCR and Financial Ratios','Risk and Sensitivity','Implementation Timeline',
- 'Documents and Annexures','DPR Configuration','Print Preview',
+const financial = [
+ ['Profit & Loss (P&L)','Five-Year Profit and Loss'],['Balance Sheet','Five-Year Balance Sheet'],
+ ['Cash Flow','Five-Year Cash Flow'],['Working Capital','Working Capital'],['Financial Ratios','DSCR and Financial Ratios'],
 ] as const;
+const headings:Record<DprTab,[string,string]> = {
+ 'Executive Summary':['Executive Summary Dashboard','Project overview, financial projections and bank appraisal highlights.'],
+ 'Company & Promoters':['Company & Promoters','Business profile, promoter details and documentation for bank appraisal.'],
+ 'Farm Infrastructure':['Farm Infrastructure & Architectural Plan','Proposed environment-controlled broiler farm.'],
+ 'Business Model':['Contract Growing Business Model','Proposed integration, operating workflow and batch economics.'],
+ 'Financial Projections':['Financial Projections (5-Year)','Projected performance under the contract growing model.'],
+ 'Debt & Repayment':['Debt & Repayment Plan','Term loan structure, repayment schedules and debt service coverage.'],
+ 'Risk & Sensitivity':['Risk & Sensitivity Analysis','Impact of growing-charge changes and key project risks.'],
+ 'Configuration':['DPR Configuration — Bank, Firm & Promoter Settings','Update project assumptions and recalculate the financial projections.'],
+};
 
-type Tab = typeof navigation[number];
 type SavedProject = {id:string; version:number; data:Dpr; updated_at:string};
 const request = (action:string,data:Record<string,unknown>={}) =>
  secureRequest('akbs_dpr_workspace',{p_action:action,p_data:data});
@@ -47,12 +57,14 @@ function ReportTable({table}:{table:Table}) {
  </div></section>;
 }
 
-export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void}) {
+export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:boolean)=>void}) {
  const [project,setProject] = useState(()=>structuredClone(defaults));
  const [saved,setSaved] = useState(()=>JSON.stringify(defaults));
  const [projects,setProjects] = useState<SavedProject[]>([]);
  const [selected,setSelected] = useState<Pick<SavedProject,'id'|'version'>|null>(null);
- const [tab,setTab] = useState<Tab>('Executive Summary');
+ const [statement,setStatement] = useState(0);
+ const [monthly,setMonthly] = useState(false);
+ const [documents,setDocuments] = useState(false);
  const [search,setSearch] = useState('');
  const [notice,setNotice] = useState('');
  const [saving,setSaving] = useState(false);
@@ -108,11 +120,6 @@ export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
   finally {setSaving(false);}
  }
 
- function go(next:Tab) {
-  setTab(next);
-  document.querySelector('.pc-main')?.scrollTo({top:0});
- }
-
  async function pdf(action:'download'|'preview'|'print') {
   if(!model || pdfBusy) return;
   const printWindow = action==='print'?window.open('','_blank'):null;
@@ -131,7 +138,6 @@ export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
     printWindow.location.replace(url);
     window.setTimeout(()=>URL.revokeObjectURL(url),300000);
    } else {
-    go('Print Preview');
     setPreview(URL.createObjectURL(doc.output('blob')));
    }
   } catch(error) {printWindow?.close();setNotice(message(error));}
@@ -165,37 +171,34 @@ export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
   } catch(error) {setNotice(message(error));}
  }
 
- const financial = ['Five-Year Profit and Loss','Five-Year Balance Sheet','Five-Year Cash Flow'];
- const visible = sections.filter(section=>section.title===tab ||
-  (tab==='Financial Projections'&&financial.includes(section.title)) ||
-  (tab==='Loan Repayment'&&section.title==='Monthly Repayment Annexure') ||
-  (tab==='Business Model'&&section.title==='IB Integration and Production Lifecycle') ||
-  (tab==='Company Profile'&&section.title==='Project Overview'));
+ const visible = sections.filter(section=>
+  (tab==='Financial Projections'&&section.title===financial[statement][1]) ||
+  (tab==='Debt & Repayment'&&section.title===(monthly?'Monthly Repayment Annexure':'Loan Repayment')) ||
+  (tab==='Business Model'&&section.title==='Business Model') ||
+  (tab==='Farm Infrastructure'&&section.title==='Machinery and Equipment') ||
+  (tab==='Company & Promoters'&&documents&&['Documents and Annexures','Implementation Timeline','Project Overview'].includes(section.title)));
+ const Icon = dprNavigation.find(([name])=>name===tab)![1];
  const matching = projects.filter(row=>row.id===selected?.id||[row.data.company,row.data.bank,row.data.branch]
   .some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
 
- return <div className="dpr-studio">
-  <div className="dx-workspace">
-   <aside className="dpr-rail">
-    <img src={logo} alt="AKBS Poultry Farming"/>
-    <nav className="dpr-tabs" aria-label="DPR sections">{navigation.map(item=><button key={item} aria-pressed={item===tab} onClick={()=>go(item)}>{item}</button>)}</nav>
-   </aside>
-   <div className="dx-content">
-    <header className="dpr-banner">
-     <div><small>Credit proposal · Detailed Project Report</small><h1>{project.company}</h1><p>Fully automatic EC broiler farm · {project.capacity.toLocaleString('en-IN')} birds per batch</p></div>
-     <div className="dx-bank"><strong>{project.bank||'Bank pending'}</strong><span>{project.branch||'Branch pending'}{model?' · ₹'+format(model.loan)+' lakh term loan':''}</span></div>
-    </header>
-    <div className="dpr-section-top"><h2 className="dx-title">{tab}</h2><span>{project.location}</span></div>
-    <div className="dpr-toolbar">
-     <div className="dpr-actions">
-      <button onClick={()=>go('DPR Configuration')}>Edit DPR settings</button>
-      <button disabled={!model||saving} onClick={()=>void save()}>{saving?'Saving…':'Save DPR'}</button>
-      <button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}>Preview DPR</button>
-      <button className="dpr-primary" disabled={!model||pdfBusy} onClick={()=>void pdf('download')}>Download DPR PDF</button>
-      <button disabled={!model||pdfBusy} onClick={()=>void pdf('print')}>Print DPR</button>
+ return <div className="dpr-studio dpr-approved">
+    <header className="dpr-masthead">
+     <div><small>DPR STUDIO › {tab.toUpperCase()}</small><h1>{project.company}</h1><p>EC Broiler Farm · {format(project.capacity)} birds · Detailed Project Report &amp; Bank Appraisal</p></div>
+     <div className="dpr-head-actions">
+      <button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}><Eye size={16}/>Preview DPR</button>
+      <button disabled={!model||pdfBusy} onClick={()=>void pdf('download')}><Download size={16}/>Download PDF</button>
+      <button disabled={!model||pdfBusy} onClick={()=>void pdf('print')}><Printer size={16}/>Print</button>
+      <button className="dpr-primary" disabled={!model||saving} onClick={()=>void save()}><Save size={16}/>{saving?'Saving…':'Save DPR'}</button>
      </div>
-     <details className="dpr-library">
-      <summary>Saved DPR projects</summary>
+    </header>
+    <div className="dpr-screen">
+    <div className="dpr-screen-title"><Icon size={32}/><div><h2>{headings[tab][0]}</h2><p>{headings[tab][1]}</p></div>
+     <span className="dpr-context">{tab==='Farm Infrastructure'?'Conceptual Design · Approval Pending':tab==='Business Model'?'Projected · Integration Agreement Pending':'Project Status: Proposed · Bank Appraisal Pending'}</span>
+    </div>
+    {(notice||dirty)&&<p className="dpr-status" role="status">{[notice,dirty?'Unsaved changes':''].filter(Boolean).join(' · ')}</p>}
+    {error&&<p role="alert">{error}</p>}
+    {tab==='Configuration'&&<section className="dpr-library">
+     <strong>Saved DPR Projects</strong>
    <div className="dpr-actions">
     <input type="search" aria-label="Search saved projects" placeholder="Search company or bank" value={search} onChange={e=>setSearch(e.target.value)}/>
     <select aria-label="Saved projects" value={selected?.id??''} disabled={saving} onChange={e=>open(e.target.value)}>
@@ -209,28 +212,45 @@ export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
     <button disabled={!model||saving} onClick={()=>void save(true)}>Duplicate DPR</button>
     <button disabled={saving} onClick={()=>void reload().catch(error=>setNotice(message(error)))}>Refresh projects</button>
    </div>
-   <p>{[notice,dirty?'Unsaved changes':selected?'Saved':'New project'].filter(Boolean).join(' · ')}</p>
-     </details>
-    </div>
-    <p className="dpr-status" role="status">{[notice,dirty?'Unsaved changes':selected?'Saved':''].filter(Boolean).join(' · ')}</p>
-    {error&&<p role="alert">{error}</p>}
+    </section>}
+    {model&&<Dashboard tab={tab} p={project} m={model}/>}
+    {tab==='Financial Projections'&&model&&<>
+     <div className="dpr-switch" role="group" aria-label="Financial statements">
+      {financial.map(([label],i)=><button key={label} aria-pressed={statement===i} onClick={()=>setStatement(i)}>{label}</button>)}
+     </div>
+     <FinancialCharts m={model}/>
+     <ReportTable table={{title:'Five-Year Financial Projection Summary · ₹ Lakh',headers:['Particulars',...model.years.slice(0,5).map(y=>'Year '+y.year)],rows:[
+      ['GC Revenue',...model.years.slice(0,5).map(y=>y.revenue)],['EBITDA',...model.years.slice(0,5).map(y=>y.ebitda)],
+      ['Net Profit After Tax',...model.years.slice(0,5).map(y=>y.profit)],['Cash Balance (Closing)',...model.years.slice(0,5).map(y=>y.cash)],
+     ]}}/>
+    </>}
+    {tab==='Debt & Repayment'&&<div className="dpr-switch" role="group" aria-label="Repayment schedule">
+     <button aria-pressed={!monthly} onClick={()=>setMonthly(false)}>Annual Repayment</button>
+     <button aria-pressed={monthly} onClick={()=>setMonthly(true)}>Monthly Repayment</button>
+    </div>}
+    {tab==='Company & Promoters'&&<div className="dpr-switch"><button aria-expanded={documents} onClick={()=>setDocuments(!documents)}>{documents?'Hide':'Show'} appraisal documents and project details</button></div>}
     <Suspense fallback={<p role="status">Loading section…</p>}>
-     {tab==='Executive Summary'&&model&&<ExecutiveSummary p={project} m={model}/>}
-     {model&&<SectionVisuals section={tab} p={project} m={model}/>}
-     {tab==='Farm Infrastructure'&&<FarmVisuals p={project}/>}
+     {tab==='Farm Infrastructure'&&<>
+      <img className="dpr-infra-cover" src={farmImage} alt="Conceptual exterior of the proposed environment-controlled poultry farm"/>
+      <Metrics values={[[ 'Birds per batch',format(project.capacity)],['Shed dimension',project.length+' × '+project.width+' ft'],['Covered area',format(project.length*project.width)+' sq.ft.'],['Shed type','Fully automatic EC']]}/>
+      <FarmVisuals p={project}/>
+     </>}
      {tab==='Business Model'&&model&&<BusinessJourney p={project} m={model}/>}
     </Suspense>
-    {visible.filter(section=>section.title!=='Executive Summary').map(section=><div className="dpr-report-section" key={section.title}>
-     {section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}
+    {visible.map(section=><div className="dpr-report-section" key={section.title}>
      {section.tables?.map(table=><ReportTable key={table.title} table={table}/>)}
+     {section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}
     </div>)}
-    {tab==='DPR Configuration'&&<>
-     <section className="dpr-panel"><h3>Company, bank and preparer</h3><div className="dpr-fields">{basicFields.map(([key,label])=>input(key,label))}</div></section>
-     <section className="dpr-panel"><h3>Promoter funding</h3><div className="dpr-fields">
-      {input('margin','Combined margin (%)')}
-      <label>Combined contribution (INR lakh)<input type="number" step="any" value={model?Number(model.equity.toFixed(4)):''}
-       onChange={e=>{if(model?.cost)update('margin',Number(e.target.value)*100/model.cost);}}/></label>
-     </div>
+    {tab==='Debt & Repayment'&&model&&<div className="dpr-grid dpr-pair">
+     <Funding p={project} m={model}/>
+     <Panel title="Principal vs Interest (Total over Tenure)"><Rows rows={[
+      ['Principal',money(model.loan)],['Interest',money(model.monthly.reduce((sum,row)=>sum+row.interest,0))],
+      ['Total Debt Service',money(model.monthly.reduce((sum,row)=>sum+row.payment,0))],
+     ]}/></Panel>
+    </div>}
+    {tab==='Configuration'&&<>
+     <div className="dpr-grid dpr-pair"><section className="dpr-panel"><h3>Company &amp; Bank Details</h3><div className="dpr-fields">{basicFields.map(([key,label])=>input(key,label))}</div></section>
+     <section className="dpr-panel"><h3>Directors / Promoters</h3>
      {project.directors.map((director,i)=><div className="dpr-fields" key={i}>
       {(['name','role','profile','margin'] as const).map(key=><label key={key}>{({name:'Name',role:'Verified role',profile:'Profile',margin:'Contribution (INR lakh)'})[key]}
        <input type={key==='margin'?'number':'text'} step="any" value={director[key]} onChange={e=>update('directors',project.directors.map((d,j)=>i===j?{...d,[key]:key==='margin'?Number(e.target.value):e.target.value}:d))}/>
@@ -238,7 +258,17 @@ export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
       <button onClick={()=>update('directors',project.directors.filter((_,j)=>j!==i))}>Remove promoter</button>
      </div>)}
      <button onClick={()=>update('directors',[...project.directors,{name:'',role:'',profile:'',margin:0}])}>Add promoter</button>
-     </section>
+     </section></div>
+     {model&&<div className="dpr-grid dpr-pair">
+      <Funding p={project} m={model}/>
+      <section className="dpr-panel"><h3>Margin Adjustment &amp; Live Recalculation</h3><div className="dpr-fields">
+       {input('margin','Combined margin (%)')}
+       <label>Combined contribution (INR lakh)<input type="number" step="any" value={Number(model.equity.toFixed(4))}
+        onChange={e=>{if(model.cost)update('margin',Number(e.target.value)*100/model.cost);}}/></label>
+       <label>Promoter margin slider<input type="range" min="0" max="100" step=".25" value={project.margin} onChange={e=>update('margin',Number(e.target.value))}/></label>
+      </div><Rows rows={[[ 'Term loan',money(model.loan)],['Promoter contribution',money(model.equity)],['Aggregate DSCR',model.aggregate?.toFixed(2)??'—']]}/></section>
+     </div>}
+     <Panel title="Standard Project Template"><Metrics values={[[ 'Birds per batch',format(project.capacity)],['Shed dimension',project.length+' × '+project.width+' ft'],['Production',project.lots+' lots/year'],['GC rate','₹'+project.gc+' / kg'],['Interest rate',project.rate+'%'],['Loan tenure',project.tenure+' years']]}/></Panel>
      <section className="dpr-panel"><div className="dpr-actions">
       <button onClick={exportProject}>Export project</button>
       <label className="dpr-import">Import project<input type="file" accept=".json" onChange={event=>{
@@ -264,8 +294,9 @@ export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
       </>}
      </section>
     </>}
-    {tab==='Print Preview'&&(preview?<iframe className="dpr-preview" title="DPR PDF preview" src={preview}/>:<button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}>Generate PDF preview</button>)}
-   </div>
-  </div>
+    {preview&&<div className="dpr-preview-overlay" role="dialog" aria-modal="true" aria-label="DPR PDF preview">
+     <div><button autoFocus onClick={()=>setPreview('')}>Close preview</button><iframe className="dpr-preview" title="DPR PDF preview" src={preview}/></div>
+    </div>}
+    </div>
  </div>;
 }

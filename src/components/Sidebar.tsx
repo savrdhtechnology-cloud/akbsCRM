@@ -1,3 +1,5 @@
+import { dprNavigation, type DprTab } from '../features/dpr/navigation';
+import '../features/dpr/sidebar.css';
 import React, { useEffect, useState } from 'react';
 import {
   Bot,
@@ -40,6 +42,8 @@ import { AkbsLogo } from './AkbsLogo';
 interface SidebarProps {
   currentSection: NavigationSection;
   onSelectSection: (section: NavigationSection) => void;
+  dprTab?: DprTab;
+  onDprTab?: (tab: DprTab) => void;
   isOpen: boolean;
   currentRole?: PortalRole;
   onSelectRole?: (role: PortalRole) => void;
@@ -58,6 +62,8 @@ type NavItem = {
 export const Sidebar: React.FC<SidebarProps> = ({
   currentSection,
   onSelectSection,
+  dprTab,
+  onDprTab,
   isOpen,
   currentRole = 'admin',
   onClose,
@@ -65,6 +71,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onLogout
 }) => {
   const handleClose = onClose || onCloseMobile || (() => {});
+  const [dprOpen,setDprOpen] = useState(true);
   const [feeOpen, setFeeOpen] = useState(currentSection === 'fee-management');
   const [feeTab, setFeeTab] = useState<'dashboard'|'settings'|'collections'|'verification'|'accounts'|'receipts'|'refunds'|'reports'|'audit'>('dashboard');
 
@@ -177,6 +184,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <div className="space-y-1">
                       {group.items.map((item) => {
                         const active = currentSection === item.id;
+                        if (item.id === 'dpr-studio' && onDprTab) {
+                          return <div key={item.id} className="crm-dpr-menu">
+                            <button type="button" className="crm-dpr-parent" aria-expanded={active&&dprOpen}
+                              onClick={()=>{if(active) setDprOpen(open=>!open); else {setDprOpen(true);onDprTab('Executive Summary');}}}>
+                              {item.icon}<span>DPR Studio</span><ChevronDown size={15} />
+                            </button>
+                            {active && dprOpen && <div className="crm-dpr-children" role="group" aria-label="DPR sections">
+                              {dprNavigation.map(([name,Icon])=><button key={name} type="button"
+                                aria-current={dprTab===name?'page':undefined} onClick={()=>onDprTab(name)}>
+                                <Icon size={17}/><span>{name}</span>
+                              </button>)}
+                            </div>}
+                          </div>;
+                        }
                         if (item.id === 'fee-management') {
                           const feeChildren = [
                             ['dashboard','Fee Dashboard',Wallet],

@@ -13,7 +13,7 @@ function GeminiConnection(){
 }
 
 
-function Orchestration({mode,status,standby,current,counts,drafts,created,failed}:{standby:boolean;mode:'review'|'task'|null;status:string;current:string;counts:number[];drafts:number;created:number;failed:number}){
+function Orchestration({mode,status,standby,current,counts,drafts,created,failed,onInspect}:{onInspect:(kind:'source'|'agent',index:number)=>void;standby:boolean;mode:'review'|'task'|null;status:string;current:string;counts:number[];drafts:number;created:number;failed:number}){
  const busy=mode!==null;
  const activeAgent=mode==='review'?0:mode==='task'?1:-1;
  const sources=['CRM leads','Customer records','Tasks & follow-ups','DPR & proposals','Loan & financing','Site visits'];
@@ -26,9 +26,9 @@ function Orchestration({mode,status,standby,current,counts,drafts,created,failed
  {agents.map((_,i)=><path key={'out'+i} d={'M490 180 C550 180 550 '+(30+i*60)+' 615 '+(30+i*60)} fill="none" stroke="currentColor" opacity=".16" strokeWidth="1.3" strokeDasharray="4 6"/>)}
  {busy&&<g className="motion-reduce:hidden" fill="none" stroke="#22d3ee" strokeWidth="2" strokeDasharray="6 12"><path d="M285 30 C350 30 350 180 410 180"><animate attributeName="stroke-dashoffset" from="36" to="0" dur="1s" repeatCount="indefinite"/></path>{mode==='task'&&<path d="M285 150 C350 150 350 180 410 180"><animate attributeName="stroke-dashoffset" from="36" to="0" dur="1s" repeatCount="indefinite"/></path>}<path d={mode==='review'?'M490 180 C550 180 550 30 615 30':'M490 180 C550 180 550 90 615 90'}><animate attributeName="stroke-dashoffset" from="36" to="0" dur="1s" repeatCount="indefinite"/></path></g>}
  </svg>
- <div className="relative space-y-2"><p className="text-xs font-semibold uppercase tracking-widest opacity-65">Data sources</p>{sources.map((name,i)=><div key={name} className="flex items-center justify-between gap-2 rounded-xl border border-current/10 p-3 bg-current/[0.025]"><span className="text-sm font-medium">{name}</span><span className="text-xs tabular-nums text-cyan-500">{counts[i]} records</span></div>)}</div>
+ <div className="relative space-y-2"><p className="text-xs font-semibold uppercase tracking-widest opacity-65">Data sources</p>{sources.map((name,i)=><button type="button" onClick={()=>onInspect("source",i)} key={name} className="w-full text-left hover:border-cyan-500 flex items-center justify-between gap-2 rounded-xl border border-current/10 p-3 bg-current/[0.025]"><span className="text-sm font-medium">{name}</span><span className="text-xs tabular-nums text-cyan-500">{counts[i]} records</span></button>)}</div>
  <div className="relative flex flex-col items-center justify-center py-8 text-center"><div className="relative w-40 h-40 rounded-full grid place-items-center"><div className={'absolute inset-0 rounded-full border border-dashed border-cyan-500/40 '+(busy?'motion-safe:animate-spin':'')} style={{animationDuration:'14s'}}/><div className={'absolute inset-3 rounded-full border border-cyan-500/30 '+(busy?'motion-safe:animate-pulse':'')}/><div className="absolute inset-6 rounded-full bg-cyan-500/10 border border-cyan-500/60"/><div className="relative flex flex-col items-center gap-1"><Bot className="w-8 h-8 text-cyan-500"/><strong className="text-sm tracking-widest">AKBS AI</strong><span className="text-xs opacity-75">Master workspace</span><span className="text-xs text-cyan-500">{busy?'Active':standby?'Standby':'Ready'}</span></div></div><p className="mt-3 text-xs max-w-48 break-words">{current}</p></div>
- <div className="relative space-y-2"><p className="text-xs font-semibold uppercase tracking-widest opacity-65">Specialist workflows</p>{agents.map(([name,state],i)=><div key={name} className={'flex items-center gap-2 rounded-xl border p-3 '+(i===activeAgent?'border-cyan-500/60 bg-cyan-500/10':'border-current/10 bg-current/[0.025]')}><span className="text-xs opacity-50">{String(i+1).padStart(2,'0')}</span><span className="text-sm flex-1 font-medium">{name}</span><span className={'text-xs text-right '+(i===activeAgent?'text-cyan-500':'opacity-70')}>{state}</span></div>)}</div></div>
+ <div className="relative space-y-2"><p className="text-xs font-semibold uppercase tracking-widest opacity-65">Specialist workflows</p>{agents.map(([name,state],i)=><button type="button" onClick={()=>onInspect('agent',i)} key={name} className={'w-full text-left hover:border-cyan-500 flex items-center gap-2 rounded-xl border p-3 '+(i===activeAgent?'border-cyan-500/60 bg-cyan-500/10':'border-current/10 bg-current/[0.025]')}><span className="text-xs opacity-50">{String(i+1).padStart(2,'0')}</span><span className="text-sm flex-1 font-medium">{name}</span><span className={'text-xs text-right '+(i===activeAgent?'text-cyan-500':'opacity-70')}>{state}</span></button>)}</div></div>
  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 border-t border-current/10 pt-3">{[['Data available',true],['Review queue',true],['Execution',busy],['Saved tasks',created>0]].map(([name,on])=><div key={String(name)} className="flex items-center gap-2 text-xs rounded-lg border border-current/10 p-2"><span className={'w-2 h-2 rounded-full '+(on?'bg-emerald-500':'bg-current/20')}/>{name}</div>)}</div>
  {failed>0&&<p className="text-xs text-red-500">{failed} failed task attempts in this session.</p>}
  <p className="text-xs opacity-65">The highlighted paths show the workflow currently processing.</p></div>;
@@ -38,6 +38,10 @@ export function AiWorkforceView() {
  const crm=useCrm();
  const lock=useRef(false);
  const [busy,setBusy]=useState(false);
+ const [inspection,setInspection]=useState<{kind:'source'|'agent';index:number}|null>(null);
+ const [question,setQuestion]=useState('');
+ const [answer,setAnswer]=useState('');
+ const [asking,setAsking]=useState(false);
  const [message,setMessage]=useState('');
  const [selected,setSelected]=useState<string[]>([]);
  const [draftId,setDraftId]=useState('');
@@ -121,6 +125,24 @@ export function AiWorkforceView() {
  const overdue=active.filter(w=>w.due_at&&new Date(w.due_at).getTime()<Date.now());
  const visible=queue.filter(q=>(filter==='all'||(filter==='ready'&&!q.duplicate&&!pending.has(q.l.id))||(filter==='duplicate'&&q.duplicate)||(filter==='pending'&&pending.has(q.l.id)))&&[q.l.name,q.l.reference,q.reason].join(' ').toLowerCase().includes(query.toLowerCase()));
  const persisted=workforce.slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))).slice(0,30);
+ const sourceRows=[
+ leads.map(l=>({title:l.name,detail:l.reference+' · '+l.stage})),
+ crm.records.filter(r=>r.kind==='customer').map(r=>({title:String(r.id),detail:'Customer record'})),
+ active.map(w=>({title:w.title,detail:w.status+' · '+(w.due_at||'No due date')})),
+ ...['proposal','financing','visit'].map(kind=>crm.workflows.filter(w=>w.kind===kind).map(w=>({title:w.title,detail:w.status})))
+ ];
+ const agentRows=[leads.map(l=>({title:l.name,detail:salesReviews.get(l.id)||'No saved AI review'})),workforce.map(w=>({title:w.title,detail:w.status+' · '+(w.notes||'')})),events.filter(e=>e.state==='Draft only').map(e=>({title:e.label,detail:e.time})),...sourceRows.slice(3)];
+ const inspectNames=inspection?.kind==='source'?['CRM leads','Customer records','Tasks & follow-ups','DPR & proposals','Loan & financing','Site visits']:['Lead intelligence','Task manager','Communication','Project specialist','Finance specialist','Operations specialist'];
+ const inspectRows=inspection?(inspection.kind==='source'?sourceRows:agentRows)[inspection.index]:[];
+ async function askManager(){
+  if(!question.trim()||asking)return;
+  setAsking(true);setAnswer('');
+  try{
+   const facts={openLeads:leads.length,customers:sourceRows[1].length,activeTasks:active.length,overdueTasks:overdue.length,proposals:sourceRows[3].length,financing:sourceRows[4].length,siteVisits:sourceRows[5].length,activeStaff:crm.users.filter(u=>u.active).length,reviewStatus:reviewStatus?{enabled:reviewStatus.enabled,running:reviewStatus.running,queued:reviewStatus.queued,completed:reviewStatus.completed}:null,workforceTasks:workforce.length,completedTasks:complete.length,duplicateLeads:queue.filter(q=>q.duplicate).length};
+   const out=await secureRequest('akbs_gemini_connection',{action:'manager-summary',question:question.trim(),facts});
+   setAnswer(out.answer||'No answer returned.');
+  }catch(e){setAnswer(e instanceof Error?e.message:'Manager unavailable');}finally{setAsking(false);}
+ }
  const percent=workforce.length?Math.round(complete.length/workforce.length*100):0;
  async function changeMode(enabled:boolean){
   if(modeSaving)return;
@@ -184,8 +206,10 @@ export function AiWorkforceView() {
    <button type="button" onClick={()=>setTab('settings')} className="ml-auto rounded-lg border border-cyan-500/30 px-3 py-2 text-sm text-cyan-500">Gemini setup</button>
   </nav>
   {busy&&<div role="status" className="rounded-lg border border-cyan-500/30 px-4 py-2 text-sm flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-cyan-500 motion-safe:animate-pulse"/>Executing: {runningLead||'Preparing batch'} <button className="ml-auto underline" onClick={()=>setTab('activity')}>View activity</button></div>}
-  {(tab==='overview'||mode)&&<Orchestration mode={mode} status={status} standby={standby} current={detail} counts={[leads.length,crm.records.filter(r=>r.kind==='customer').length,active.length,crm.workflows.filter(w=>w.kind==='proposal').length,crm.workflows.filter(w=>w.kind==='financing').length,crm.workflows.filter(w=>w.kind==='visit').length]} drafts={events.filter(e=>e.state==='Draft only').length} created={workforce.length} failed={events.filter(e=>e.state==='Failed').length}/>}
+  {(tab==='overview'||mode)&&<Orchestration onInspect={(kind,index)=>setInspection({kind,index})} mode={mode} status={status} standby={standby} current={detail} counts={[leads.length,crm.records.filter(r=>r.kind==='customer').length,active.length,crm.workflows.filter(w=>w.kind==='proposal').length,crm.workflows.filter(w=>w.kind==='financing').length,crm.workflows.filter(w=>w.kind==='visit').length]} drafts={events.filter(e=>e.state==='Draft only').length} created={workforce.length} failed={events.filter(e=>e.state==='Failed').length}/>}
+  {inspection&&<div role="region" aria-label="Workflow details" className="pc-card rounded-2xl border border-cyan-500/30 p-5 space-y-3"><div className="flex justify-between items-center"><h3 className="font-semibold">{inspectNames[inspection.index]} · Work details</h3><button onClick={()=>setInspection(null)} className="border rounded-lg px-3 py-1">Close</button></div><p className="text-xs opacity-75">{inspection.kind==='agent'&&inspection.index===0?detail:inspection.kind==='agent'&&inspection.index>=2?'No autonomous execution configured for this specialist. Showing available records or session drafts.':'Live CRM snapshot'}</p><div className="max-h-80 overflow-y-auto space-y-2">{inspectRows.map((r,i)=><div key={i} className="border border-current/10 rounded-lg p-3"><p className="font-medium text-sm">{r.title}</p><p className="text-xs opacity-75 whitespace-pre-wrap">{r.detail}</p></div>)}{!inspectRows.length&&<p className="text-sm opacity-70">No records or saved work available.</p>}</div></div>}
   {tab==='overview'&&<>
+  <div className="pc-card rounded-2xl border border-cyan-500/30 p-5 space-y-3"><h3 className="font-semibold">Ask AKBS AI Manager</h3><p className="text-xs opacity-75">Ask about live CRM totals, lead reviews, tasks and department workload. Read-only aggregate data; no customer identifiers sent to Gemini.</p><form className="flex flex-wrap gap-2" onSubmit={e=>{e.preventDefault();void askManager();}}><input value={question} maxLength={500} onChange={e=>setQuestion(e.target.value)} placeholder="What is today's pending workload?" className="flex-1 min-w-0 border rounded-lg p-3 bg-transparent"/><button disabled={asking||!question.trim()} className="bg-cyan-700 text-white rounded-lg px-4 py-2">{asking?'Analyzing…':'Ask AI'}</button></form>{answer&&<p role="status" className="whitespace-pre-wrap text-sm">{answer}</p>}</div>
   <div className="pc-card rounded-2xl border border-current/10 p-5 space-y-3"><h3 className="font-semibold">CRM workload overview</h3><div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">{[['Leads',leads.length],['Customers',crm.records.filter(r=>r.kind==='customer').length],['Proposals',crm.workflows.filter(w=>w.kind==='proposal').length],['Financing',crm.workflows.filter(w=>w.kind==='financing').length],['Site visits',crm.workflows.filter(w=>w.kind==='visit').length],['Staff',crm.users.filter(u=>u.active).length]].map(([name,n])=><div key={name} className="border border-current/10 rounded-xl p-3"><p className="text-xs opacity-70">{name}</p><p className="font-bold text-xl">{n}</p></div>)}</div><p className="text-xs opacity-65">Read-only overview of the available CRM snapshot; these departments are not autonomous agents yet.</p></div>
   </>}
   {tab==='queue'&&<>

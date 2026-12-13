@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useState,type ReactNode} from 'react';
 import './goatry.css';
 
 const defaults={company:'AKBS Goatry Farming',parent:'AKBS Poultry Farming',location:'Madhya Pradesh',promoter:'',bank:'',branch:'',prepared:'Savrdh Financial Services',female:285,male:15,femalePrice:12000,malePrice:22000,shedArea:6000,shedRate:400,fencing:3.5,equipment:3,utilities:2.5,fodder:2,setup:2.5,working:35,adultFeed:15,kidFeed:10,kidDays:180,staff:9.6,vet:2,water:1.2,insurance:1.5,transport:1.5,maintenance:1.2,breedingRate:90,cycles:1.4,litter:1.6,mortality:8,retained:43,culls:35,premiumShare:20,commercialPrice:11000,premiumPrice:16000,cullPrice:6500,manure:1,loan:40,cc:10,rate:11,ccRate:12,tenure:8,moratorium:1,confirmedSubsidy:0};
@@ -34,18 +34,18 @@ const numericFields:Partial<Record<NumKey,string>>={female:'Breeding females',ma
 const integers=new Set<NumKey>(['female','male','shedArea','kidDays','retained','culls','tenure','moratorium']);
 const percentages=new Set<NumKey>(['breedingRate','mortality','premiumShare','rate','ccRate']);
 function Table({headers,rows}:{headers:string[],rows:(string|number)[][]}){return <div className="goat-table-scroll"><table><thead><tr>{headers.map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={i}>{r.map((c,j)=><td key={j}>{typeof c==='number'?f(c):c}</td>)}</tr>)}</tbody></table></div>}
-function Section({title,children}:{title:string,children:React.ReactNode}){return <section className="goat-panel"><h3>{title}</h3>{children}</section>}
+function Section({title,children}:{title:string,children:ReactNode}){return <section className="goat-panel"><h3>{title}</h3>{children}</section>}
 export function GoatryDprStudio({userId,onDirtyChange}:{userId:string,onDirtyChange:(dirty:boolean)=>void}){
  const key='akbs.goatry.dpr.v1.'+userId;
  const [p,setP]=useState<Project>(()=>{try{const raw=JSON.parse(localStorage.getItem(key)||'null');if(!raw)return defaults;return Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,typeof raw[k]===typeof v&& (typeof v!=='number'||Number.isFinite(raw[k])&&raw[k]>=0)?raw[k]:v])) as Project;}catch{return defaults;}});
- const [saved,setSaved]=useState(()=>JSON.stringify(p)),[category,setCategory]=useState(0),[tab,setTab]=useState(0),[notice,setNotice]=useState('');
+ const [saved,setSaved]=useState(()=>JSON.stringify(p)),[selection,setSelection]=useState({category,tab:0}),[notice,setNotice]=useState('');
  const dirty=JSON.stringify(p)!==saved;useEffect(()=>{onDirtyChange(dirty);return ()=>onDirtyChange(false)},[dirty,onDirtyChange]);
  useEffect(()=>{if(!dirty)return;const warn=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[dirty]);
- const m=useMemo(()=>calculate(p),[p]);const view:string=groups[category][1][tab]||groups[category][1][0];
+ const m=useMemo(()=>calculate(p),[p]);const tab=selection.category===category?selection.tab:0;const setTab=(tab:number)=>setSelection({category,tab});const view:string=groups[category][1][tab]||groups[category][1][0];
  const setNum=(k:NumKey,v:number)=>{if(!Number.isFinite(v)||v<0)return;const n=integers.has(k)?Math.round(v):v;setP(s=>({...s,[k]:percentages.has(k)?Math.min(100,n):k==='tenure'?Math.max(1,Math.min(30,n)):k==='moratorium'?Math.min(29,n):n}));};
  const fields=(keys:NumKey[])=><div className="goat-fields">{keys.map(k=><label key={k}>{numericFields[k]}<input type="number" min={k==='tenure'?1:0} max={percentages.has(k)?100:k==='tenure'?30:k==='moratorium'?29:undefined} step={integers.has(k)?1:'any'} value={p[k]} onChange={e=>setNum(k,e.target.valueAsNumber)}/></label>)}</div>;
  const save=()=>{if(m.issues.length)return;try{localStorage.setItem(key,JSON.stringify(p));setSaved(JSON.stringify(p));setNotice('Saved on this browser for this account.');}catch{setNotice('Save failed. Browser storage unavailable.');}};
- const show=(cat:number,idx=0)=>{setCategory(cat);setTab(idx);};
+ const show=(cat:number,idx=0)=>{onCategoryChange(cat);setSelection({category:cat,tab:idx});};
  const cards=(items:[string,string,string?][]) => <div className="goat-kpis">{items.map(([label,val,hint])=><div className="goat-kpi" key={label}><small>{label}</small><strong>{val}</strong><span>{hint}</span></div>)}</div>;
  const summary=cards([['Project investment',money(m.total),'Excluding land purchase'],['Annual revenue',money(m.revenue),'Stabilised year'],['Annual EBITDA',money(m.ebitda),'Before debt, depreciation & tax'],['Working capital',money(p.working),'Initial cash provision'],['Breeding stock',count(m.adults),p.female+' female · '+p.male+' male'],['Saleable kids',count(m.sales),'Annual estimate']]);
  const allocation=[['Animals',m.stock],['Shed',m.shed],['Other infrastructure',m.other],['Working capital',p.working]] as const;
@@ -59,7 +59,6 @@ export function GoatryDprStudio({userId,onDirtyChange}:{userId:string,onDirtyCha
  const repayment=<Table headers={['Year','Opening','Principal','TL interest','CC interest','Closing']} rows={m.debt.map(d=>[String(d.year),d.opening,d.principal,d.interest,d.ccInterest,d.closing])}/>;
  const print=(cat:number,idx:number)=>{show(cat,idx);setTimeout(()=>window.print(),100);};
  return <div className="goat-studio"><header className="goat-header"><div><small>Super Admin / Sales & Projects / Goatry Farm DPR</small><h1>{groups[category][0]}</h1><p>{p.company} · {m.adults} animals · Draft feasibility</p></div><div className="goat-actions"><button onClick={()=>print(4,0)}>Executive PDF</button><button onClick={()=>print(4,1)}>Bank DPR</button><button className="goat-primary" disabled={!!m.issues.length} onClick={save}>Save DPR</button></div></header>
- <nav className="goat-categories" aria-label="Goatry DPR categories">{groups.map(([name],i)=><button key={name} aria-current={i===category?'page':undefined} onClick={()=>show(i)}>{name}</button>)}</nav>
  <nav className="goat-tabs" aria-label="Goatry DPR sections">{groups[category][1].map((t,i)=><button key={t} aria-current={i===tab?'page':undefined} onClick={()=>setTab(i)}>{t}</button>)}</nav>
  <p role="status" className="goat-status">{notice}{dirty?' · Unsaved changes':''} · Local browser draft (not shared database)</p>
  {m.issues.length>0&&<div role="alert" className="goat-alert">{m.issues.join(' ')}</div>}

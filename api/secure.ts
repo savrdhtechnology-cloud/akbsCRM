@@ -69,28 +69,30 @@ export default async function handler(req:any,res:any){const requestId=randomUUI
  if(!key)throw new SecurityError('Set GEMINI_API_KEY in server environment first.',503);
  const start=Date.now(),base='https://generativelanguage.googleapis.com/v1beta/models';
  const headers={'Content-Type':'application/json','x-goog-api-key':key};
- const request=async(url:string,init:RequestInit={})=>{
-  try{return await fetch(url,{...init,headers,signal:AbortSignal.timeout(Math.max(1,Math.min(7000,22000-(Date.now()-start)))),cache:'no-store'});}
+ const request=async(url:string,init:RequestInit={},limit=12000)=>{
+  try{return await fetch(url,{...init,headers,signal:AbortSignal.timeout(Math.max(1,Math.min(limit,23000-(Date.now()-start)))),cache:'no-store'});}
   catch(e){console.warn('AKBS Gemini transport failure',{requestId,name:e instanceof Error?e.name:'Unknown'});throw new SecurityError('Gemini network request failed or timed out. Retry shortly.',502);}
  };
  const list=async()=>{
   const out=await request(base+'?pageSize=100');
   if(!out.ok)throw new SecurityError('Gemini model discovery failed (HTTP '+out.status+').',out.status===429?429:502);
   const body=await out.json();
-  return (Array.isArray(body.models)?body.models:[]).filter((m:any)=>typeof m.name==='string'&&/^models\/gemini-[a-zA-Z0-9.-]+$/.test(m.name)&&m.supportedGenerationMethods?.includes('generateContent')).map((m:any)=>m.name.slice(7)) as string[];
+  return (Array.isArray(body.models)?body.models:[]).filter((m:any)=>typeof m.name==='string'&&/^models\/gemini-[a-zA-Z0-9.-]+$/.test(m.name)&&m.supportedGenerationMethods?.includes('generateContent')&&!/(image|audio|live|tts|robotics|transcribe|computer-use|nano-banana|omni)/i.test(m.name)).map((m:any)=>m.name.slice(7)) as string[];
  };
  if(data.action==='models'){send(res,200,{configured:true,model,models:await list()});return;}
  const requested=typeof data.model==='string'?data.model:model;
  if(!/^gemini-[a-zA-Z0-9.-]+$/.test(requested))throw new SecurityError('Invalid Gemini model.');
  const models=await list();
- const choices=[requested,...models.filter(m=>m!==requested&&/flash/.test(m)&&!/(preview|experimental|exp-|image|audio|live|tts|robotics)/i.test(m))].filter((m,i,arr)=>models.includes(m)&&arr.indexOf(m)===i).slice(0,2);
+ const choices=[requested,'gemini-2.5-flash-lite','gemini-3.5-flash-lite',...models.filter(m=>m!==requested&&/flash/.test(m)&&!/(preview|experimental|exp-|image|audio|live|tts|robotics)/i.test(m))].filter((m,i,arr)=>models.includes(m)&&arr.indexOf(m)===i).slice(0,2);
  if(!choices.length)throw new SecurityError('No supported generation model found for this project.',503);
- const attempts:{model:string;status:number}[]=[];
+ const attempts:{model:string;status:number|string}[]=[];
  for(const candidate of choices){
   for(let retry=0;retry<2;retry++){
-   if(Date.now()-start>18000)break;
+   if(Date.now()-start>21000)break;
    if(retry)await new Promise(resolve=>setTimeout(resolve,700));
-   const response=await request(base+'/'+candidate+':generateContent',{method:'POST',body:JSON.stringify({contents:[{parts:[{text:'Reply with exactly: AKBS connection OK'}]}],generationConfig:{maxOutputTokens:512}})});
+   let response:Response;
+   try{response=await request(base+'/'+candidate+':generateContent',{method:'POST',body:JSON.stringify({contents:[{parts:[{text:'Reply with exactly: AKBS connection OK'}]}],generationConfig:{maxOutputTokens:512}})},retry===0?12000:5000);}
+   catch(e){attempts.push({model:candidate,status:'transport error'});break;}
    attempts.push({model:candidate,status:response.status});
    const result=await response.json().catch(()=>null);
    if(response.ok){

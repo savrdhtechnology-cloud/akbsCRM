@@ -53,3 +53,38 @@ test('bank DPR retains the required financial statements and separates loan sche
  const equityFunded={...defaults,margin:100};
  assert.ok(!bankReportSections(equityFunded,calculate(equityFunded)).some(section=>section.title.includes('Loan Repayment')));
 });
+
+test('bank DPR exports an A4 portrait cover and landscape appraisal schedules',async()=>{
+ const {generateDpr}=await import('../src/features/dpr/printDpr');
+ const doc=generateDpr(defaults,calculate(defaults),{version:'Draft',date:'2026-12-13'});
+ for(let page=1;page<=doc.getNumberOfPages();page++){
+  doc.setPage(page);
+  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-(page===1?210:297))<0.05);
+  assert.ok(Math.abs(doc.internal.pageSize.getHeight()-(page===1?297:210))<0.05);
+ }
+ assert.ok(doc.getNumberOfPages()>1);
+});
+
+test('bank DPR statements reconcile to the model for the base and a funding-shortfall case',async()=>{
+ const {bankReportSections}=await import('../src/features/dpr/report');
+ for(const project of [defaults,{...defaults,gc:0}]){
+  const model=calculate(project);
+  const report=bankReportSections(project,model);
+  const row=(title:string,label:string)=>report.find(section=>section.title.endsWith(title))?.tables?.flatMap(table=>table.rows).find(cells=>cells[0]===label);
+  for(let i=0;i<5;i++){
+   const year=model.years[i],col=i+1;
+   assert.equal(row('Projected Profit and Loss','Profit after tax')?.[col],year.profit);
+   assert.equal(row('Projected Cash Flow','Closing cash balance / (shortfall)')?.[col],year.cash);
+   const assets=Number(row('Projected Balance Sheet','Total assets')?.[col]);
+   const equityAndLiabilities=Number(row('Projected Balance Sheet','Total equity and liabilities')?.[col]);
+   assert.ok(Math.abs(assets-equityAndLiabilities)<1e-8);
+   assert.equal(row('Projected Balance Sheet','Cash and bank balances')?.[col],Math.max(0,year.cash));
+  }
+  const annual=report.find(section=>section.title.endsWith('Loan Repayment')&&!section.title.startsWith('Annexure'))?.tables?.[1];
+  const closing=annual?.rows.find(cells=>cells[0]==='Closing balance');
+  const principal=annual?.rows.find(cells=>cells[0]==='Less: principal repaid');
+  assert.equal(closing?.at(-1),0);
+  assert.equal(annual?.headers.length,11);
+  assert.ok(Math.abs((principal?.slice(1).reduce<number>((sum,value)=>sum+Number(value),0)??0)-model.loan)<1e-8);
+ }
+});

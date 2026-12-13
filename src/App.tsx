@@ -1,6 +1,7 @@
 // AKBS production sync trigger
 // Vercel production sync trigger — latest CRM production
 import React, { useEffect, useState } from 'react';
+import { WorkforceOperations } from './components/WorkforceOperations';
 import { AiWorkforceView } from './components/AiWorkforceView';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
@@ -70,6 +71,7 @@ export default function App() {
   const isPartnerRegistrationRoute = typeof window !== 'undefined' && /^\/partner-registration\/?$/.test(window.location.pathname);
   const isSoftQuotationAcceptanceRoute = typeof window !== 'undefined' && /^\/soft-quotations\/accept\/[^/]+\/?$/.test(window.location.pathname);
   const isSoftQuotationRoute = typeof window !== 'undefined' && /^\/soft-quotations(?:\/|$)/.test(window.location.pathname) && !isSoftQuotationAcceptanceRoute;
+  const [workforcePartnerId, setWorkforcePartnerId] = useState('');
   const [currentSection, setCurrentSection] = useState<NavigationSection>(isSoftQuotationRoute ? 'soft-quotations' : 'dashboard');
   const [currentRole, setCurrentRole] = useState<PortalRole>('admin');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -422,7 +424,7 @@ export default function App() {
           {currentSection === 'website-management' && crm.user.role==='ADMIN' && <WebsiteManagement leads={leads} onOpenLead={lead=>{setSelectedLeadId(lead.id);setSelectedLeadForDrawer(lead);}} onEditLead={lead=>handleOpenQuickAction('edit',lead)}/>}
           {moduleTitles[currentSection]&&<PremiumHero crumb={'CRM / '+moduleTitles[currentSection]} title={moduleTitles[currentSection]!} subtitle="Manage your AKBS operations securely in one workspace."/>}
           <div className="pc-legacy-content">
-          {currentSection === 'ai-workforce' && crm.user.role==='ADMIN' && <AiWorkforceView />}
+          {currentSection === 'ai-workforce' && crm.user.role==='ADMIN' && <><div className="px-4 pt-4 lg:px-6"><WorkforceOperations openPartner={id=>{setWorkforcePartnerId(id);setCurrentSection('partners');}} /></div><AiWorkforceView /></>}
           {currentSection === 'website-visitors' && <WebsiteVisitorsView />}
 
           {currentSection === 'customers' && (
@@ -435,6 +437,8 @@ export default function App() {
           {currentSection === 'partners' && (
             <PartnersView
               partners={partners}
+              initialPartnerId={workforcePartnerId}
+              onConsumeInitialPartner={()=>setWorkforcePartnerId('')}
               onOpenAddPartner={() => window.open('/partner-registration', '_blank', 'noopener,noreferrer')}
             />
           )}

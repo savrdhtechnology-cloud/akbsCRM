@@ -106,3 +106,12 @@
 .dpr-approved .dpr-four .dx-bars{max-height:151px}
 .dpr-approved .dpr-library input,.dpr-approved .dpr-library select{background:#fafffc!important;color:#17382b!important;border-color:#afc9bb!important}
 .dpr-approved input[type=range]{accent-color:#08734a}
+.dpr-approved .dpr-overview .dpr-farm-cover{height:100%;min-height:0;object-fit:contain;background:#e6f2eb;align-self:stretch}
+.dpr-approved .dpr-infra-cover{height:auto;max-height:none;aspect-ratio:auto;object-fit:contain}
+.dpr-approved .dpr-cross-section{display:block;width:100%;height:auto;padding:7px;background:#fff}
+.dpr-approved .dpr-equipment article:has(img){display:grid;grid-template-columns:72px 1fr;column-gap:8px;align-items:start}
+.dpr-approved .dpr-equipment article img{grid-row:span 2;width:72px;height:68px;object-fit:cover;border-radius:5px}
+.dpr-approved .dpr-cost-table input{width:100%;padding:6px 8px;border:1px solid #bfd5c8;border-radius:5px;color:#17382b;background:#fafffc}
+.dpr-approved .dpr-cost-table :is(th,td):not(:first-child){width:23%;text-align:right}
+.dpr-approved .dpr-cost-table td:not(:first-child) input{text-align:right}
+.dpr-approved .dpr-cost-table tfoot tr:last-child{background:#d2ead9;font-weight:750}

@@ -1,3 +1,4 @@
+import { statementCharts, type Statement } from './statementCharts';
 import { Building2, ChartNoAxesCombined, Coins, Landmark, Layers3, ShieldCheck, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Bars, Funding, Panel, Rows, money, f } from './ExecutiveSummary';
@@ -7,7 +8,9 @@ import type { DprTab } from './navigation';
 type Model = ReturnType<typeof calculate>;
 const whole = (value:number)=>value.toLocaleString('en-IN',{maximumFractionDigits:0});
 const ratio = (value:number|null)=>value===null?'—':f(value)+'×';
-export const farmImage = '/images/akbs/dpr-farm-concept.webp';
+export function farmIllustration(p:Dpr) {
+ return p.length===300&&p.width===45 ? '/images/akbs/dpr-infrastructure.jpg' : '/images/akbs/dpr-farm-concept.webp';
+}
 
 export function Metrics({values}:{values:[string,ReactNode][]}) {
  const icons=[Coins,ChartNoAxesCombined,TrendingUp,ShieldCheck,Landmark,Layers3];
@@ -31,7 +34,7 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
  const margin=years.map(y=>y.revenue?100*y.ebitda/y.revenue:0);
  if(tab==='Executive Summary')return <>
   <div className="dpr-grid dpr-overview">
-   <img className="dpr-farm-cover" src={farmImage} alt="Conceptual exterior of the proposed AKBS broiler farm"/>
+   <img className="dpr-farm-cover" src='/images/akbs/dpr-farm-concept.webp' alt="Conceptual exterior of the proposed AKBS broiler farm" width={469} height={216}/>
    <Panel title="Project Snapshot"><Rows rows={[
     ['Project type','Fully automatic EC broiler poultry farm'],['Capacity',whole(p.capacity)+' birds per batch'],
     ['Shed dimension',p.length+' × '+p.width+' ft ('+whole(p.length*p.width)+' sq.ft.)'],
@@ -97,11 +100,15 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
  return null;
 }
 
-export function FinancialCharts({m}:{m:Model}) {
- const years=m.years.slice(0,5),labels=years.map(y=>'Year '+y.year);
- return <div className="dpr-grid dpr-three">
-  <Panel title="Net Profit (₹ Lakh)"><Bars values={years.map(y=>y.profit)} labels={labels}/></Panel>
-  <Panel title="EBITDA (₹ Lakh)"><Bars values={years.map(y=>y.ebitda)} labels={labels} color="#b88b17"/></Panel>
-  <Panel title="Cash Balance (₹ Lakh)"><Bars values={years.map(y=>y.cash)} labels={labels} color="#167f68"/></Panel>
+export function FinancialCharts({m,statement}:{m:Model;statement:Statement}) {
+ const colors=['#087044','#b88b17','#167f68'];
+ return <div className="dpr-grid dpr-three" aria-label={statement+' charts'}>
+  {statementCharts(statement,m).map(({title,unit,points},i)=>{
+   const available=points.flatMap(({label,value})=>value===null?[]:[{label,value}]);
+   return <Panel key={title} title={title+' ('+unit+')'}>
+    {available.length?<Bars values={available.map(point=>point.value)} labels={available.map(point=>point.label)} color={colors[i]} suffix={unit==='₹ Lakh'?' lakh':unit}/>:<p>Ratio unavailable under the current assumptions.</p>}
+    {available.length>0&&available.length<points.length&&<small>Unavailable: {points.filter(point=>point.value===null).map(point=>point.label).join(', ')}</small>}
+   </Panel>;
+  })}
  </div>;
 }

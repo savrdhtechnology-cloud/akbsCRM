@@ -74,8 +74,9 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
 
  function layout(table:Table) {
   const widths=columnWidths(table);
-  const lineHeight=4, padding=table.headers[0]==='Month'?1.5:2;
-  const fontSize=table.headers.length>=10?8.1:table.headers.length>=7?8.5:9.5;
+  const balance=table.title.startsWith('Balance sheet at');
+  const lineHeight=balance?5:4, padding=balance?1.8:table.headers[0]==='Month'?1.5:2;
+  const fontSize=balance?9:table.headers.length>=10?8.1:table.headers.length>=7?8.5:9.5;
   const split=(row:Cell[],bold=false)=>row.map((cell,i)=>wrapped(cell,widths[i]-5,fontSize,bold));
   const height=(cells:string[][])=>Math.max(1,...cells.map(cell=>cell.length))*lineHeight+padding;
   const labels=split(table.headers,true);

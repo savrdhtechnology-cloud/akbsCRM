@@ -142,3 +142,26 @@ test('investment returns use initial capital and four CAGR intervals over five y
  assert.equal(withoutMargin.years[0].netMargin,null);
  assert.ok(withoutMargin.years[0].profitOnCapital!<0);
 });
+
+test('balance sheet classification and long-tenure repayment reconcile in both report views',async()=>{
+ const {reportSections,bankReportSections}=await import('../src/features/dpr/report');
+ const project={...defaults,tenure:17,gc:0};
+ const model=calculate(project);
+ const first=model.years[0];
+ assert.ok(first.cashShortfall>0);
+ assert.equal(first.currentPrincipal,model.years[1].principal);
+ assert.equal(first.currentAssets,first.inventory+first.receivables);
+ assert.equal(first.currentRatio,first.currentAssets/first.currentLiabilities);
+ for(const report of [reportSections(project,model),bankReportSections(project,model)]){
+  const rows=report.find(section=>section.title.endsWith('Balance Sheet'))?.tables?.[0].rows;
+  const cell=(label:string)=>rows?.find(row=>row[0]===label)?.[1];
+  assert.equal(cell('Unfunded cash shortfall'),first.cashShortfall);
+  assert.equal(cell('Current portion of term loan'),first.currentPrincipal);
+  assert.ok(Math.abs(Number(cell('Total assets'))-Number(cell('Total equity and liabilities')))<1e-9);
+ }
+ const bank=bankReportSections(project,model);
+ const annual=bank.find(section=>section.title.includes('Loan Repayment, DSCR'))?.tables?.slice(0,2)??[];
+ const principal=annual.flatMap(table=>table.rows.find(row=>row[0]==='Less: principal repaid')?.slice(1)??[]);
+ assert.equal(annual[1].headers.at(-1),'FY 17');
+ assert.ok(Math.abs(principal.reduce<number>((sum,value)=>sum+Number(value),0)-model.loan)<1e-9);
+});

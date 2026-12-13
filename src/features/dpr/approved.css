@@ -157,3 +157,6 @@
 .dpr-approved .dpr-farm-dashboard .farm-panel>svg{width:100%;height:auto}
 .dpr-approved .dpr-farm-dashboard .farm-panel>p{padding:4px 8px}
 @media(max-width:1025px){.dpr-approved .dpr-infra-main,.dpr-approved .dpr-infra-cost-grid{grid-template-columns:minmax(0,1fr)}}
+
+.dpr-approved .dpr-table tr[data-kind="group"] > * {background:#e6efe9;font-weight:700}
+.dpr-approved .dpr-table tr[data-kind="total"] > * {background:#d5eadc;font-weight:700}

@@ -442,7 +442,7 @@ export default function App() {
           {currentSection === 'website-management' && crm.user.role==='ADMIN' && <WebsiteManagement leads={leads} onOpenLead={lead=>{setSelectedLeadId(lead.id);setSelectedLeadForDrawer(lead);}} onEditLead={lead=>handleOpenQuickAction('edit',lead)}/>}
           {moduleTitles[currentSection]&&<PremiumHero crumb={'CRM / '+moduleTitles[currentSection]} title={moduleTitles[currentSection]!} subtitle="Manage your AKBS operations securely in one workspace."/>}
           <div className="pc-legacy-content">
-          {currentSection === 'dpr-studio' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading DPR Studio…</p>}><DprStudio tab={dprTab} onDirtyChange={recordDprDirty} /></React.Suspense> }
+          {currentSection === 'dpr-studio' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading DPR Studio…</p>}><DprStudio key={crm.user.id} userId={crm.user.id} tab={dprTab} onDirtyChange={recordDprDirty} /></React.Suspense> }
           {currentSection === 'ai-workforce' && crm.user.role==='ADMIN' && <><div className="px-4 pt-4 lg:px-6"><WorkforceOperations openPartner={id=>{setWorkforcePartnerId(id);setCurrentSection('partners');}} /></div><AiWorkforceView /></>}
           {currentSection === 'website-visitors' && <WebsiteVisitorsView />}
 

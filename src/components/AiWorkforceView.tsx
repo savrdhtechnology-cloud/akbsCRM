@@ -13,7 +13,7 @@ function GeminiConnection(){
 }
 
 
-function Orchestration({mode,status,current,counts,drafts,created,failed}:{mode:'review'|'task'|null;status:string;current:string;counts:number[];drafts:number;created:number;failed:number}){
+function Orchestration({mode,status,standby,current,counts,drafts,created,failed}:{standby:boolean;mode:'review'|'task'|null;status:string;current:string;counts:number[];drafts:number;created:number;failed:number}){
  const busy=mode!==null;
  const activeAgent=mode==='review'?0:mode==='task'?1:-1;
  const sources=['CRM leads','Customer records','Tasks & follow-ups','DPR & proposals','Loan & financing','Site visits'];
@@ -27,7 +27,7 @@ function Orchestration({mode,status,current,counts,drafts,created,failed}:{mode:
  {busy&&<g className="motion-reduce:hidden" fill="none" stroke="#22d3ee" strokeWidth="2" strokeDasharray="6 12"><path d="M285 30 C350 30 350 180 410 180"><animate attributeName="stroke-dashoffset" from="36" to="0" dur="1s" repeatCount="indefinite"/></path>{mode==='task'&&<path d="M285 150 C350 150 350 180 410 180"><animate attributeName="stroke-dashoffset" from="36" to="0" dur="1s" repeatCount="indefinite"/></path>}<path d={mode==='review'?'M490 180 C550 180 550 30 615 30':'M490 180 C550 180 550 90 615 90'}><animate attributeName="stroke-dashoffset" from="36" to="0" dur="1s" repeatCount="indefinite"/></path></g>}
  </svg>
  <div className="relative space-y-2"><p className="text-xs font-semibold uppercase tracking-widest opacity-65">Data sources</p>{sources.map((name,i)=><div key={name} className="flex items-center justify-between gap-2 rounded-xl border border-current/10 p-3 bg-current/[0.025]"><span className="text-sm font-medium">{name}</span><span className="text-xs tabular-nums text-cyan-500">{counts[i]} records</span></div>)}</div>
- <div className="relative flex flex-col items-center justify-center py-8 text-center"><div className="relative w-40 h-40 rounded-full grid place-items-center"><div className={'absolute inset-0 rounded-full border border-dashed border-cyan-500/40 '+(busy?'motion-safe:animate-spin':'')} style={{animationDuration:'14s'}}/><div className={'absolute inset-3 rounded-full border border-cyan-500/30 '+(busy?'motion-safe:animate-pulse':'')}/><div className="absolute inset-6 rounded-full bg-cyan-500/10 border border-cyan-500/60"/><div className="relative flex flex-col items-center gap-1"><Bot className="w-8 h-8 text-cyan-500"/><strong className="text-sm tracking-widest">AKBS AI</strong><span className="text-xs opacity-75">Master workspace</span><span className="text-xs text-cyan-500">{busy?'Active':'Ready'}</span></div></div><p className="mt-3 text-xs max-w-48 break-words">{current}</p></div>
+ <div className="relative flex flex-col items-center justify-center py-8 text-center"><div className="relative w-40 h-40 rounded-full grid place-items-center"><div className={'absolute inset-0 rounded-full border border-dashed border-cyan-500/40 '+(busy?'motion-safe:animate-spin':'')} style={{animationDuration:'14s'}}/><div className={'absolute inset-3 rounded-full border border-cyan-500/30 '+(busy?'motion-safe:animate-pulse':'')}/><div className="absolute inset-6 rounded-full bg-cyan-500/10 border border-cyan-500/60"/><div className="relative flex flex-col items-center gap-1"><Bot className="w-8 h-8 text-cyan-500"/><strong className="text-sm tracking-widest">AKBS AI</strong><span className="text-xs opacity-75">Master workspace</span><span className="text-xs text-cyan-500">{busy?'Active':standby?'Standby':'Ready'}</span></div></div><p className="mt-3 text-xs max-w-48 break-words">{current}</p></div>
  <div className="relative space-y-2"><p className="text-xs font-semibold uppercase tracking-widest opacity-65">Specialist workflows</p>{agents.map(([name,state],i)=><div key={name} className={'flex items-center gap-2 rounded-xl border p-3 '+(i===activeAgent?'border-cyan-500/60 bg-cyan-500/10':'border-current/10 bg-current/[0.025]')}><span className="text-xs opacity-50">{String(i+1).padStart(2,'0')}</span><span className="text-sm flex-1 font-medium">{name}</span><span className={'text-xs text-right '+(i===activeAgent?'text-cyan-500':'opacity-70')}>{state}</span></div>)}</div></div>
  <div className="grid grid-cols-2 md:grid-cols-4 gap-2 border-t border-current/10 pt-3">{[['Data available',true],['Review queue',true],['Execution',busy],['Saved tasks',created>0]].map(([name,on])=><div key={String(name)} className="flex items-center gap-2 text-xs rounded-lg border border-current/10 p-2"><span className={'w-2 h-2 rounded-full '+(on?'bg-emerald-500':'bg-current/20')}/>{name}</div>)}</div>
  {failed>0&&<p className="text-xs text-red-500">{failed} failed task attempts in this session.</p>}
@@ -49,7 +49,9 @@ export function AiWorkforceView() {
  const log=(label:string,state:string)=>setEvents(old=>[{time:new Date().toISOString(),label,state},...old].slice(0,100));
  const [runningLead,setRunningLead]=useState('');
  const [reviewing,setReviewing]=useState(false);
- const [reviewStatus,setReviewStatus]=useState<{running:number;queued:number;completed:number;lastCompletedAt:string|null}|null>(null);
+ const [modeSaving,setModeSaving]=useState(false);
+ const [modeNotice,setModeNotice]=useState('');
+ const [reviewStatus,setReviewStatus]=useState<{enabled?:boolean;running:number;queued:number;completed:number;lastCompletedAt:string|null}|null>(null);
  const refreshRef=useRef(crm.refresh);
  refreshRef.current=crm.refresh;
  useEffect(()=>{
@@ -74,9 +76,10 @@ export function AiWorkforceView() {
   void poll();
   return ()=>{stopped=true;clearTimeout(timer);};
  },[crm.user.role]);
+ const standby=reviewStatus?.enabled===false;
  const mode=reviewing||Boolean(reviewStatus?.running)?'review':busy?'task':null;
- const status=mode==='review'?'Active · Reviewing leads':mode==='task'?'Active · Creating tasks':reviewStatus?.queued?'Ready · Reviews queued':'Ready';
- const detail=mode==='review'?(reviewing?'Reviewing selected lead with Gemini':`${reviewStatus?.running} lead review(s) running`):mode==='task'?(runningLead||'Creating follow-up tasks'):reviewStatus?.lastCompletedAt?`Last review ${new Date(reviewStatus.lastCompletedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}`:reviewStatus?.queued?`${reviewStatus.queued} review(s) queued`:'Waiting for new work';
+ const status=mode==='review'?'Active · Reviewing leads':mode==='task'?'Active · Creating tasks':standby?'Standby':reviewStatus?.queued?'Ready · Reviews queued':'Ready';
+ const detail=mode==='review'?(reviewing?'Reviewing selected lead with Gemini':`${reviewStatus?.running} lead review(s) running`):mode==='task'?(runningLead||'Creating follow-up tasks'):standby?'New reviews are paused':reviewStatus?.lastCompletedAt?`Last review ${new Date(reviewStatus.lastCompletedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}`:reviewStatus?.queued?`${reviewStatus.queued} review(s) queued`:'Waiting for new work';
 
  const leads=crm.leads.filter(l=>l.source!=='PARTNER_PORTAL'&&!['CONVERTED','LOST'].includes(l.stage));
  const active=crm.workflows.filter(w=>['task','followup'].includes(w.kind)&&!['COMPLETED','CANCELLED','REJECTED'].includes(w.status));
@@ -102,8 +105,23 @@ export function AiWorkforceView() {
  const visible=queue.filter(q=>(filter==='all'||(filter==='ready'&&!q.duplicate&&!pending.has(q.l.id))||(filter==='duplicate'&&q.duplicate)||(filter==='pending'&&pending.has(q.l.id)))&&[q.l.name,q.l.reference,q.reason].join(' ').toLowerCase().includes(query.toLowerCase()));
  const persisted=workforce.slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))).slice(0,30);
  const percent=workforce.length?Math.round(complete.length/workforce.length*100):0;
+ async function changeMode(enabled:boolean){
+  if(modeSaving)return;
+  setModeSaving(true);
+  setModeNotice(enabled?'Enabling reviews…':'Pausing new reviews…');
+  try{
+   const response=await secureRequest('akbs_gemini_connection',{action:'sales-review-mode',enabled});
+   if(response.status)setReviewStatus(response.status);
+   setModeNotice(response.retryPending?'Ready. A review is queued for retry.':enabled
+    ? response.processed?`Ready. ${response.processed} queued review(s) saved.`:'Ready for new leads.'
+    :'Standby enabled. Reviews already running can finish.');
+   if(response.processed)await crm.refresh();
+  }catch(error){
+   setModeNotice(error instanceof Error?error.message:'Unable to change workforce mode.');
+  }finally{setModeSaving(false);}
+ }
  async function reviewLead(id:string){
-  if(lock.current)return;
+  if(lock.current||standby||modeSaving)return;
   lock.current=true;
   setReviewing(true);
   setMessage('Reviewing lead with Gemini…');
@@ -116,7 +134,7 @@ export function AiWorkforceView() {
   }finally{setReviewing(false);lock.current=false;}
  }
  async function createTasks(){
-  if(lock.current||crm.user.role!=='ADMIN'||!chosen.length)return;
+  if(lock.current||standby||modeSaving||crm.user.role!=='ADMIN'||!chosen.length)return;
   if(!window.confirm('Create '+chosen.length+' internal follow-up tasks? No customer message will be sent.'))return;
   lock.current=true;setBusy(true);setMessage('');log('Approved batch: '+chosen.length+' follow-up tasks','Running');
   let done=0;const failed:string[]=[];
@@ -134,6 +152,13 @@ export function AiWorkforceView() {
   <div className="pc-card rounded-2xl border border-cyan-500/25 p-5 lg:p-7 overflow-hidden relative">
    <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-cyan-500/10 via-transparent to-emerald-500/5"/>
    <div className="relative flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><div className="rounded-2xl bg-cyan-500/10 p-3"><Bot className="w-10 h-10 text-cyan-500"/></div><div><p className="text-xs tracking-widest uppercase text-cyan-500 font-semibold">AKBS Intelligence</p><h2 className="text-2xl font-bold">AI Workforce Command Center</h2><p className="text-sm opacity-70">Supervised execution · Real CRM data</p></div></div><span className="rounded-full border border-current/15 px-3 py-2 text-xs flex items-center gap-2"><span className={'w-2 h-2 rounded-full '+(mode?'bg-cyan-500 motion-safe:animate-pulse':'bg-emerald-500')}/>{status}</span></div>
+   <div className="relative mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Workforce mode">
+    <button type="button" aria-pressed={reviewStatus?.enabled===true} disabled={modeSaving||reviewStatus?.enabled!==false}
+      className="rounded-lg border border-current/20 px-3 py-2 text-sm aria-pressed:border-emerald-500 disabled:opacity-70" onClick={()=>void changeMode(true)}>Ready</button>
+    <button type="button" aria-pressed={standby} disabled={modeSaving||reviewStatus?.enabled!==true}
+      className="rounded-lg border border-current/20 px-3 py-2 text-sm aria-pressed:border-amber-500 disabled:opacity-70" onClick={()=>void changeMode(false)}>Standby</button>
+    <span role="status" className="text-xs opacity-75">{modeNotice||(!reviewStatus||reviewStatus.enabled===undefined?'Mode controls unavailable':'')}</span>
+   </div>
    <div className="relative grid grid-cols-2 xl:grid-cols-6 gap-3 mt-6">{[['Open leads',leads.length],['Ready to work',eligible.length],['Duplicates',queue.filter(q=>q.duplicate).length],['Active work',active.length],['Overdue',overdue.length],['Workforce completed',complete.length]].map(([label,value])=><div key={label} className="rounded-xl border border-current/10 bg-current/[0.02] p-4"><p className="text-xs opacity-70">{label}</p><strong className="text-3xl tabular-nums">{value}</strong></div>)}</div>
    <p className="relative mt-4 text-xs opacity-75 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0"/> Internal tasks require approval. No automatic customer outreach or financial commitments.</p>
   </div>
@@ -142,17 +167,17 @@ export function AiWorkforceView() {
    <button type="button" onClick={()=>setTab('settings')} className="ml-auto rounded-lg border border-cyan-500/30 px-3 py-2 text-sm text-cyan-500">Gemini setup</button>
   </nav>
   {busy&&<div role="status" className="rounded-lg border border-cyan-500/30 px-4 py-2 text-sm flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-cyan-500 motion-safe:animate-pulse"/>Executing: {runningLead||'Preparing batch'} <button className="ml-auto underline" onClick={()=>setTab('activity')}>View activity</button></div>}
-  {(tab==='overview'||mode)&&<Orchestration mode={mode} status={status} current={detail} counts={[leads.length,crm.records.filter(r=>r.kind==='customer').length,active.length,crm.workflows.filter(w=>w.kind==='proposal').length,crm.workflows.filter(w=>w.kind==='financing').length,crm.workflows.filter(w=>w.kind==='visit').length]} drafts={events.filter(e=>e.state==='Draft only').length} created={workforce.length} failed={events.filter(e=>e.state==='Failed').length}/>}
+  {(tab==='overview'||mode)&&<Orchestration mode={mode} status={status} standby={standby} current={detail} counts={[leads.length,crm.records.filter(r=>r.kind==='customer').length,active.length,crm.workflows.filter(w=>w.kind==='proposal').length,crm.workflows.filter(w=>w.kind==='financing').length,crm.workflows.filter(w=>w.kind==='visit').length]} drafts={events.filter(e=>e.state==='Draft only').length} created={workforce.length} failed={events.filter(e=>e.state==='Failed').length}/>}
   {tab==='overview'&&<>
   <div className="pc-card rounded-2xl border border-current/10 p-5 space-y-3"><h3 className="font-semibold">CRM workload overview</h3><div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">{[['Leads',leads.length],['Customers',crm.records.filter(r=>r.kind==='customer').length],['Proposals',crm.workflows.filter(w=>w.kind==='proposal').length],['Financing',crm.workflows.filter(w=>w.kind==='financing').length],['Site visits',crm.workflows.filter(w=>w.kind==='visit').length],['Staff',crm.users.filter(u=>u.active).length]].map(([name,n])=><div key={name} className="border border-current/10 rounded-xl p-3"><p className="text-xs opacity-70">{name}</p><p className="font-bold text-xl">{n}</p></div>)}</div><p className="text-xs opacity-65">Read-only overview of the available CRM snapshot; these departments are not autonomous agents yet.</p></div>
   </>}
   {tab==='queue'&&<>
   <div className="pc-card rounded-2xl border border-current/10 p-4 space-y-3">
    <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-semibold flex items-center gap-2"><ClipboardList className="w-5 h-5"/> Lead work queue</h3><button className="rounded-lg border px-3 py-2" disabled={busy} onClick={()=>void crm.refresh().catch(e=>setMessage(String(e)))}><RefreshCw className="w-4 h-4 inline mr-2"/>Refresh</button></div>
-   <div className="flex flex-wrap gap-2"><button disabled={busy} className="border rounded-lg px-3 py-2" onClick={()=>setSelected(eligible.map(q=>q.l.id))}>Select eligible</button><button disabled={busy||!chosen.length} className="bg-cyan-700 text-white rounded-lg px-3 py-2 disabled:opacity-50" onClick={()=>void createTasks()}>{busy?'Creating…':'Approve '+chosen.length+' tasks'}</button></div>
+   <div className="flex flex-wrap gap-2"><button disabled={busy} className="border rounded-lg px-3 py-2" onClick={()=>setSelected(eligible.map(q=>q.l.id))}>Select eligible</button><button disabled={busy||standby||modeSaving||!chosen.length} className="bg-cyan-700 text-white rounded-lg px-3 py-2 disabled:opacity-50" onClick={()=>void createTasks()}>{busy?'Creating…':'Approve '+chosen.length+' tasks'}</button></div>
    {message&&<p role="status" className="text-sm">{message}</p>}
    <div className="flex flex-wrap items-center gap-2"><input aria-label="Search work queue" placeholder="Search lead or reference" className="border rounded-lg px-3 py-2 bg-transparent flex-1 min-w-0" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Filter work queue" className="border rounded-lg px-3 py-2 bg-transparent" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">All leads</option><option value="ready">Ready</option><option value="pending">Existing work</option><option value="duplicate">Duplicate review</option></select></div>
-   <div className="max-h-[52vh] overflow-y-auto space-y-2 pr-1">{visible.map(q=><div key={q.l.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-current/10 p-3"><input aria-label={'Select '+q.l.name} type="checkbox" disabled={busy||q.duplicate||pending.has(q.l.id)} checked={chosen.some(c=>c.l.id===q.l.id)} onChange={e=>setSelected(prev=>e.target.checked?[...prev,q.l.id]:prev.filter(id=>id!==q.l.id))}/><div className="flex-1 min-w-[180px]"><p className="font-semibold">{q.l.name}</p><p className="text-xs opacity-70">{q.l.reference} · {q.reason}</p><p className="text-xs opacity-70">{pending.has(q.l.id)?'Existing open task':q.duplicate?'Manual duplicate review':'Ready for review'}</p></div><button className="border rounded-lg px-3 py-2 text-sm" onClick={()=>{setDraftId(q.l.id);setDraftText('Hello '+q.l.name+', thank you for your interest in AKBS Poultry Farming. Could you please confirm your project location, planned bird capacity, land availability and estimated budget? Our team can then discuss suitable next steps. Regards, AKBS Poultry Farming');log('Draft prepared · '+q.l.name,'Draft only');}}>Draft message</button>{salesReviews.has(q.l.id)&&<p className="text-xs opacity-75">{salesReviews.get(q.l.id)}</p>}<button disabled={salesReviews.has(q.l.id)} className="border rounded-lg px-3 py-1.5 text-sm" onClick={()=>void reviewLead(q.l.id)}>Run AI review</button></div>)}
+   <div className="max-h-[52vh] overflow-y-auto space-y-2 pr-1">{visible.map(q=><div key={q.l.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-current/10 p-3"><input aria-label={'Select '+q.l.name} type="checkbox" disabled={busy||q.duplicate||pending.has(q.l.id)} checked={chosen.some(c=>c.l.id===q.l.id)} onChange={e=>setSelected(prev=>e.target.checked?[...prev,q.l.id]:prev.filter(id=>id!==q.l.id))}/><div className="flex-1 min-w-[180px]"><p className="font-semibold">{q.l.name}</p><p className="text-xs opacity-70">{q.l.reference} · {q.reason}</p><p className="text-xs opacity-70">{pending.has(q.l.id)?'Existing open task':q.duplicate?'Manual duplicate review':'Ready for review'}</p></div><button className="border rounded-lg px-3 py-2 text-sm" onClick={()=>{setDraftId(q.l.id);setDraftText('Hello '+q.l.name+', thank you for your interest in AKBS Poultry Farming. Could you please confirm your project location, planned bird capacity, land availability and estimated budget? Our team can then discuss suitable next steps. Regards, AKBS Poultry Farming');log('Draft prepared · '+q.l.name,'Draft only');}}>Draft message</button>{salesReviews.has(q.l.id)&&<p className="text-xs opacity-75">{salesReviews.get(q.l.id)}</p>}<button disabled={standby||modeSaving||reviewing||salesReviews.has(q.l.id)} className="border rounded-lg px-3 py-1.5 text-sm" onClick={()=>void reviewLead(q.l.id)}>Run AI review</button></div>)}
    {!visible.length&&<p>No leads match this view.</p>}</div>
   </div>
   </>}

@@ -10,12 +10,18 @@ async function rpc(name, body) {
     signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) throw new Error(`Sales review RPC failed (HTTP ${response.status})`);
-  return response.json();
+  return response.status === 204 ? null : response.json();
 }
 
 export async function getSalesReviewStatus() {
   const token = process.env.AKBS_SALES_REVIEW_TOKEN;
   return token ? rpc('akbs_sales_review_status', { p_token: token }) : null;
+}
+
+export async function setSalesReviewMode(enabled) {
+  const token = process.env.AKBS_SALES_REVIEW_TOKEN;
+  if (!token) throw new Error('Sales review is not configured.');
+  await rpc('akbs_sales_review_set_mode', { p_token: token, p_enabled: enabled });
 }
 
 /** @param {string} [leadId] @param {string} [reference] @returns {Promise<boolean>} */

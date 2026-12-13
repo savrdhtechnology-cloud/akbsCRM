@@ -93,6 +93,30 @@ export default async function handler(req:any,res:any){const requestId=randomUUI
   catch{throw new SecurityError('Gemini sales review is pending retry.',503);}
   return;
  }
+ if(data.action==='manager-summary'){
+  if(!key)throw new SecurityError('Gemini key not configured.',503);
+  const question=typeof data.question==='string'?data.question.trim().slice(0,500):'';
+  if(!question)throw new SecurityError('Enter a question.');
+  const allowed=['openLeads','customers','activeTasks','overdueTasks','proposals','financing','siteVisits','activeStaff','workforceTasks','completedTasks','duplicateLeads'];
+  const facts:Record<string,unknown>={};
+  for(const k of allowed){const n=data.facts?.[k];if(typeof n==='number'&&Number.isSafeInteger(n)&&n>=0)facts[k]=n;}
+  const rs=data.facts?.reviewStatus;
+  if(rs&&typeof rs==='object'){facts.reviewStatus=Object.fromEntries(['enabled','running','queued','completed'].filter(k=>typeof rs[k]==='boolean'||(typeof rs[k]==='number'&&Number.isSafeInteger(rs[k])&&rs[k]>=0)).map(k=>[k,rs[k]]));}
+  const prompt='Answer the administrator in the language of the question. Use only supplied CRM aggregate counts, which are a client snapshot and may not be current. Never invent records, revenue, actions or claim you executed anything. Explain when information is missing. Do not provide lending or financial decisions. Question: '+question+'\\nSnapshot: '+JSON.stringify(facts);
+  const candidates=[process.env.AKBS_SALES_REVIEW_MODEL||'gemini-3.5-flash-lite','gemini-2.5-flash-lite'];
+  const deadline=Date.now()+22000;
+  for(const candidate of new Set(candidates)){
+   if(!/^gemini-[a-zA-Z0-9.-]+$/.test(candidate)||Date.now()>=deadline)continue;
+   try{
+    const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+candidate+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:1024}}),signal:AbortSignal.timeout(Math.min(11000,Math.max(1,deadline-Date.now())))});
+    if(!response.ok)continue;
+    const result=await response.json();
+    const answer=(result?.candidates?.[0]?.content?.parts||[]).filter((p:any)=>!p.thought&&typeof p.text==='string').map((p:any)=>p.text).join('').trim();
+    if(answer){send(res,200,{answer:answer.slice(0,6000),model:candidate});return;}
+   }catch{}
+  }
+  throw new SecurityError('AI manager generation unavailable. CRM records are still accessible in workflow details.',503);
+ }
  if(data.action==='status'){send(res,200,{configured:!!key,model});return;}
  if(!['test','models'].includes(data.action))throw new SecurityError('Unsupported Gemini action.');
  if(!key)throw new SecurityError('Set GEMINI_API_KEY in server environment first.',503);

@@ -1,5 +1,6 @@
 import { dprNavigation, type DprTab } from '../features/dpr/navigation';
 import '../features/dpr/sidebar.css';
+import '../features/goatry/goatry.css';
 import React, { useEffect, useState } from 'react';
 import {
   Bot,
@@ -42,6 +43,8 @@ import { AkbsLogo } from './AkbsLogo';
 interface SidebarProps {
   currentSection: NavigationSection;
   onSelectSection: (section: NavigationSection) => void;
+  goatCategory?: number;
+  onGoatCategory?: (category:number)=>void;
   dprTab?: DprTab;
   onDprTab?: (tab: DprTab) => void;
   isOpen: boolean;
@@ -62,6 +65,8 @@ type NavItem = {
 export const Sidebar: React.FC<SidebarProps> = ({
   currentSection,
   onSelectSection,
+  goatCategory=0,
+  onGoatCategory,
   dprTab,
   onDprTab,
   isOpen,
@@ -112,7 +117,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { id: 'soft-quotations', label: 'Soft Quotations', icon: <FileSignature className="w-[18px] h-[18px]" /> },
         { id: 'dpr-studio', label: 'DPR Studio', icon: <FileBarChart2 className="w-[18px] h-[18px]" /> },
-        { id: 'goatry-dpr', label: 'AKBS Goatry Farming', icon: <FileBarChart2 className="w-[18px] h-[18px]" /> },
         { id: 'proposals', label: 'DPR & Proposals', icon: <FileText className="w-[18px] h-[18px]" /> },
         { id: 'loans', label: 'Loan & Financing', icon: <BadgeIndianRupee className="w-[18px] h-[18px]" /> },
         { id: 'fee-management', label: 'Revenue & Fee Management', icon: <BadgeIndianRupee className="w-[18px] h-[18px]" /> }
@@ -167,15 +171,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex-1 overflow-y-auto premium-sidebar-scroll bg-[radial-gradient(circle_at_45%_12%,rgba(16,185,129,0.10),transparent_22%),linear-gradient(180deg,#073323_0%,#04271b_38%,#031d14_100%)]">
             <div className="p-3 pb-3.5">
               <div className="sidebar-brand">
-                <button type="button" onClick={() => navigate('dashboard')} className="sidebar-brand-link" aria-label="AKBS Poultry Farming — open dashboard">
-                  <AkbsLogo theme="light" size="md" showTagline />
+                <button type="button" onClick={() => currentSection==='goatry-dpr'?onGoatCategory?.(0):navigate('dashboard')} className="sidebar-brand-link" aria-label="Open workspace dashboard">
+                  {currentSection==='goatry-dpr'?<span className="text-left"><strong className="block text-xl text-white">AKBS</strong><small className="block tracking-widest text-emerald-100">GOATRY FARMING</small></span>:<AkbsLogo theme="light" size="md" showTagline />}
                 </button>
                 <button type="button" onClick={handleClose} className="sidebar-close lg:hidden" aria-label="Close sidebar">
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <nav aria-label="Main navigation" className="mt-5">
+              {currentRole==='admin'&&<div className="akbs-workspace-switch"><label htmlFor="akbs-workspace">Workspace</label><select id="akbs-workspace" value={currentSection==='goatry-dpr'?'goatry':'poultry'} onChange={e=>navigate(e.target.value==='goatry'?'goatry-dpr':'dashboard')}><option value="poultry">AKBS Poultry Farming</option><option value="goatry">AKBS Goatry Farming</option></select></div>}
+              {currentSection==='goatry-dpr'&&currentRole==='admin'?<nav aria-label="Goatry workspace navigation" className="goat-sidebar-nav">{['Overview','Project Setup','Business Model','Financial Analysis','Reports & PDF'].map((name,i)=><button key={name} type="button" aria-current={goatCategory===i?'page':undefined} onClick={()=>{onGoatCategory?.(i);if(window.innerWidth<1024)handleClose();}}>{name}</button>)}</nav>:<nav aria-label="Main navigation" className="mt-5">
                 {groups.map((group) => (
                   <div key={group.label} className="mb-3 last:mb-0">
                     <div className="mb-1.5 px-2.5 text-[10px] uppercase tracking-[0.16em] text-emerald-100/52 font-bold">
@@ -318,7 +323,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </div>
                   </div>
                 ))}
-              </nav>
+              </nav>}
 
               {/* Compact lower brand image */}
               <div className="mt-4 relative overflow-hidden rounded-[22px] border border-emerald-300/10 shadow-[0_14px_28px_rgba(0,0,0,0.24)]">

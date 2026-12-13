@@ -54,13 +54,13 @@ test('bank DPR retains the required financial statements and separates loan sche
  assert.ok(!bankReportSections(equityFunded,calculate(equityFunded)).some(section=>section.title.includes('Loan Repayment')));
 });
 
-test('bank DPR exports an A4 portrait cover and landscape appraisal schedules',async()=>{
+test('bank DPR exports A4 landscape cover and appraisal schedules',async()=>{
  const {generateDpr}=await import('../src/features/dpr/printDpr');
  const doc=generateDpr(defaults,calculate(defaults),{version:'Draft',date:'2026-12-13'});
  for(let page=1;page<=doc.getNumberOfPages();page++){
   doc.setPage(page);
-  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-(page===1?210:297))<0.05);
-  assert.ok(Math.abs(doc.internal.pageSize.getHeight()-(page===1?297:210))<0.05);
+  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-297)<0.05);
+  assert.ok(Math.abs(doc.internal.pageSize.getHeight()-210)<0.05);
  }
  assert.ok(doc.getNumberOfPages()>1);
 });
@@ -80,7 +80,7 @@ test('bank DPR statements reconcile to the model for the base and a funding-shor
    assert.ok(Math.abs(assets-equityAndLiabilities)<1e-8);
    assert.equal(row('Projected Balance Sheet','Cash and bank balances')?.[col],Math.max(0,year.cash));
   }
-  const annual=report.find(section=>section.title.endsWith('Loan Repayment')&&!section.title.startsWith('Annexure'))?.tables?.[1];
+  const annual=report.find(section=>section.title.includes('Loan Repayment, DSCR'))?.tables?.[0];
   const closing=annual?.rows.find(cells=>cells[0]==='Closing balance');
   const principal=annual?.rows.find(cells=>cells[0]==='Less: principal repaid');
   assert.equal(closing?.at(-1),0);
@@ -98,4 +98,12 @@ test('farm cost groups reconcile to configured capital costs without double coun
  assert.equal(Object.values(budget).reduce((sum,bucket)=>sum+bucket.total,0)+defaults.working,calculate(defaults).cost);
  const custom={...defaults,items:[...defaults.items,{name:'Custom site provision',cost:2.5,life:10}]};
  assert.equal(farmBudget(custom).other.total,2.5);
+});
+
+
+test('executive dashboard exports all three approved landscape pages',async()=>{
+ const {generateDashboard}=await import('../src/features/dpr/printDashboard');
+ const doc=generateDashboard(defaults,calculate(defaults),'2026-12-13');
+ assert.equal(doc.getNumberOfPages(),3);
+ assert.ok(Math.abs(doc.internal.pageSize.getWidth()-297)<0.05);
 });

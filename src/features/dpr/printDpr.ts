@@ -21,7 +21,7 @@ export function reportFilename(project: Dpr, date: string) {
 }
 
 export function generateDpr(project: Dpr, model: Model, options: { version: string; date: string; crossSection?: Uint8Array }) {
- const doc = new jsPDF({compress:true, format:'a4', unit:'mm'});
+ const doc = new jsPDF({compress:true, format:'a4', unit:'mm', orientation:'landscape'});
  doc.setProperties({title:project.company+' | Detailed Project Report',author:project.prepared,subject:'Indicative poultry project appraisal'});
  let pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
  let bottom=pageHeight-19;
@@ -44,12 +44,10 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
   pageHeight=doc.internal.pageSize.getHeight();
   bottom=pageHeight-17;
   const heading=wrapped(sectionTitle+(continued?' (continued)':''),pageWidth-2*margin,16,true);
-  const bandHeight=19+heading.length*7;
-  doc.setFillColor(navy).rect(0,0,pageWidth,bandHeight,'F');
-  doc.setFillColor(gold).rect(0,bandHeight,pageWidth,1,'F');
-  heading.forEach((line,i)=>write(line,margin,12+7*i,16,true,'#ffffff'));
-  write('Bank appraisal annexure  |  Figures in INR lakh unless stated otherwise',margin,bandHeight-6,8,false,'#e3edf5');
-  y=bandHeight+8;
+  heading.forEach((line,i)=>write(line,margin,15+7*i,16,true,navy));
+  const rule=18+7*(heading.length-1);
+  doc.setDrawColor(gold).setLineWidth(.45).line(margin,rule,pageWidth-margin,rule);
+  y=rule+8;
  }
 
  function available(height: number) {
@@ -160,43 +158,24 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
   y+=105;
  }
 
- // The cover follows the reference's portrait format; the appraisal schedules are landscape.
- doc.setFillColor(navy).rect(0,0,pageWidth,pageHeight,'F');
- doc.setFillColor('#24587f').circle(pageWidth,14,45,'F');
- doc.setFillColor(gold).rect(margin,34,42,2,'F');
- write('FINANCIAL PROJECTIONS',margin,50,22,true,'#ffffff');
- const proposal=project.bank?project.bank+' Term Loan Proposal':'Term Loan Proposal for Bank Appraisal';
- write(proposal,margin,61,11,false,'#dceaf5');
- y=77;
- for(const line of wrapped(project.company,pageWidth-2*margin,17,true)){
-  write(line,margin,y,17,true,'#ffffff');y+=7;
- }
- for(const line of wrapped(project.capacity.toLocaleString('en-IN')+'-bird environment-controlled broiler farm',pageWidth-2*margin,9)){
-  write(line,margin,y,9,false,'#dceaf5');y+=5;
- }
- y+=4;
- const cover:Cell[][]=[
-  ['Applicant',project.company],...(project.cin.trim()?[['CIN',project.cin]]:[]),
-  ['Location',project.location],['Proposed integrator',project.integrator],
-  ['Project cost (INR lakh)',model.cost],['Term loan requested (INR lakh)',model.loan],
-  ['Promoter contribution (INR lakh)',model.equity],['Report date / version',options.date+' / '+options.version],
- ];
- for(const [label,value] of cover){
-  const left=wrapped(label,54,9,true),right=wrapped(value,pageWidth-2*margin-64,9);
-  const height=Math.max(left.length,right.length)*4.3+4;
-  if(y+height>220)break; // Keep the credit summary and footer on the cover.
-  doc.setFillColor('#214666').setDrawColor('#648099').setLineWidth(.2).rect(margin,y,pageWidth-2*margin,height,'FD');
-  doc.line(margin+58,y,margin+58,y+height);
-  left.forEach((line,i)=>write(line,margin+3,y+5+4.3*i,9,true,'#e3edf5'));
-  right.forEach((line,i)=>write(line,margin+61,y+5+4.3*i,9,false,'#ffffff'));
-  y+=height;
- }
- doc.setFillColor('#fcf4dc').roundedRect(margin,228,pageWidth-2*margin,25,2,2,'F');
- write('BASE CASE CREDIT SUMMARY',margin+5,236,9,true,navy);
+ doc.setFillColor(gold).rect(margin,22,44,.7,'F');
+ write('TERM LOAN PROPOSAL AND FINANCIAL PROJECTIONS',margin,32,22,true,navy);
+ wrapped(project.bank?'Submitted to '+project.bank:'Proposed lender to be confirmed',pageWidth-2*margin,11)
+  .slice(0,2).forEach((line,i)=>write(line,margin,40+5*i,11));
+ wrapped(project.company,pageWidth-2*margin,16,true)
+  .slice(0,2).forEach((line,i)=>write(line,margin,56+6*i,16,true,navy));
+ write(project.capacity.toLocaleString('en-IN')+'-bird environment-controlled broiler farm | Contract growing',margin,69,10);
  const coverMetric=(value:number|null)=>value===null?'Not applicable':value.toFixed(2)+'x';
- write('Aggregate DSCR: '+coverMetric(model.aggregate),margin+5,246,9,true,navy);
- write('Minimum DSCR: '+coverMetric(model.minimum),margin+88,246,9,true,navy);
- write(wrapped('Prepared by '+project.prepared,pageWidth-2*margin,8)[0],margin,269,8,false,'#e3edf5');
+ y=79;
+ grid({title:'Proposal at a glance',headers:['Particulars','Details'],rows:[
+  ...(project.cin.trim()?[['CIN',project.cin]]:[]),['Project location',project.location],
+  ['Project cost (INR lakh)',model.cost],['Term loan requested (INR lakh)',model.loan],
+  ['Tenure and principal moratorium',project.tenure+' years including '+project.moratorium+' months of principal moratorium'],
+  ['Promoter contribution (INR lakh)',model.equity],['Guarantee status',project.scheme],
+  ['Projected accounting DSCR', 'Aggregate '+coverMetric(model.aggregate)+' | Minimum '+coverMetric(model.minimum)],
+ ]});
+ wrapped('Prepared by '+project.prepared+' | '+options.date+' | '+options.version,pageWidth-2*margin,9)
+  .forEach(line=>{available(5);write(line,margin,y,9);y+=5;});
 
  for (const section of bankReportSections(project,model)) {
   sectionTitle=section.title;
@@ -210,9 +189,9 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
  for (let page=1;page<=pages;page++) {
   doc.setPage(page);
   const width = doc.internal.pageSize.getWidth(), height = doc.internal.pageSize.getHeight();
-  doc.setDrawColor(page===1?'#648099':'#c6d4df').line(margin,height-13,width-margin,height-13);
+  doc.setDrawColor('#c6d4df').line(margin,height-13,width-margin,height-13);
   const footer = wrapped(project.prepared+'  |  Indicative appraisal',width-2*margin-30,8)[0];
-  const color=page===1?'#e3edf5':ink;
+  const color=ink;
   write(footer,margin,height-8,8,false,color);
   write(page+' / '+pages,width-margin-15,height-8,8,false,color);
  }

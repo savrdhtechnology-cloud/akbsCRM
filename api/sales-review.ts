@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { runSalesReview } from '../server/sales-review';
+import { runSalesReview } from '../server/sales-review.js';
 
 export default async function handler(req: any, res: any) {
   const secret = process.env.CRON_SECRET;

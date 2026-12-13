@@ -1,6 +1,6 @@
 const actions = ['confirm_budget', 'confirm_location', 'confirm_capacity', 'verify_contact', 'review_requirements'];
 
-async function rpc(name: string, body: Record<string, unknown>) {
+async function rpc(name, body) {
   const url = process.env.AKBS_SUPABASE_URL || process.env.SUPABASE_URL || 'https://ldffgetuzoeupuhoaubn.supabase.co';
   const key = process.env.AKBS_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_KzdI4K0qLXgi3MhA5GXPhg_6f5vB8By';
   const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
@@ -13,7 +13,8 @@ async function rpc(name: string, body: Record<string, unknown>) {
   return response.json();
 }
 
-export async function runSalesReview(leadId?: string, reference?: string): Promise<boolean> {
+/** @param {string} [leadId] @param {string} [reference] @returns {Promise<boolean>} */
+export async function runSalesReview(leadId, reference) {
   const token = process.env.AKBS_SALES_REVIEW_TOKEN;
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!token || !key) return false;
@@ -35,7 +36,7 @@ export async function runSalesReview(leadId?: string, reference?: string): Promi
     }).catch(() => null);
     if (!response?.ok) continue;
     const result = await response.json().catch(() => null);
-    const action = result?.candidates?.[0]?.content?.parts?.find((part: { thought?: boolean; text?: string }) => !part.thought && part.text)?.text?.trim();
+    const action = result?.candidates?.[0]?.content?.parts?.find((part) => !part.thought && part.text)?.text?.trim();
     if (!actions.includes(action)) continue;
     return rpc('akbs_sales_review_finish', { p_token: token, p_lead_id: id, p_lease: lease, p_action: action, p_model: model });
   }

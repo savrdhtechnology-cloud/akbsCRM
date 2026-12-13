@@ -1,6 +1,15 @@
 import React, { useRef, useState } from 'react';
 import { Bot, ClipboardList, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useCrm } from '../lib/crm';
+import { secureRequest } from '../lib/secureRequest';
+function GeminiConnection(){
+ const [result,setResult]=useState<any>(null);
+ const [error,setError]=useState('');
+ const [busy,setBusy]=useState(false);
+ const check=async(action:'status'|'test')=>{setBusy(true);setError('');setResult(null);try{setResult(await secureRequest('akbs_gemini_connection',{action}));}catch(e){setError(e instanceof Error?e.message:'Connection failed');}finally{setBusy(false);}};
+ return <div className="pc-card rounded-2xl border border-current/10 p-5 space-y-3"><h3 className="font-semibold flex items-center gap-2"><Bot className="w-5 h-5 text-cyan-500"/> Gemini AI Connection</h3><p className="text-sm opacity-75">Configure GEMINI_API_KEY and optionally GEMINI_MODEL in the server environment. The key never appears in the CRM or test response.</p><div className="flex flex-wrap gap-2"><button disabled={busy} onClick={()=>void check('status')} className="border rounded-lg px-3 py-2">Check configuration</button><button disabled={busy} onClick={()=>void check('test')} className="bg-cyan-700 text-white rounded-lg px-3 py-2 disabled:opacity-50">{busy?'Checking…':'Test connection'}</button></div>{error&&<p role="alert" className="text-sm text-red-500">{error}</p>}{result&&<div role="status" className="text-sm space-y-1"><p>{result.connected?'Connected successfully':result.configured?'Key configured · not tested':'API key not configured'}</p><p>Model: {result.model}</p>{result.connected&&<><p>Response time: {result.latencyMs} ms</p><p>Test response: {result.response}</p></>}</div>}<p className="text-xs opacity-70">Test uses a fixed sample prompt only. No customer data is sent.</p></div>;
+}
+
 
 export function AiWorkforceView() {
  const crm=useCrm();
@@ -41,6 +50,7 @@ export function AiWorkforceView() {
  }
  if(crm.user.role!=='ADMIN')return null;
  return <section className="p-4 lg:p-6 space-y-4">
+  <GeminiConnection/>
   <div className="pc-card rounded-2xl border border-current/10 p-5">
    <div className="flex items-center gap-3"><Bot className="w-8 h-8 text-cyan-500"/><div><h2 className="text-xl font-bold">AKBS AI Workforce</h2><p className="text-sm opacity-70">Super Admin command center · Rule-based workflow assistant · Manual approval</p></div></div>
    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5">{[['Open leads',leads.length],['Needs follow-up',eligible.length],['Possible duplicates',queue.filter(q=>q.duplicate).length],['Active tasks / follow-ups',active.length]].map(([label,value])=><div key={label} className="rounded-xl border border-current/10 p-4"><p className="text-xs opacity-70">{label}</p><strong className="text-2xl">{value}</strong></div>)}</div>

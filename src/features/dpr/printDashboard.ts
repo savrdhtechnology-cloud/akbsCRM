@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import { calculate, type Dpr } from './model';
+import { calculate, workingScenarios, type Dpr } from './model';
 import { investmentReturns } from './investmentReturns';
 import type { Model } from './report';
 
@@ -89,7 +89,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  tiles([
   ['Project cost',money(model.cost),'Fixed investment and opening working cash'],
   ['Term loan sought',money(model.loan),project.tenure+' years | '+project.moratorium+' months principal moratorium'],
-  ['Promoter margin',money(model.equity),number(project.margin)+'% of total cost'],
+  ['Promoter margin',money(model.equity),number(model.cost?100*model.equity/model.cost:0)+'% of total cost'],
   ['Aggregate accounting DSCR',ratio(model.aggregate),'Minimum '+ratio(model.minimum)],
  ],34);
  tiles([
@@ -99,11 +99,11 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   ['Live weight lifted',number(model.kg/1000)+' t',number(project.mortality)+'% mortality assumed'],
  ],59);
  flow('How the business earns',[
-  ['Integrator',project.integrator],['EC farm',number(project.capacity)+' birds per batch'],
-  ['Lifting',number(model.kg)+' kg live weight annually'],['Income','INR '+number(project.gc)+' per kg in Year 1'],
+  ['Business model',model.businessModel],['EC farm',number(project.capacity)+' birds per batch'],
+  ['Lifting',number(model.kg)+' kg live weight annually'],['Income','INR '+number(model.workingCapital?.base.price??project.gc)+' per kg in Year 1'],
  ],88);
  ledger('Project cost',money(model.cost),[
-  ['Fixed investment',model.cost-project.working],['Opening working cash',project.working],
+  ['Fixed investment',model.capex],['Opening AKBS cash',model.openingWorking],
  ],10);
  ledger('Means of finance',money(model.cost),[
   ['Term loan',model.loan],['Promoter margin',model.equity],['Upfront subsidy',model.subsidy.applied],
@@ -174,11 +174,11 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  chart('Loan balance at year-end (INR lakh)',[series('Outstanding loan','closing')],150,92,137,55);
  chart('Accounting DSCR trend (x) | Dashed line at 1.00',[series('Accounting DSCR','dscr')],10,150,277,47,true);
 
- page('Risk and Readiness','Stress test uses the lowest accounting DSCR in any repayment year',3);
+ page('Risk and Readiness',project.workingCapital?'Stress test uses Year 1 accounting DSCR':'Stress test uses the lowest accounting DSCR in any repayment year',3);
  panel(10,34,277,72);
- label('Stress test: minimum DSCR',14,41,11,true);
+ label(project.workingCapital?'Stress test: Year 1 DSCR':'Stress test: minimum DSCR',14,41,11,true);
  const downside=Math.max(1,project.lots-1);
- const stress:[string,number|null][]=[
+ const stress:[string,number|null][]=project.workingCapital?workingScenarios(project).map(scenario=>[scenario.label,scenario.year.dscr]):[
   ['Base case',model.minimum],
   ['One additional lot',calculate({...project,lots:project.lots+1}).minimum],
   ['One fewer lot',project.lots>1?calculate({...project,lots:downside}).minimum:null],

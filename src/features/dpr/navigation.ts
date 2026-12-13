@@ -7,6 +7,7 @@ export const dprNavigation = [
  ['Farm Infrastructure', House],
  ['Business Model', Layers3],
  ['Financial Projections', ChartNoAxesCombined],
+ ['Working Capital Analysis', Coins],
  ['Debt & Repayment', Coins],
  ['Risk & Sensitivity', ShieldCheck],
  ['Subsidy', Landmark],

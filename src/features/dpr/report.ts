@@ -1,5 +1,6 @@
-import { appraisalWarnings, calculate, sensitivity, type Dpr } from './model';
+import { appraisalWarnings, calculate, sensitivity, workingScenarios, type Dpr } from './model';
 
+import { cashReturns } from './cashReturns';
 import { investmentReturns, returnNotes } from './investmentReturns';
 
 export type Cell = string | number | null;
@@ -46,6 +47,32 @@ const balanceNotes=(years:Year[])=>[
  ...(years.some(year=>year.cashShortfall>0)?['An unfunded cash shortfall is shown separately as a balancing requirement. Projected cash flow assumes no additional borrowing.']:[]),
 ];
 
+export function workingCapitalSection(project:Dpr, model:Model):Section {
+ const w=model.workingCapital;
+ if(!w||!project.workingCapital)return {title:'Working Capital Assessment',tables:[{
+  title:'Legacy working capital provision',headers:['Particulars','INR lakh'],
+  rows:[['Opening working cash',model.openingWorking],['Year 1 net operating working capital',model.years[0].nwc]],
+ }]};
+ return {title:'Working Capital Assessment',paragraphs:[
+  model.businessModel+' | '+project.lots+' batches per year. One-time reserves are excluded from annual recurring costs.',
+  'Goods supplied by the integrator represent third-party operating resources. Only the AKBS share enters the project funding and financial statements.',
+  'Cash-cycle provision assumes at least one batch and increases for overlapping exposure. Batch and supplier terms are planning assumptions.',
+ ],tables:[
+  {title:'Production and working capital provision',headers:['Particulars','Per lot / opening','Annual'],rows:[
+   ['Chicks placed',project.capacity,project.capacity*project.lots],['Expected mortality',w.mortality,w.mortality*project.lots],
+   ['Marketed live weight (kg)',w.liveKg,model.kg],['Feed consumption (kg)',w.feedKg,w.feedKg*project.lots],
+   ['Gross recurring expenses (INR lakh)',w.base.gross,w.base.gross*project.lots],
+   ['Integrator inputs and expenses (INR lakh)',w.base.integrator,w.base.integrator*project.lots],
+   ['AKBS recurring expenses (INR lakh)',w.base.akbs,w.base.expense],
+   ['Cash cycle (days)',w.cashCycleDays,null],['Reserve / buffer (INR lakh)',w.reserves,null],
+   ['Gross resource provision (INR lakh)',w.grossProvision,null],
+   ['Net opening AKBS working capital (INR lakh)',w.net,null],
+  ]},
+  {title:'Recurring batch cost and responsibility (INR lakh)',headers:['Particulars','Gross per lot','Integrator','AKBS','Gross annual','AKBS annual'],
+   rows:w.base.rows.map(row=>[row.name,row.gross,row.integrator,row.akbs,row.gross*project.lots,row.akbs*project.lots])},
+ ]};
+}
+
 export const workflow: [string, string][] = [
  ['Project preparation','Validate site, land rights, vendor quotes and promoter funds.'],
  ['Bank appraisal and financing','Submit the DPR and evidence. Confirm sanction terms and disbursement conditions.'],
@@ -71,6 +98,7 @@ export function reportSections(p: Dpr, m: Model): Section[] {
   table(title,['Particulars', ...years.map(y=>'Year '+y.year)],rows.map(([label, get])=>[label,...years.map(get)]));
  const amount = (value: number) => value.toFixed(2);
  const returns=investmentReturns(m);
+ const cash=cashReturns(p,m);
  const returnRow=(label:string,get:(year:typeof returns.years[number])=>number|null)=>
   [label,...returns.years.map(get)];
  return [
@@ -91,24 +119,24 @@ export function reportSections(p: Dpr, m: Model): Section[] {
   {title:'Directors and Promoters',paragraphs:['Confirm each role, identity and funding source with current documentation before final submission.'],tables:[
    table('Promoter profiles',['Name','Role','Profile','Contribution (INR lakh)'],p.directors.map(d=>[d.name,d.role,d.profile,d.margin])),
   ]},
-  {title:'Project Overview',paragraphs:['The project proposes a single automated environment-controlled shed for broiler contract growing. Growing charges are projected on lifted live weight. Existing land value is excluded from funding unless separately verified and accepted by the lender.'],tables:[fields('Technical assumptions',[
+  {title:'Project Overview',paragraphs:['The project proposes an automated EC broiler farm under '+m.businessModel+'. Any existing land contributed is included only when entered as a project assumption.'],tables:[fields('Technical assumptions',[
    ['Shed footprint',p.length+' × '+p.width+' ft'],['Covered area (sq.ft.)',p.length*p.width],['Capacity per lot',p.capacity],
    ['Annual cycles',p.lots],['Mortality assumption (%)',p.mortality],['Average live weight (kg)',p.weight],['Growing charge (INR/kg)',p.gc],['Annual live weight (kg)',m.kg],
   ])]},
   {title:'Business Model',tables:[
    table('Production economics',['Operating measure','Per lot','Year 1'],[
     ['Chicks placed',p.capacity,p.capacity*p.lots],['Expected birds lifted',p.capacity*(1-p.mortality/100),p.capacity*p.lots*(1-p.mortality/100)],
-    ['Live weight (kg)',m.kg/p.lots,m.kg],['Growing charge (INR/kg)',p.gc,p.gc],
+    ['Live weight (kg)',m.kg/p.lots,m.kg],['Blended realization (INR/kg)',m.workingCapital?.base.price??p.gc,m.workingCapital?.base.price??p.gc],
     ['Gross receipts (INR lakh)',year.revenue/p.lots,year.revenue],['Operating expense (INR lakh)',year.expense/p.lots,year.expense],
     ['EBITDA (INR lakh)',year.ebitda/p.lots,year.ebitda],['Debt service reserve (INR lakh)',year.service/p.lots,year.service],
     ['Cash after debt service (INR lakh)',(year.cfads-year.service)/p.lots,year.cfads-year.service],
    ]),
-   table('Responsibility matrix',['Integrator duties (proposed)','AKBS duties'],[
+   ...(!p.workingCapital||p.workingCapital.model==='contract'?[table('Responsibility matrix',['Integrator duties (proposed)','AKBS duties'],[
     ['Supply day-old chicks and feed','Provide infrastructure, equipment and trained staff'],
     ['Provide technical, veterinary and agreed health support','Manage utilities, maintenance, biosecurity and welfare'],
     ['Lift birds and verify live weight','Monitor production and reconcile each batch'],
     ['Settle growing charges under agreed terms','Manage cash, reserves and debt repayment'],
-   ]),
+   ])]:[]),
   ],paragraphs:['All integrator duties are subject to a signed agreement. EBITDA excludes depreciation, interest and tax. Keep a separate liquidity reserve for placement delays, deductions and unplanned outages.']},
   {title:'IB Integration and Production Lifecycle',tables:[table('Development and operations',['Stage','Action'],workflow)]},
   {title:'Farm Infrastructure',paragraphs:['Conceptual exterior and site arrangement. Final engineering, veterinary and integrator approvals are required.']},
@@ -118,14 +146,17 @@ export function reportSections(p: Dpr, m: Model): Section[] {
    table('Indicative equipment and civil BOQ',['Item','Cost (INR lakh)','Annual WDV depreciation (%)'],p.items.map(i=>[i.name,i.cost,100/i.life])),
   ],paragraphs:['Vendor quotations, quantities, power demand, controller and sensor configuration, and backup capacity remain subject to approval.']},
   {title:'Project Cost',tables:[fields('Investment summary (INR lakh)',[
-   ['Fixed capital',m.cost-p.working],['Initial working cash',p.working],['Total investment',m.cost],
+   ['Fixed capital',m.capex],['Initial working cash',m.openingWorking],['Total investment',m.cost],
+   ...(p.workingCapital?[['Land purchase',p.workingCapital.land],['Existing land contribution',p.workingCapital.existingLand],
+    ['Construction-period interest',p.workingCapital.constructionInterest],['Capital GST',p.workingCapital.gst],
+    ['Other capital costs',p.workingCapital.otherCapital],['Gross project resources',m.capex+(m.workingCapital?.grossProvision??0)]]:[]),
   ])]},
   {title:'Means of Finance',tables:[fields('Funding structure (INR lakh)',[
    ['Term loan',m.loan],['Promoter equity',m.equity],['Total funding',m.cost],['Promoter contribution allocated',m.equity-m.marginGap],['Contribution reconciliation gap',m.marginGap],['Upfront capital subsidy',m.subsidy.applied],
   ])]},
   {title:'Working Capital',landscape:true,tables:[series('Operating expenses and working capital (INR lakh)',[
    ['Operating expenses',y=>y.expense],['Receivables',y=>y.receivables],['Inventory',y=>y.inventory],['Trade payables',y=>y.payables],['Net working capital',y=>y.nwc],['Increase / release',y=>y.deltaNwc],
-  ])],paragraphs:['Assumes 15 receivable days, 7 inventory days and 15 payable days. Confirm actual settlement periods and operating terms.']},
+  ])],paragraphs:[p.workingCapital?'Settlement, production cycle and supplier credit use the saved Working Capital inputs.':'Assumes 15 receivable days, 7 inventory days and 15 payable days.']},
   {title:'Five-Year Profit and Loss',landscape:true,tables:[series('Production and growing charge projections',[
    ['Annual chick placement',()=>p.capacity*p.lots],['Expected live weight (kg)',()=>m.kg],
    ['Growing charge (INR/kg)',y=>m.kg?y.revenue*100000/m.kg:null],['Annual growing charges (INR lakh)',y=>y.revenue],
@@ -140,7 +171,7 @@ export function reportSections(p: Dpr, m: Model): Section[] {
   {title:'Loan Repayment',landscape:true,paragraphs:[p.tenure+' years including '+p.moratorium+' months of principal moratorium. Interest is payable monthly at '+p.rate+'% per year on the opening balance, with equal principal after the moratorium.'],tables:[
    table('Annual repayment (INR lakh)',['Year','Opening loan','Principal','Interest','Debt service','Closing loan','DSCR'],m.years.slice(0,p.tenure).map(y=>[String(y.year),m.monthly[(y.year-1)*12].opening,y.principal,y.interest,y.service,y.closing,y.dscr])),
   ]},
-  {title:'Investment Returns',landscape:true,paragraphs:returnNotes,tables:[
+  {title:'Investment Returns',landscape:true,paragraphs:[...returnNotes,'Cash returns use '+cash.horizon+' projected years and a '+cash.discount+'% discount rate. No terminal asset proceeds or working capital release assumed. Equity IRR uses cash after debt service as a proxy for distributable cash.'],tables:[
    fields('Five-year investment summary',[
     ['Total initial project capital (INR lakh)',m.cost],['Bank term loan (INR lakh)',m.loan],
     ['Initial promoter contribution (INR lakh)',m.equity],
@@ -149,6 +180,9 @@ export function reportSections(p: Dpr, m: Model): Section[] {
     ['Cumulative net profit on project capital (%)',returns.cumulativeCapitalReturn],
     ['Cumulative net profit on promoter contribution (%)',returns.cumulativeMarginReturn],
     ['Net profit CAGR (%)',returns.profitCagr],['Revenue CAGR (%)',returns.revenueCagr],
+    ['Project IRR (%)',cash.projectIrr],['Equity IRR (%)',cash.equityIrr],
+    ['Project NPV (INR lakh)',cash.projectNpv],['Equity NPV (INR lakh)',cash.equityNpv],
+    ['Project cash payback (years)',cash.payback],
    ]),
    table('Annual projected profitability and returns',['Particulars',...returns.years.map(y=>'Year '+y.year)],[
     returnRow('Net profit after tax (INR lakh)',y=>y.profit),
@@ -161,12 +195,15 @@ export function reportSections(p: Dpr, m: Model): Section[] {
   ]},
   {title:'DSCR and Financial Ratios',landscape:true,paragraphs:['Accounting DSCR uses EBITDA less tax divided by debt service. Cash debt coverage also deducts the increase in net working capital.'],tables:[series('Coverage and profitability',[
    ['Accounting DSCR (x)',y=>y.dscr],['Cash debt coverage (x)',y=>y.cashCoverage],['Debt / equity (x)',y=>y.debtEquity],['Current ratio (x)',y=>y.currentRatio],
+   ['Interest coverage (x)',y=>y.interest?(y.ebitda-y.dep)/y.interest:null],['ROE on closing net worth (%)',y=>y.netWorth>0?100*y.profit/y.netWorth:null],
    ['EBITDA margin (%)',y=>y.revenue?100*y.ebitda/y.revenue:null],['Net profit margin (%)',y=>y.revenue?100*y.profit/y.revenue:null],
-   ['Operating break-even GC (INR/kg)',y=>m.kg?100000*y.expense/m.kg:null],
+   ['Operating break-even realization (INR/kg)',y=>m.kg?100000*y.expense/m.kg:null],
    ['Return on closing capital employed (%)',y=>y.netWorth+y.closing>0?100*(y.ebitda-y.dep)/(y.netWorth+y.closing):null],
   ])]},
   {title:'Risk and Sensitivity',landscape:true,paragraphs:appraisalWarnings(p,m),tables:[
-   table('Year 1 GC sensitivity',['GC (INR/kg)','Revenue (lakh)','EBITDA (lakh)','Cash (lakh)','Accounting DSCR','Cash coverage','Aggregate DSCR'],sensitivity(p).map(y=>[y.rate,y.revenue,y.ebitda,y.cash,y.dscr,y.cashCoverage,y.aggregate])),
+   ...(m.workingCapital?[table('Editable operating scenarios',['Scenario','Revenue (lakh)','EBITDA (lakh)','AKBS WC (lakh)','Aggregate DSCR'],
+    workingScenarios(p).map(({label,year,working,aggregate})=>[label,year.revenue,year.ebitda,working,aggregate]))]:[]),
+   ...(!m.workingCapital?[table('Year 1 GC sensitivity',['GC (INR/kg)','Revenue (lakh)','EBITDA (lakh)','Cash (lakh)','Accounting DSCR','Cash coverage','Aggregate DSCR'],sensitivity(p).map(y=>[y.rate,y.revenue,y.ebitda,y.cash,y.dscr,y.cashCoverage,y.aggregate]))]:[]),
    table('Risk and mitigation',['Exposure','Mitigation'],[
     ['Placement interruptions','Confirm contractual scheduling and allow for downtime.'],
     ['Power or water failure','Test backup power, alarms and water storage at commissioning.'],
@@ -207,6 +244,18 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
   rowKinds:Object.fromEntries(rows.flatMap((row,i)=>row[2]?[[i,row[2]]]:[])),
  });
  const hasTermLoan = model.loan>0;
+ const extraPeriods=Array.from({length:Math.max(0,Math.ceil((project.tenure-10)/10))},(_,index)=>
+  model.years.slice(10+index*10,Math.min(20+index*10,project.tenure)));
+ const extendedFinancials=extraPeriods.flatMap(period=>[
+  {title:'Projected Profit and Loss | FY '+period[0].year+' to '+period.at(-1)!.year,tables:[statement('Tenure profit and loss (INR lakh)',[
+   ['Revenue',y=>y.revenue],['Operating expense',y=>y.expense],['EBITDA',y=>y.ebitda,'total'],['Depreciation',y=>y.dep],
+   ['Interest',y=>y.interest],['Tax',y=>y.tax],['Profit after tax',y=>y.profit,'total'],
+  ],period)]},
+  {title:'Projected Balance Sheet | FY '+period[0].year+' to '+period.at(-1)!.year,tables:[balanceSheet(model,period,'FY ')]},
+  {title:'Projected Cash Flow | FY '+period[0].year+' to '+period.at(-1)!.year,tables:[statement('Tenure cash flow (INR lakh)',[
+   ['Opening cash',y=>y.openingCash],['Cash available for debt service',y=>y.cfads],['Debt service',y=>y.service],['Closing cash',y=>y.cash,'total'],
+  ],period)]},
+ ]);
  const yearOpening=(y:Year)=>model.monthly[(y.year-1)*12]?.opening??0;
  const repaymentRows:FinancialRow[]=[
   ['Opening balance',y=>y.year===1?0:yearOpening(y)],
@@ -231,8 +280,8 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
     ['Capacity (birds per batch)',project.capacity],['Annual batches',project.lots],
     ['Mortality (%)',project.mortality],['Average live weight (kg)',project.weight],
     ['Base growing charge (INR/kg)',project.gc],['Growing charge escalation (%)',project.escalation],
-    ['Year 1 operating cost (INR lakh)',project.expenses],['Operating cost escalation (%)',project.inflation],
-    ['Model tax provision (%)',project.tax],['Receivable / inventory / payable days','15 / 7 / 15'],
+    ['Business model',model.businessModel],['Year 1 operating cost (INR lakh)',model.years[0].expense],['Operating cost escalation (%)',project.inflation],
+    ['Model tax provision (%)',project.tax],['Receivable / inventory / payable days',project.workingCapital?[project.workingCapital.delayDays,project.workingCapital.cycleDays,project.workingCapital.creditDays].join(' / '):'15 / 7 / 15'],
     ['Term interest (%)',project.rate],['Tenure / principal moratorium (months)',project.tenure*12+' / '+project.moratorium],
     ['Interest subvention assumed','None in the base projection'],
    ]),
@@ -245,7 +294,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
     ['Security and guarantees','Subject to lender appraisal. '+project.scheme],
    ]),...tables('Machinery and Equipment'),
   ]},
-  {title:'4. Operating Model - Contract Broiler Growing',paragraphs:[
+  {title:'4. Operating Model - Broiler Farming',paragraphs:[
    'Growing charges are earned on live weight lifted under the proposed contract-growing terms.',
   ],tables:[statement('Projected operating drivers',[
    ['Annual batches',()=>project.lots],['Annual placements (birds)',()=>project.capacity*project.lots],
@@ -319,7 +368,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    'To the Branch Manager, '+(project.bank||'____________________')+' | Branch: '+(project.branch||'____________________'),
    'Subject: Term loan proposal for a '+project.capacity.toLocaleString('en-IN')+'-bird EC broiler farm',
    'Dear Sir / Madam,',
-   project.company+' proposes a contract-growing broiler farm at '+project.location+'. The total project investment is INR '+money(model.cost)+' lakh, including a proposed promoter contribution of INR '+money(model.equity)+' lakh.',
+   project.company+' proposes an EC broiler farm at '+project.location+'. The total project investment is INR '+money(model.cost)+' lakh, including a proposed promoter contribution of INR '+money(model.equity)+' lakh.',
    model.loan>0?'We request a term loan of INR '+money(model.loan)+' lakh with '+project.tenure+' years of tenure, including '+project.moratorium+' months of principal moratorium. The projected repayment and supporting financial statements are enclosed.':'The project is modeled with promoter funding. The projected financial statements are enclosed for review.',
    'Yours faithfully,',
    'For '+project.company+'  |  Authorised signatory: ____________________',
@@ -328,19 +377,21 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
   chapter(get('Project Cost and Means of Finance'),'2. Project Cost, Means of Finance and Security'),
   chapter(get('Model Assumptions'),'3. Key Assumptions'),
   {...chapter(get('Projected Profit and Loss'),'4. Operating Statement and Projected Profit and Loss'),
-   tables:[...(get('Projected Profit and Loss').tables??[]),get('Contract Broiler Growing').tables![0]]},
+   tables:[...(get('Projected Profit and Loss').tables??[]),get('Broiler Farming').tables![0]]},
   chapter(get('Projected Balance Sheet'),'5. Projected Balance Sheet'),
   {...chapter(get('Projected Cash Flow'),'6. Projected Cash Flow'),
    tables:[...(get('Projected Cash Flow').tables??[]),...(loan?get('Working Capital Assessment').tables??[]:[])]},
   {...chapter(loan??get('Working Capital Assessment'),'7. '+(loan?'Loan Repayment, DSCR and Key Ratios':'Working Capital Assessment')),
    paragraphs:loan?[...(loan.paragraphs??[]),'Aggregate accounting DSCR: '+model.aggregate?.toFixed(2)+'x | Minimum annual accounting DSCR: '+model.minimum?.toFixed(2)+'x.']:undefined,
    tables:[...(loan?.tables??[]),...(ratios?.tables?.slice(0,1)??[]),...(!loan?get('Working Capital Assessment').tables??[]:[])]},
+  ...(model.workingCapital?[workingCapitalSection(project,model)]:[]),
   chapter(get('Operating and Debt-Service Sensitivity'),'8. Sensitivity Analysis'),
   {title:'9. Subsidy and Interest Subvention',paragraphs:[model.subsidy.applied?'The confirmed upfront grant is modeled as a capital reserve and reduces the opening term loan.':'Projected loan and debt service exclude unconfirmed capital subsidy and interest subvention.'],tables:[
    fields('Appraisal treatment',[...model.subsidy.rows,['Term loan in the projections (INR lakh)',model.loan]]),
   ]},
   chapter(section('Investment Returns'),'10. Projected Investment Returns'),
   chapter(get('Enclosures and Declaration'),'11. Enclosures and Declaration'),
+  ...extendedFinancials,
   ...sections.filter(entry=>entry.title.startsWith('Annexure ')),
  ];
 

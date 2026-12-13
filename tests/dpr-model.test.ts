@@ -165,3 +165,38 @@ test('balance sheet classification and long-tenure repayment reconcile in both r
  assert.equal(annual[1].headers.at(-1),'FY 17');
  assert.ok(Math.abs(principal.reduce<number>((sum,value)=>sum+Number(value),0)-model.loan)<1e-9);
 });
+
+test('final cost template reconciles per-lot and annual working capital in all three farming models',async()=>{
+ const {newProject,restoreProject}=await import('../src/features/dpr/model');
+ const contract=newProject();
+ const base=calculate(contract);
+ const close=(actual:number,expected:number)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' != '+expected);
+ close(base.capex,119.5);
+ close(base.cost,124.5);
+ close(base.openingWorking,5);
+ close(base.workingCapital!.feedKg,75240);
+ close(base.workingCapital!.base.integrator,37.5912);
+ close(base.workingCapital!.grossProvision,42.5912);
+ close(base.years[0].revenue,47.88);
+ close(base.years[0].expense,21);
+ close(base.years[0].ebitda,26.88);
+ const saved=restoreProject(JSON.parse(JSON.stringify(contract)));
+ assert.deepEqual(saved,contract);
+ const independent=calculate({...contract,workingCapital:{...contract.workingCapital!,model:'independent',marketPrice:100}});
+ close(independent.workingCapital!.assessed,46.67988);
+ close(independent.cost,166.5);
+ close(independent.years[0].revenue,319.2);
+ close(independent.years[0].expense,284.1384);
+ close(independent.workingCapital!.base.integrator,0);
+ const hybrid=calculate({...contract,workingCapital:{...contract.workingCapital!,model:'hybrid',marketPrice:100}});
+ close(hybrid.years[0].revenue,183.54);
+ close(hybrid.years[0].expense,152.5692);
+ for(const model of [base,independent,hybrid]){
+  close(model.equity+model.loan+model.subsidy.applied,model.cost);
+  close(model.monthly.reduce((sum,row)=>sum+row.principal,0),model.loan);
+  for(const year of model.years){
+   close(year.check,0);
+   close(year.cash,year.openingCash+year.cfads-year.service);
+  }
+ }
+});

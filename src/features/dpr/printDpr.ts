@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import type { Dpr } from './model';
-import { bankReportSections, type Cell, type Model, type Table } from './report';
+import { bankReportSections, reportSections, workingCapitalSection, type Cell, type Model, type Table } from './report';
 
 
 const navy = '#193958';
@@ -20,7 +20,9 @@ export function reportFilename(project: Dpr, date: string) {
  return `${slug(project.company)||'AKBS'}_${slug(project.bank)||'Bank-Pending'}_DPR_${date}.pdf`;
 }
 
-export function generateDpr(project: Dpr, model: Model, options: { version: string; date: string; crossSection?: Uint8Array }) {
+export function generateDpr(project: Dpr, model: Model, options: { version: string; date: string; crossSection?: Uint8Array; report?:'working'|'capital'|'finance'|'repayment'|'subsidy' }) {
+ const reportTitles={working:'WORKING CAPITAL ASSESSMENT',capital:'CAPITAL EXPENDITURE REPORT',finance:'FIVE-YEAR FINANCIAL PROJECTION',repayment:'REPAYMENT AND DSCR REPORT',subsidy:'SUBSIDY ASSESSMENT'};
+ const coverTitle=options.report?reportTitles[options.report]:'TERM LOAN PROPOSAL AND FINANCIAL PROJECTIONS';
  const doc = new jsPDF({compress:true, format:'a4', unit:'mm', orientation:'landscape'});
  doc.setProperties({title:project.company+' | Detailed Project Report',author:project.prepared,subject:'Indicative poultry project appraisal'});
  let pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
@@ -160,12 +162,12 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
  }
 
  doc.setFillColor(gold).rect(margin,22,44,.7,'F');
- write('TERM LOAN PROPOSAL AND FINANCIAL PROJECTIONS',margin,32,22,true,navy);
+ write(coverTitle,margin,32,22,true,navy);
  wrapped(project.bank?'Submitted to '+project.bank:'Proposed lender to be confirmed',pageWidth-2*margin,11)
   .slice(0,2).forEach((line,i)=>write(line,margin,40+5*i,11));
  wrapped(project.company,pageWidth-2*margin,16,true)
   .slice(0,2).forEach((line,i)=>write(line,margin,56+6*i,16,true,navy));
- write(project.capacity.toLocaleString('en-IN')+'-bird environment-controlled broiler farm | Contract growing',margin,69,10);
+ write(project.capacity.toLocaleString('en-IN')+'-bird EC broiler farm | '+model.businessModel,margin,69,10);
  const coverMetric=(value:number|null)=>value===null?'Not applicable':value.toFixed(2)+'x';
  y=79;
  grid({title:'Proposal at a glance',headers:['Particulars','Details'],rows:[
@@ -179,7 +181,14 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
  wrapped('Prepared by '+project.prepared+' | '+options.date+' | '+options.version,pageWidth-2*margin,9)
   .forEach(line=>{available(5);write(line,margin,y,9);y+=5;});
 
- for (const section of bankReportSections(project,model)) {
+ const bank=bankReportSections(project,model);
+ const standard=reportSections(project,model);
+ const selected=options.report==='working'?[workingCapitalSection(project,model)]:
+  options.report==='capital'?bank.filter(s=>s.title.includes('Project Cost, Means of Finance')):
+  options.report==='finance'?standard.filter(s=>s.title.startsWith('Five-Year')||s.title==='Investment Returns'||s.title==='DSCR and Financial Ratios'):
+  options.report==='repayment'?bank.filter(s=>s.title.startsWith('7.')||s.title.startsWith('Annexure B.')):
+  options.report==='subsidy'?bank.filter(s=>s.title.includes('Subsidy and Interest Subvention')):bank;
+ for (const section of selected) {
   sectionTitle=section.title;
   newPage();
   section.paragraphs?.forEach(paragraph);

@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { secureRequest } from '../../lib/secureRequest';
-import { calculate, defaults, restoreProject, type Dpr } from './model';
+import { applyFinalBudget, calculate, newProject, restoreProject, type Dpr } from './model';
 import { noSubsidy, subsidySchemes, type SubsidyInput } from './subsidy';
+import { WorkingCapitalPanel } from './WorkingCapitalPanel';
 import { reportSections, type Table } from './report';
 import './studio.css';
 
@@ -19,8 +20,9 @@ const headings:Record<DprTab,[string,string]> = {
  'Executive Summary':['Executive Summary Dashboard','Project overview, financial projections and bank appraisal highlights.'],
  'Company & Promoters':['Company & Promoters','Business profile, promoter details and documentation for bank appraisal.'],
  'Farm Infrastructure':['Farm Infrastructure & Architectural Plan','Layout, design, equipment and construction costs for the proposed EC broiler farm.'],
- 'Business Model':['Contract Growing Business Model','Proposed integration, operating workflow and batch economics.'],
- 'Financial Projections':['Financial Projections (5-Year)','Projected performance under the contract growing model.'],
+ 'Business Model':['Poultry Farming Business Model','Proposed integration, operating workflow and batch economics.'],
+ 'Financial Projections':['Financial Projections (5-Year)','Projected performance under the selected farming model.'],
+ 'Working Capital Analysis':['Working Capital Analysis','Assess batch costs, funding responsibilities and liquidity.'],
  'Debt & Repayment':['Debt & Repayment Plan','Term loan structure, repayment schedules and debt service coverage.'],
  'Risk & Sensitivity':['Risk & Sensitivity Analysis','Impact of growing-charge changes and key project risks.'],
  'Subsidy':['Subsidy & Interest Subvention','Configure the scheme and its treatment in the bank appraisal.'],
@@ -59,8 +61,8 @@ function ReportTable({table,financial=false}:{table:Table;financial?:boolean}) {
 }
 
 export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;onDirtyChange:(dirty:boolean)=>void}) {
- const [project,setProject] = useState(()=>structuredClone(defaults));
- const [saved,setSaved] = useState(()=>JSON.stringify(defaults));
+ const [project,setProject] = useState(newProject);
+ const [saved,setSaved] = useState(()=>JSON.stringify(newProject()));
  const [projects,setProjects] = useState<SavedProject[]>([]);
  const [selected,setSelected] = useState<Pick<SavedProject,'id'|'version'>|null>(null);
  const [statement,setStatement] = useState(0);
@@ -167,7 +169,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
   finally {setSaving(false);}
  }
 
- async function pdf(action:'download'|'preview'|'print'|'dashboard') {
+ async function pdf(action:'download'|'preview'|'print'|'dashboard'|'working'|'capital'|'finance'|'repayment'|'subsidy') {
   if(!model || pdfBusy) return;
   const printWindow = action==='print'?window.open('','_blank'):null;
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
@@ -183,11 +185,13 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     import('./printDpr'),fetch('/images/akbs/dpr-cross-section.jpg'),
    ]);
    const {generateDpr,reportFilename}=exporter;
+   const report=action==='working'||action==='capital'||action==='finance'||action==='repayment'||action==='subsidy'?action:undefined;
    const doc = generateDpr(project,model,{
+    report,
     date,version:dirty||!selected?'Draft':String(selected.version),
     crossSection:crossSection.ok?new Uint8Array(await crossSection.arrayBuffer()):undefined,
    });
-   if(action==='download') doc.save(reportFilename(project,date));
+   if(action==='download'||report) doc.save((report?report+'_':'')+reportFilename(project,date));
    else if(action==='print'&&printWindow) {
     doc.autoPrint();
     const url = URL.createObjectURL(doc.output('blob'));
@@ -264,6 +268,12 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       ?<iframe className="dpr-preview" title="Executive Dashboard PDF preview" src={executivePreview}/>
       :<p role="status">Preparing executive preview…</p>}
     </Panel>}
+    {tab==='Working Capital Analysis'&&<WorkingCapitalPanel project={project} model={model}
+     onChange={value=>update('workingCapital',value)} onDownload={()=>void pdf('working')}
+     onApply={()=>{if(window.confirm('Apply the final costing template to this draft? Existing project identity, bank and promoter details will be retained.'))
+      setProject(previous=>applyFinalBudget(previous));}}/>}
+    {model&&(['Farm Infrastructure','Financial Projections','Debt & Repayment','Subsidy'] as const).some(name=>name===tab)&&
+     <div className="dpr-switch"><button disabled={pdfBusy} onClick={()=>void pdf(tab==='Farm Infrastructure'?'capital':tab==='Financial Projections'?'finance':tab==='Debt & Repayment'?'repayment':'subsidy')}>Download {tab==='Farm Infrastructure'?'Capital Expenditure':tab==='Financial Projections'?'Five-Year Financial Projection':tab==='Debt & Repayment'?'Repayment and DSCR':'Subsidy Assessment'} PDF</button></div>}
     {tab==='Subsidy'&&<div className="dpr-grid dpr-pair">
      <Panel title="Scheme Details"><div className="dpr-fields">
       <label>Scheme<select value={project.subsidy.scheme} onChange={event=>{
@@ -282,6 +292,10 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
         onChange={event=>update('subsidy',{...project.subsidy,rate:Number(event.target.value)})}/></label>
        <label>{project.subsidy.scheme==='capital'?'Eligible fixed investment (INR lakh)':'Eligible opening loan balance (INR lakh)'}<input type="number" min="0" step="any" value={project.subsidy.eligibleCost}
         onChange={event=>update('subsidy',{...project.subsidy,eligibleCost:Number(event.target.value)})}/></label>
+       <label>Expected subsidy disbursement<input type="date" value={project.subsidy.expectedDate??''}
+        onChange={event=>update('subsidy',{...project.subsidy,expectedDate:event.target.value})}/></label>
+       <label>Sanction reference<input value={project.subsidy.sanctionReference??''}
+        onChange={event=>update('subsidy',{...project.subsidy,sanctionReference:event.target.value})}/></label>
        {project.subsidy.scheme==='capital'&&<label><input type="checkbox" checked={project.subsidy.confirmedUpfront}
         onChange={event=>update('subsidy',{...project.subsidy,confirmedUpfront:event.target.checked})}/> Lender confirmed subsidy as upfront funding</label>}
       </>}
@@ -303,7 +317,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     </select>
     <button disabled={saving} onClick={()=>{
      if(dirty&&!window.confirm('Discard unsaved changes?'))return;
-     setProject(structuredClone(defaults));setSaved(JSON.stringify(defaults));setSelected(null);setNotice('');
+     setProject(newProject());setSaved(JSON.stringify(newProject()));setSelected(null);setNotice('');
     }}>New DPR</button>
     <button disabled={!model||saving} onClick={()=>void save(true)}>Duplicate DPR</button>
     <button disabled={saving} onClick={()=>void reload().catch(error=>setNotice(message(error)))}>Refresh projects</button>
@@ -329,7 +343,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     {tab==='Company & Promoters'&&<div className="dpr-switch"><button aria-expanded={documents} onClick={()=>setDocuments(!documents)}>{documents?'Hide':'Show'} appraisal documents and project details</button></div>}
     <Suspense fallback={<p role="status">Loading section…</p>}>
      {tab==='Farm Infrastructure'&&<FarmInfrastructure p={project} m={model}/>}
-     {tab==='Business Model'&&model&&<BusinessJourney p={project} m={model}/>}
+     {tab==='Business Model'&&model&&(!project.workingCapital||project.workingCapital.model==='contract')&&<BusinessJourney p={project} m={model}/>}
     </Suspense>
     {tab!=='Financial Projections'&&visible.map(section=><div className="dpr-report-section" key={section.title}>
      {section.tables?.map(table=><ReportTable key={table.title} table={table}/>)}
@@ -372,13 +386,13 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       }}/></label>
       <button disabled={saving} onClick={()=>{
        if (!window.confirm('Create an unsaved copy using the standard AKBS technical and financial assumptions?')) return;
-       setProject({...structuredClone(defaults),...Object.fromEntries(basicFields.map(([key])=>[key,project[key]])),directors:structuredClone(project.directors),margin:project.margin});
+       setProject({...newProject(),...Object.fromEntries(basicFields.map(([key])=>[key,project[key]])),directors:structuredClone(project.directors),margin:project.margin});
        setSelected(null);setSaved('');setNotice('Standard template applied to a new unsaved copy.');
       }}>Apply standard template to copy</button>
      </div></section>
      <section className="dpr-panel"><button aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>Advanced Settings</button>
       {advanced&&<>
-       <div className="dpr-fields">{advancedFields.map(([key,label])=>input(key,label))}</div>
+       <div className="dpr-fields">{advancedFields.filter(([key])=>!project.workingCapital||(key!=='expenses'&&key!=='working')).map(([key,label])=>input(key,label))}</div>
        <h3>Capital Cost &amp; Depreciation</h3>
        <div className="dpr-table dpr-cost-table" tabIndex={0} aria-label="Capital cost and depreciation">
         <table>
@@ -390,7 +404,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
          </tr>)}</tbody>
          <tfoot>
           <tr><th scope="row">Capital expenditure subtotal</th><td>{money(project.items.reduce((sum,item)=>sum+item.cost,0))}</td><td>—</td></tr>
-          <tr><th scope="row">Opening working cash</th><td>{money(project.working)}</td><td>—</td></tr>
+          <tr><th scope="row">Opening working cash</th><td>{money(model?.openingWorking??project.working)}</td><td>—</td></tr>
           <tr><th scope="row">Total project cost</th><td>{model?money(model.cost):'—'}</td><td>—</td></tr>
          </tfoot>
         </table>

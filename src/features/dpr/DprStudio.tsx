@@ -123,16 +123,14 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
   setPdfBusy(true);
   try {
-   const [exporter,response,exterior,crossSection] = await Promise.all([
-    import('./printDpr'),fetch(logo),fetch('/images/akbs/dpr-infrastructure.jpg'),fetch('/images/akbs/dpr-cross-section.jpg'),
+   const [exporter,crossSection] = await Promise.all([
+    import('./printDpr'),fetch('/images/akbs/dpr-cross-section.jpg'),
    ]);
    const {generateDpr,reportFilename}=exporter;
-   if(!response.ok)throw Error('The AKBS logo could not load.');
    const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const doc = generateDpr(project,model,{
-    logo:new Uint8Array(await response.arrayBuffer()),date,version:dirty||!selected?'Draft':String(selected.version),
+    date,version:dirty||!selected?'Draft':String(selected.version),
     crossSection:crossSection.ok?new Uint8Array(await crossSection.arrayBuffer()):undefined,
-    exterior:exterior.ok&&project.length===300&&project.width===45?new Uint8Array(await exterior.arrayBuffer()):undefined,
    });
    if(action==='download') doc.save(reportFilename(project,date));
    else if(action==='print'&&printWindow) {

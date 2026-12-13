@@ -54,15 +54,13 @@ test('bank DPR retains the required financial statements and separates loan sche
  assert.ok(!bankReportSections(equityFunded,calculate(equityFunded)).some(section=>section.title.includes('Loan Repayment')));
 });
 
-test('bank DPR exports a consistent A4 portrait packet',async()=>{
- const {readFileSync}=await import('node:fs');
+test('bank DPR exports an A4 portrait cover and landscape appraisal schedules',async()=>{
  const {generateDpr}=await import('../src/features/dpr/printDpr');
- const logo=readFileSync(new URL('../public/akbs-quotation-logo.jpg',import.meta.url));
- const doc=generateDpr(defaults,calculate(defaults),{logo,version:'Draft',date:'2026-12-13'});
+ const doc=generateDpr(defaults,calculate(defaults),{version:'Draft',date:'2026-12-13'});
  for(let page=1;page<=doc.getNumberOfPages();page++){
   doc.setPage(page);
-  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-210)<0.05);
-  assert.ok(Math.abs(doc.internal.pageSize.getHeight()-297)<0.05);
+  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-(page===1?210:297))<0.05);
+  assert.ok(Math.abs(doc.internal.pageSize.getHeight()-(page===1?297:210))<0.05);
  }
  assert.ok(doc.getNumberOfPages()>1);
 });
@@ -83,7 +81,10 @@ test('bank DPR statements reconcile to the model for the base and a funding-shor
    assert.equal(row('Projected Balance Sheet','Cash and bank balances')?.[col],Math.max(0,year.cash));
   }
   const annual=report.find(section=>section.title.endsWith('Loan Repayment')&&!section.title.startsWith('Annexure'))?.tables?.[1];
-  assert.equal(annual?.rows.at(-1)?.[5],0);
-  assert.ok(Math.abs(Number(annual?.rows.at(-1)?.[2])-model.loan)<1e-8);
+  const closing=annual?.rows.find(cells=>cells[0]==='Closing balance');
+  const principal=annual?.rows.find(cells=>cells[0]==='Less: principal repaid');
+  assert.equal(closing?.at(-1),0);
+  assert.equal(annual?.headers.length,11);
+  assert.ok(Math.abs((principal?.slice(1).reduce<number>((sum,value)=>sum+Number(value),0)??0)-model.loan)<1e-8);
  }
 });

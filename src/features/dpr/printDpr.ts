@@ -3,9 +3,9 @@ import type { Dpr } from './model';
 import { bankReportSections, type Cell, type Model, type Table } from './report';
 
 
-const navy = '#10372a';
-const emerald = '#08765c';
-const gold = '#bd9550';
+const navy = '#193958';
+const emerald = '#244d6f';
+const gold = '#ddb02b';
 const ink = '#18334a';
 const margin = 15;
 
@@ -20,11 +20,11 @@ export function reportFilename(project: Dpr, date: string) {
  return `${slug(project.company)||'AKBS'}_${slug(project.bank)||'Bank-Pending'}_DPR_${date}.pdf`;
 }
 
-export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Array; version: string; date: string; exterior?: Uint8Array; crossSection?: Uint8Array }) {
+export function generateDpr(project: Dpr, model: Model, options: { version: string; date: string; crossSection?: Uint8Array }) {
  const doc = new jsPDF({compress:true, format:'a4', unit:'mm'});
  doc.setProperties({title:project.company+' | Detailed Project Report',author:project.prepared,subject:'Indicative poultry project appraisal'});
- const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
- const bottom=pageHeight-19;
+ let pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
+ let bottom=pageHeight-19;
  let y=0;
  let sectionTitle = 'Detailed Project Report';
 
@@ -33,29 +33,23 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   doc.text(clean(value),x,at);
  }
 
- function header() {
-  doc.setFillColor(navy).rect(0,0,pageWidth,17,'F');
-  doc.setFillColor(gold).rect(0,17,pageWidth,0.65,'F');
-  const runningTitle=wrapped(project.company+'  /  PROJECT APPRAISAL',pageWidth-2*margin,10,true)[0];
-  write(runningTitle,margin,11,10,true,'#ffffff');
-  y = 27;
- }
-
  function wrapped(value: Cell, width: number, size: number, bold = false): string[] {
   doc.setFont('helvetica',bold?'bold':'normal').setFontSize(size);
   return doc.splitTextToSize(clean(value),width);
  }
 
- function headingLines(title:string) {return wrapped(title,pageWidth-2*margin,18,true);}
- function heading(title: string) {
-  headingLines(title).forEach(line=>{write(line,margin,y,18,true,navy);y+=7.5;});
-  y+=2;
- }
-
  function newPage(continued = false) {
-  doc.addPage('a4','portrait');
-  header();
-  if (continued) heading(sectionTitle+' (continued)');
+  doc.addPage('a4','landscape');
+  pageWidth=doc.internal.pageSize.getWidth();
+  pageHeight=doc.internal.pageSize.getHeight();
+  bottom=pageHeight-17;
+  const heading=wrapped(sectionTitle+(continued?' (continued)':''),pageWidth-2*margin,16,true);
+  const bandHeight=19+heading.length*7;
+  doc.setFillColor(navy).rect(0,0,pageWidth,bandHeight,'F');
+  doc.setFillColor(gold).rect(0,bandHeight,pageWidth,1,'F');
+  heading.forEach((line,i)=>write(line,margin,12+7*i,16,true,'#ffffff'));
+  write('Bank appraisal annexure  |  Figures in INR lakh unless stated otherwise',margin,bandHeight-6,8,false,'#e3edf5');
+  y=bandHeight+8;
  }
 
  function available(height: number) {
@@ -75,6 +69,7 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   const width=pageWidth-2*margin;
   if(table.headers.length===2)return [width*.36,width*.64];
   if(table.headers[0]==='Item'&&table.headers.length===3)return [width*.52,width*.22,width*.26];
+  if(table.headers[1]?.startsWith('FY '))return [width*.25,...table.headers.slice(1).map(()=>width*.75/(table.headers.length-1))];
   const primary=table.headers[0]==='Month'||table.headers[0]==='Year'||table.headers[0].startsWith('GC (')?width*.13:width*.30;
   return [primary,...table.headers.slice(1).map(()=> (width-primary)/(table.headers.length-1))];
  }
@@ -82,7 +77,7 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
  function layout(table:Table) {
   const widths=columnWidths(table);
   const lineHeight=4, padding=table.headers[0]==='Month'?1.5:2;
-  const fontSize=table.headers.length>=7?8.5:9.5;
+  const fontSize=table.headers.length>=10?8.1:table.headers.length>=7?8.5:9.5;
   const split=(row:Cell[],bold=false)=>row.map((cell,i)=>wrapped(cell,widths[i]-5,fontSize,bold));
   const height=(cells:string[][])=>Math.max(1,...cells.map(cell=>cell.length))*lineHeight+padding;
   const labels=split(table.headers,true);
@@ -100,7 +95,7 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
    const h=height(cells);
    const kind=headerRow?undefined:table.rowKinds?.[index];
    const bold=headerRow||Boolean(kind);
-   doc.setFillColor(headerRow?navy:kind==='group'?'#e7f1ec':kind==='total'?'#dcebe2':index%2===0?'#f3f7f5':'#ffffff').rect(margin,y,width,h,'F');
+   doc.setFillColor(headerRow?navy:kind==='group'?'#e5eef5':kind==='total'?'#dbede7':index%2===0?'#f1f5f9':'#ffffff').rect(margin,y,width,h,'F');
    if(kind==='total')doc.setDrawColor('#adc7b9').setLineWidth(.22).line(margin,y,margin+width,y);
    let x=margin;
    cells.forEach((lines,i)=>{
@@ -121,7 +116,7 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   tableHeader();
   rows.forEach((cells,i)=>{
    const lineCount=Math.max(1,...cells.map(cell=>cell.length));
-   const maxLines=Math.max(1,Math.floor((bottom-42-headerHeight)/lineHeight)-1);
+   const maxLines=Math.max(1,Math.floor((bottom-52-headerHeight)/lineHeight)-1);
    for(let offset=0;offset<lineCount;offset+=maxLines){
     const slice=cells.map(cell=>cell.slice(offset,offset+maxLines));
     if(y+height(slice)>bottom){newPage(true);tableHeader();}
@@ -131,25 +126,12 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   y+=7;
  }
 
- function photo(data:Uint8Array,caption:string,maxHeight:number) {
-  const image=doc.getImageProperties(data);
-  const width=Math.min(pageWidth-2*margin,maxHeight*image.width/image.height);
-  const height=width*image.height/image.width;
-  available(height+13);
-  doc.addImage(data,'JPEG',(pageWidth-width)/2,y,width,height);
-  y+=height+5;
-  for(const line of wrapped(caption,pageWidth-2*margin,8)) {
-   write(line,margin,y,8);
-   y+=4;
-  }
-  y+=4;
- }
-
  function planDiagram() {
   available(103);
-  const x=margin+12,w=pageWidth-2*margin-30,top=y;
-  write('A1. Shed plan - schematic, not to scale',margin,top,12,true,emerald);
-  doc.setFillColor('#f0f6f2').roundedRect(margin,top+6,pageWidth-2*margin,76,2,2,'F');
+  const width=options.crossSection?(pageWidth-2*margin-10)/2:pageWidth-2*margin;
+  const x=margin+7,w=width-25,top=y;
+  write('A1. Shed plan (schematic)',margin,top,11,true,emerald);
+  doc.setFillColor('#f0f6f2').roundedRect(margin,top+6,width,76,2,2,'F');
   doc.setDrawColor(ink).setLineWidth(.3);
   doc.line(x,top+18,x+w,top+18).line(x,top+15,x,top+21).line(x+w,top+15,x+w,top+21);
   write(project.length+' ft  |  overall shed length',x+w/2-26,top+15,9,true);
@@ -167,47 +149,60 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   write('Gold: feeder lines   |   Blue: drinker lines   |   Green: airflow',x,top+76,8);
   write('Shed: '+project.length+' x '+project.width+' ft    |    Footprint: '+(project.length*project.width).toLocaleString('en-IN')+' sq ft',margin,top+91,9,true);
   write('Capacity: '+project.capacity.toLocaleString('en-IN')+' birds per batch',margin,top+97,9);
-  y+=105;
   if(options.crossSection){
-   available(75);
-   write('A2. Indicative shed cross-section',margin,y,12,true,emerald);
-   y+=6;
-   photo(options.crossSection,'Insulated roofing, suspended feed and drinker lines, and litter over concrete flooring.',58);
+   const left=margin+width+10, image=doc.getImageProperties(options.crossSection);
+   const imageHeight=width*image.height/image.width;
+   write('A2. Indicative cross-section',left,top,11,true,emerald);
+   doc.addImage(options.crossSection,'JPEG',left,top+6,width,imageHeight);
+   wrapped('Insulated roof, suspended feeding and drinker lines, and concrete floor with litter.',width,8)
+    .forEach((line,i)=>write(line,left,top+12+imageHeight+4*i,8));
   }
+  y+=105;
  }
 
- header();
- const logoSize = doc.getImageProperties(options.logo);
- const logoHeight = Math.min(25,55*logoSize.height/logoSize.width);
- doc.addImage(options.logo,'JPEG',margin,y,logoHeight*logoSize.width/logoSize.height,logoHeight);
- y+=logoHeight+11;
- write('DETAILED PROJECT REPORT',margin,y,12,true,emerald);
- y+=11;
- heading(project.company);
- paragraph('Fully Automatic Environment Controlled Broiler Poultry Farm');
- paragraph(project.capacity.toLocaleString('en-IN')+' birds per batch  |  '+project.location);
- if(options.exterior)photo(options.exterior,'Conceptual exterior. Subject to engineering and lender approval.',55);
- grid({title:'Indicative credit proposal',headers:['Particulars','Details'],rows:[
-  ['Prepared for',[project.bank,project.branch].filter(Boolean).join(' / ')||'Proposed lender'],['Prepared by',project.prepared],
-  ['Total project cost (INR lakh)',model.cost],['Proposed term loan (INR lakh)',model.loan],['Promoter margin (INR lakh)',model.equity],
-  ['Report date / version',options.date+' / '+options.version],['Status','Indicative appraisal'],
- ]});
+ // The cover follows the reference's portrait format; the appraisal schedules are landscape.
+ doc.setFillColor(navy).rect(0,0,pageWidth,pageHeight,'F');
+ doc.setFillColor('#24587f').circle(pageWidth,14,45,'F');
+ doc.setFillColor(gold).rect(margin,34,42,2,'F');
+ write('FINANCIAL PROJECTIONS',margin,50,22,true,'#ffffff');
+ const proposal=project.bank?project.bank+' Term Loan Proposal':'Term Loan Proposal for Bank Appraisal';
+ write(proposal,margin,61,11,false,'#dceaf5');
+ y=77;
+ for(const line of wrapped(project.company,pageWidth-2*margin,17,true)){
+  write(line,margin,y,17,true,'#ffffff');y+=7;
+ }
+ for(const line of wrapped(project.capacity.toLocaleString('en-IN')+'-bird environment-controlled broiler farm',pageWidth-2*margin,9)){
+  write(line,margin,y,9,false,'#dceaf5');y+=5;
+ }
+ y+=4;
+ const cover:Cell[][]=[
+  ['Applicant',project.company],...(project.cin.trim()?[['CIN',project.cin]]:[]),
+  ['Location',project.location],['Proposed integrator',project.integrator],
+  ['Project cost (INR lakh)',model.cost],['Term loan requested (INR lakh)',model.loan],
+  ['Promoter contribution (INR lakh)',model.equity],['Report date / version',options.date+' / '+options.version],
+ ];
+ for(const [label,value] of cover){
+  const left=wrapped(label,54,9,true),right=wrapped(value,pageWidth-2*margin-64,9);
+  const height=Math.max(left.length,right.length)*4.3+4;
+  if(y+height>220)break; // Keep the credit summary and footer on the cover.
+  doc.setFillColor('#214666').setDrawColor('#648099').setLineWidth(.2).rect(margin,y,pageWidth-2*margin,height,'FD');
+  doc.line(margin+58,y,margin+58,y+height);
+  left.forEach((line,i)=>write(line,margin+3,y+5+4.3*i,9,true,'#e3edf5'));
+  right.forEach((line,i)=>write(line,margin+61,y+5+4.3*i,9,false,'#ffffff'));
+  y+=height;
+ }
+ doc.setFillColor('#fcf4dc').roundedRect(margin,228,pageWidth-2*margin,25,2,2,'F');
+ write('BASE CASE CREDIT SUMMARY',margin+5,236,9,true,navy);
+ const coverMetric=(value:number|null)=>value===null?'Not applicable':value.toFixed(2)+'x';
+ write('Aggregate DSCR: '+coverMetric(model.aggregate),margin+5,246,9,true,navy);
+ write('Minimum DSCR: '+coverMetric(model.minimum),margin+88,246,9,true,navy);
+ write(wrapped('Prepared by '+project.prepared,pageWidth-2*margin,8)[0],margin,269,8,false,'#e3edf5');
 
  for (const section of bankReportSections(project,model)) {
-  const plan=section.title.startsWith('Annexure A.');
-  const annexure=section.title.startsWith('Annexure B.');
-  const tables=(section.tables??[]).map(layout);
-  const paragraphs=(section.paragraphs??[]).reduce((sum,value)=>sum+wrapped(value,pageWidth-2*margin,11).length*5.5+3,0);
-  const titleHeight=headingLines(section.title).length*7.5+2;
-  const blockHeight=titleHeight+paragraphs+tables.reduce((sum,table)=>sum+table.headerHeight+table.rowHeight+7,0)+(plan?68:0);
-  const first=tables[0];
-  const openingHeight=titleHeight+paragraphs+(first?first.headerHeight+(first.rows[0]?Math.min(first.height(first.rows[0]),24):0):0);
-  const needsPage=section.startPage||section.title.startsWith('1.')||annexure||y+Math.min(blockHeight,bottom-27)>bottom||y+Math.min(openingHeight,bottom-27)>bottom;
   sectionTitle=section.title;
-  if(needsPage)newPage();
-  heading(sectionTitle);
+  newPage();
   section.paragraphs?.forEach(paragraph);
-  if(plan)planDiagram();
+  if(sectionTitle.startsWith('Annexure A.'))planDiagram();
   section.tables?.forEach(grid);
  }
 
@@ -215,10 +210,11 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
  for (let page=1;page<=pages;page++) {
   doc.setPage(page);
   const width = doc.internal.pageSize.getWidth(), height = doc.internal.pageSize.getHeight();
-  doc.setDrawColor(gold).line(margin,height-15,width-margin,height-15);
+  doc.setDrawColor(page===1?'#648099':'#c6d4df').line(margin,height-13,width-margin,height-13);
   const footer = wrapped(project.prepared+'  |  Indicative appraisal',width-2*margin-30,8)[0];
-  write(footer,margin,height-9,8);
-  write(page+' / '+pages,width-margin-15,height-9,8);
+  const color=page===1?'#e3edf5':ink;
+  write(footer,margin,height-8,8,false,color);
+  write(page+' / '+pages,width-margin-15,height-8,8,false,color);
  }
  return doc;
 }

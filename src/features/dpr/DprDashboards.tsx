@@ -1,3 +1,4 @@
+import { statementCharts, type Statement } from './statementCharts';
 import { Building2, ChartNoAxesCombined, Coins, Landmark, Layers3, ShieldCheck, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Bars, Funding, Panel, Rows, money, f } from './ExecutiveSummary';
@@ -7,7 +8,9 @@ import type { DprTab } from './navigation';
 type Model = ReturnType<typeof calculate>;
 const whole = (value:number)=>value.toLocaleString('en-IN',{maximumFractionDigits:0});
 const ratio = (value:number|null)=>value===null?'—':f(value)+'×';
-export const farmImage = '/images/akbs/dpr-farm-concept.webp';
+export function farmIllustration(p:Dpr) {
+ return p.length===300&&p.width===45 ? '/images/akbs/dpr-infrastructure.jpg' : '/images/akbs/dpr-farm-concept.webp';
+}
 
 export function Metrics({values}:{values:[string,ReactNode][]}) {
  const icons=[Coins,ChartNoAxesCombined,TrendingUp,ShieldCheck,Landmark,Layers3];
@@ -31,7 +34,7 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
  const margin=years.map(y=>y.revenue?100*y.ebitda/y.revenue:0);
  if(tab==='Executive Summary')return <>
   <div className="dpr-grid dpr-overview">
-   <img className="dpr-farm-cover" src={farmImage} alt="Conceptual exterior of the proposed AKBS broiler farm"/>
+   <img className="dpr-farm-cover" src='/images/akbs/dpr-farm-concept.webp' alt="Conceptual exterior of the proposed AKBS broiler farm" width={469} height={216}/>
    <Panel title="Project Snapshot"><Rows rows={[
     ['Project type','Fully automatic EC broiler poultry farm'],['Capacity',whole(p.capacity)+' birds per batch'],
     ['Shed dimension',p.length+' × '+p.width+' ft ('+whole(p.length*p.width)+' sq.ft.)'],
@@ -97,11 +100,53 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
  return null;
 }
 
-export function FinancialCharts({m}:{m:Model}) {
- const years=m.years.slice(0,5),labels=years.map(y=>'Year '+y.year);
- return <div className="dpr-grid dpr-three">
-  <Panel title="Net Profit (₹ Lakh)"><Bars values={years.map(y=>y.profit)} labels={labels}/></Panel>
-  <Panel title="EBITDA (₹ Lakh)"><Bars values={years.map(y=>y.ebitda)} labels={labels} color="#b88b17"/></Panel>
-  <Panel title="Cash Balance (₹ Lakh)"><Bars values={years.map(y=>y.cash)} labels={labels} color="#167f68"/></Panel>
+export function FinancialCharts({m,statement}:{m:Model;statement:Statement}) {
+ const colors=['#087044','#b88b17','#167f68'];
+ return <div className="dpr-grid dpr-three" aria-label={statement+' charts'}>
+  {statementCharts(statement,m).map(({title,unit,points},i)=>{
+   const available=points.flatMap(({label,value})=>value===null?[]:[{label,value}]);
+   return <Panel key={title} title={title+' ('+unit+')'}>
+    {available.length?<Bars values={available.map(point=>point.value)} labels={available.map(point=>point.label)} color={colors[i]} suffix={unit==='₹ Lakh'?' lakh':unit}/>:<p>Ratio unavailable under the current assumptions.</p>}
+    {available.length>0&&available.length<points.length&&<small>Unavailable: {points.filter(point=>point.value===null).map(point=>point.label).join(', ')}</small>}
+   </Panel>;
+  })}
  </div>;
+}
+
+export function FinancialInsights({p,m,statement,notes}:{
+ p:Dpr;m:Model;statement:Statement;notes?:string[];
+}) {
+ const first=m.years[0],last=m.years[4];
+ const points:Record<Statement,[string,ReactNode][]> = {
+  'Five-Year Profit and Loss': [
+   ['Year 1 growing-charge revenue',money(first.revenue)],
+   ['Year 1 operating expenses',money(first.expense)],
+   ['EBITDA margin, Year 1 to Year 5',first.revenue&&last.revenue?f(100*first.ebitda/first.revenue)+'% to '+f(100*last.ebitda/last.revenue)+'%':'—'],
+   ['Net profit, Year 1 to Year 5',money(first.profit)+' to '+money(last.profit)],
+  ],
+  'Five-Year Balance Sheet': [
+   ['Year 5 total assets',money(last.assets)],['Year 5 net worth',money(last.netWorth)],
+   ['Year 5 outstanding term loan',money(last.closing)],
+  ],
+  'Five-Year Cash Flow': [
+   ['Year 1 cash available for debt service',money(first.cfads)],
+   ['Year 1 debt service',money(first.service)],['Year 1 cash after debt service',money(first.cfads-first.service)],
+   ['Closing cash, Year 1 to Year 5',money(first.cash)+' to '+money(last.cash)],
+  ],
+  'Working Capital': [
+   ['Opening working cash',money(p.working)],['Year 1 net working capital',money(first.nwc)],
+   ['Year 5 net working capital',money(last.nwc)],
+  ],
+  'DSCR and Financial Ratios': [
+   ['Aggregate DSCR (loan tenure)',ratio(m.aggregate)],['Minimum DSCR',ratio(m.minimum)],
+   ['Year 5 current ratio',ratio(last.currentRatio)],
+  ],
+ };
+ return <aside className="dpr-financial-insights">
+  <Panel title="Key Highlights"><Rows rows={points[statement]}/></Panel>
+  <Panel title="Projection Basis">
+   <p>{whole(p.capacity)} birds per batch · {p.lots} lots/year · ₹{f(p.gc)}/kg growing charge. Figures are projected using the current project inputs.</p>
+   {notes?.map(note=><p key={note}>{note}</p>)}
+  </Panel>
+ </aside>;
 }

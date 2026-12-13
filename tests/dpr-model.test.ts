@@ -28,3 +28,74 @@ test('saved assumptions survive reopening and new fields receive defaults',async
  for (const [key,value] of Object.entries(original)) assert.equal(restored[key as keyof typeof restored],value);
  assert.equal(restored.contact,defaults.contact);
 });
+
+test('financial charts follow their own statement and preserve unavailable ratios', async()=>{
+ const {statementCharts,statements}=await import('../src/features/dpr/statementCharts');
+ const model=calculate(defaults);
+ const firstYear=statements.map(([,statement])=>statementCharts(statement,model).map(chart=>[chart.title,chart.points[0].value]));
+ assert.deepEqual(firstYear,[
+  [['Growing Charge Revenue',model.years[0].revenue],['EBITDA',model.years[0].ebitda],['Net Profit After Tax',model.years[0].profit]],
+  [['Total Assets',model.years[0].assets],['Net Worth',model.years[0].netWorth],['Outstanding Term Loan',model.years[0].closing]],
+  [['Cash Available for Debt Service',model.years[0].cfads],['Debt Service Paid',model.years[0].service],['Closing Cash',model.years[0].cash]],
+  [['Trade Receivables',model.years[0].receivables],['Inventory',model.years[0].inventory],['Net Working Capital',model.years[0].nwc]],
+  [['Accounting DSCR',model.years[0].dscr],['Current Ratio',model.years[0].currentRatio],['EBITDA Margin',100*model.years[0].ebitda/model.years[0].revenue]],
+ ]);
+ assert.equal(statementCharts('DSCR and Financial Ratios',calculate({...defaults,margin:100}))[0].points[0].value,null);
+});
+
+test('bank DPR retains the required financial statements and separates loan schedules', async()=>{
+ const {bankReportSections}=await import('../src/features/dpr/report');
+ const report=bankReportSections(defaults,calculate(defaults));
+ for(const name of ['Projected Profit and Loss','Projected Balance Sheet','Projected Cash Flow'])
+  assert.ok(report.some(section=>section.title.endsWith(name)));
+ assert.ok(!report.some(section=>section.title.includes('Production Lifecycle')));
+ assert.equal(report.find(section=>section.title.startsWith('Annexure B.'))?.tables?.[0].rows.length,96);
+ const equityFunded={...defaults,margin:100};
+ assert.ok(!bankReportSections(equityFunded,calculate(equityFunded)).some(section=>section.title.includes('Loan Repayment')));
+});
+
+test('bank DPR exports an A4 portrait cover and landscape appraisal schedules',async()=>{
+ const {generateDpr}=await import('../src/features/dpr/printDpr');
+ const doc=generateDpr(defaults,calculate(defaults),{version:'Draft',date:'2026-12-13'});
+ for(let page=1;page<=doc.getNumberOfPages();page++){
+  doc.setPage(page);
+  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-(page===1?210:297))<0.05);
+  assert.ok(Math.abs(doc.internal.pageSize.getHeight()-(page===1?297:210))<0.05);
+ }
+ assert.ok(doc.getNumberOfPages()>1);
+});
+
+test('bank DPR statements reconcile to the model for the base and a funding-shortfall case',async()=>{
+ const {bankReportSections}=await import('../src/features/dpr/report');
+ for(const project of [defaults,{...defaults,gc:0}]){
+  const model=calculate(project);
+  const report=bankReportSections(project,model);
+  const row=(title:string,label:string)=>report.find(section=>section.title.endsWith(title))?.tables?.flatMap(table=>table.rows).find(cells=>cells[0]===label);
+  for(let i=0;i<5;i++){
+   const year=model.years[i],col=i+1;
+   assert.equal(row('Projected Profit and Loss','Profit after tax')?.[col],year.profit);
+   assert.equal(row('Projected Cash Flow','Closing cash balance / (shortfall)')?.[col],year.cash);
+   const assets=Number(row('Projected Balance Sheet','Total assets')?.[col]);
+   const equityAndLiabilities=Number(row('Projected Balance Sheet','Total equity and liabilities')?.[col]);
+   assert.ok(Math.abs(assets-equityAndLiabilities)<1e-8);
+   assert.equal(row('Projected Balance Sheet','Cash and bank balances')?.[col],Math.max(0,year.cash));
+  }
+  const annual=report.find(section=>section.title.endsWith('Loan Repayment')&&!section.title.startsWith('Annexure'))?.tables?.[1];
+  const closing=annual?.rows.find(cells=>cells[0]==='Closing balance');
+  const principal=annual?.rows.find(cells=>cells[0]==='Less: principal repaid');
+  assert.equal(closing?.at(-1),0);
+  assert.equal(annual?.headers.length,11);
+  assert.ok(Math.abs((principal?.slice(1).reduce<number>((sum,value)=>sum+Number(value),0)??0)-model.loan)<1e-8);
+ }
+});
+
+test('farm cost groups reconcile to configured capital costs without double counting',async()=>{
+ const {farmBudget}=await import('../src/features/dpr/farmBudget');
+ const budget=farmBudget(defaults);
+ assert.equal(budget.civil.total,62);
+ assert.equal(budget.equipment.total,50);
+ assert.equal(budget.utilities.total,8);
+ assert.equal(Object.values(budget).reduce((sum,bucket)=>sum+bucket.total,0)+defaults.working,calculate(defaults).cost);
+ const custom={...defaults,items:[...defaults.items,{name:'Custom site provision',cost:2.5,life:10}]};
+ assert.equal(farmBudget(custom).other.total,2.5);
+});

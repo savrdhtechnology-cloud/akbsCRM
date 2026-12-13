@@ -13,6 +13,7 @@ export type NavigationSection =
   | 'team-management'
   | 'employees'
   | 'soft-quotations'
+  | 'dpr-studio'
   | 'proposals'
   | 'loans'
   | 'fee-management'

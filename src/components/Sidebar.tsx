@@ -73,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [currentSection]);
 
   const allowedByRole: Record<PortalRole, NavigationSection[]> = {
-    admin: ['dashboard','ai-workforce','website-management','website-visitors','registrations','leads','followups','customers','partners','team-management','soft-quotations','proposals','loans','fee-management','manager-portal','tasks','reports','communication','admin-control','settings'],
+    admin: ['dashboard','ai-workforce','website-management','website-visitors','registrations','leads','followups','customers','partners','team-management','soft-quotations','dpr-studio','proposals','loans','fee-management','manager-portal','tasks','reports','communication','admin-control','settings'],
     manager: ['dashboard','leads','followups','customers','soft-quotations','proposals','manager-portal','tasks','reports','communication'],
     employee: ['dashboard','leads','followups','customers','soft-quotations','employee-portal','tasks','communication'],
     partner: ['partner-portal']
@@ -104,6 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Sales / Projects',
       items: [
         { id: 'soft-quotations', label: 'Soft Quotations', icon: <FileSignature className="w-[18px] h-[18px]" /> },
+        { id: 'dpr-studio', label: 'DPR Studio', icon: <FileBarChart2 className="w-[18px] h-[18px]" /> },
         { id: 'proposals', label: 'DPR & Proposals', icon: <FileText className="w-[18px] h-[18px]" /> },
         { id: 'loans', label: 'Loan & Financing', icon: <BadgeIndianRupee className="w-[18px] h-[18px]" /> },
         { id: 'fee-management', label: 'Revenue & Fee Management', icon: <BadgeIndianRupee className="w-[18px] h-[18px]" /> }

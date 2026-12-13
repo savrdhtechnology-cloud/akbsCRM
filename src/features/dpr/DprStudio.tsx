@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { secureRequest } from '../../lib/secureRequest';
 import { calculate, defaults, restoreProject, type Dpr } from './model';
+import { noSubsidy, subsidySchemes, type SubsidyInput } from './subsidy';
 import { reportSections, type Table } from './report';
 import './studio.css';
 
@@ -21,6 +22,7 @@ const headings:Record<DprTab,[string,string]> = {
  'Financial Projections':['Financial Projections (5-Year)','Projected performance under the contract growing model.'],
  'Debt & Repayment':['Debt & Repayment Plan','Term loan structure, repayment schedules and debt service coverage.'],
  'Risk & Sensitivity':['Risk & Sensitivity Analysis','Impact of growing-charge changes and key project risks.'],
+ 'Subsidy':['Subsidy & Interest Subvention','Configure the scheme and its treatment in the bank appraisal.'],
  'Configuration':['DPR Configuration — Bank, Firm & Promoter Settings','Update project assumptions and recalculate the financial projections.'],
 };
 
@@ -204,6 +206,35 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
     </div>
     {(notice||dirty)&&<p className="dpr-status" role="status">{[notice,dirty?'Unsaved changes':''].filter(Boolean).join(' · ')}</p>}
     {error&&<p role="alert">{error}</p>}
+    {tab==='Subsidy'&&<div className="dpr-grid dpr-pair">
+     <Panel title="Scheme Details"><div className="dpr-fields">
+      <label>Scheme<select value={project.subsidy.scheme} onChange={event=>{
+       const scheme=event.target.value as SubsidyInput['scheme'];
+       update('subsidy',{...noSubsidy,scheme,rate:subsidySchemes[scheme].rate});
+      }}>
+       <option value="none">No subsidy</option>
+       <option value="capital">State or custom capital subsidy</option>
+       <option value="ahidf">AHIDF interest subvention</option>
+       <option value="interest">Other interest subvention</option>
+      </select></label>
+      {project.subsidy.scheme!=='none'&&<>
+       {!subsidySchemes[project.subsidy.scheme].name&&<label>Scheme name<input value={project.subsidy.name}
+        onChange={event=>update('subsidy',{...project.subsidy,name:event.target.value})}/></label>}
+       <label>{project.subsidy.scheme==='capital'?'Subsidy rate (%)':'Annual interest subvention rate (%)'}<input type="number" min="0" max="100" step="any" value={project.subsidy.rate}
+        onChange={event=>update('subsidy',{...project.subsidy,rate:Number(event.target.value)})}/></label>
+       <label>{project.subsidy.scheme==='capital'?'Eligible fixed investment (INR lakh)':'Eligible opening loan balance (INR lakh)'}<input type="number" min="0" step="any" value={project.subsidy.eligibleCost}
+        onChange={event=>update('subsidy',{...project.subsidy,eligibleCost:Number(event.target.value)})}/></label>
+       {project.subsidy.scheme==='capital'&&<label><input type="checkbox" checked={project.subsidy.confirmedUpfront}
+        onChange={event=>update('subsidy',{...project.subsidy,confirmedUpfront:event.target.checked})}/> Lender confirmed subsidy as upfront funding</label>}
+      </>}
+     </div>
+     {project.subsidy.scheme==='ahidf'&&<p>Verify current scheme availability, eligible activity and sanctioned terms with the lender.</p>}
+     </Panel>
+     {model&&<Panel title="DPR Treatment"><Rows rows={[
+      ...model.subsidy.rows.map(([label,value]):[string,string]=>[label,typeof value==='number'?money(value):value]),
+      ['Revised term loan',money(model.loan)],
+     ]}/></Panel>}
+    </div>}
     {tab==='Configuration'&&<section className="dpr-library">
      <strong>Saved DPR Projects</strong>
    <div className="dpr-actions">
@@ -247,7 +278,7 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
      {section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}
     </div>)}
     {tab==='Debt & Repayment'&&model&&<div className="dpr-grid dpr-pair">
-     <Funding p={project} m={model}/>
+     <Funding m={model}/>
      <Panel title="Principal vs Interest (Total over Tenure)"><Rows rows={[
       ['Principal',money(model.loan)],['Interest',money(model.monthly.reduce((sum,row)=>sum+row.interest,0))],
       ['Total Debt Service',money(model.monthly.reduce((sum,row)=>sum+row.payment,0))],
@@ -265,7 +296,7 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
      <button onClick={()=>update('directors',[...project.directors,{name:'',role:'',profile:'',margin:0}])}>Add promoter</button>
      </section></div>
      {model&&<div className="dpr-grid dpr-pair">
-      <Funding p={project} m={model}/>
+      <Funding m={model}/>
       <section className="dpr-panel"><h3>Margin Adjustment &amp; Live Recalculation</h3><div className="dpr-fields">
        {input('margin','Combined margin (%)')}
        <label>Combined contribution (INR lakh)<input type="number" step="any" value={Number(model.equity.toFixed(4))}

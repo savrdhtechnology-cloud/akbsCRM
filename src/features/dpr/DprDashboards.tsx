@@ -41,7 +41,7 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
     ['Production cycles',p.lots+' lots annually'],['Proposed integrator',p.integrator],
     ['Growing charge','₹'+f(p.gc)+' per kg (assumed)'],['Location',p.location],
    ]}/></Panel>
-   <Funding p={p} m={m}/>
+   <Funding m={m}/>
   </div>
   <Metrics values={[[ 'Annual GC Revenue',money(first.revenue)],['Year 1 EBITDA',money(first.ebitda)],['Aggregate DSCR',ratio(m.aggregate)],['Minimum DSCR',ratio(m.minimum)]]}/>
   <div className="dpr-grid dpr-four">

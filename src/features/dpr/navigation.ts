@@ -1,4 +1,4 @@
-import { Building2, Calculator, ChartNoAxesCombined, Coins, Gauge, House, Layers3, ShieldCheck } from 'lucide-react';
+import { Building2, Calculator, ChartNoAxesCombined, Coins, Gauge, House, Layers3, Landmark, ShieldCheck } from 'lucide-react';
 
 export const dprNavigation = [
  ['Executive Summary', Gauge],
@@ -8,6 +8,7 @@ export const dprNavigation = [
  ['Financial Projections', ChartNoAxesCombined],
  ['Debt & Repayment', Coins],
  ['Risk & Sensitivity', ShieldCheck],
+ ['Subsidy', Landmark],
  ['Configuration', Calculator],
 ] as const;
 

@@ -171,7 +171,8 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
   ...(project.cin.trim()?[['CIN',project.cin]]:[]),['Project location',project.location],
   ['Project cost (INR lakh)',model.cost],['Term loan requested (INR lakh)',model.loan],
   ['Tenure and principal moratorium',project.tenure+' years including '+project.moratorium+' months of principal moratorium'],
-  ['Promoter contribution (INR lakh)',model.equity],['Guarantee status',project.scheme],
+  ['Promoter contribution (INR lakh)',model.equity],
+  ...(model.subsidy.applied?[['Upfront capital subsidy (INR lakh)',model.subsidy.applied]]:[]),['Guarantee status',project.scheme],
   ['Projected accounting DSCR', 'Aggregate '+coverMetric(model.aggregate)+' | Minimum '+coverMetric(model.minimum)],
  ]});
  wrapped('Prepared by '+project.prepared+' | '+options.date+' | '+options.version,pageWidth-2*margin,9)

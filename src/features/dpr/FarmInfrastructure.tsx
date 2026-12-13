@@ -155,7 +155,7 @@ export function FarmInfrastructure({p,m}:{p:Dpr;m:Model|null}) {
       <CostTable title="Item-wise Project Cost" items={[...p.items,{name:'Opening working cash',cost:p.working}]} total={m.cost}/>
       <div className="dpr-infra-stack"><div className="dpr-grid dpr-pair">
        <CostBreakdown title="Project Cost Breakdown" items={[...Object.values(budget).map(bucket=>({name:bucket.label,cost:bucket.total})),{name:'Opening working cash',cost:p.working}]}/>
-       <Funding p={p} m={m}/>
+       <Funding m={m}/>
       </div><Schedule/></div>
      </div></>:<p>Check the project inputs to view the funding and cost totals.</p>}
    </>}

@@ -1,4 +1,4 @@
-import { runSalesReview } from '../server/sales-review';
+import { runSalesReview } from '../server/sales-review.js';
 import { randomUUID } from 'node:crypto';
 class SecurityError extends Error { status:number; retryAt?:string; constructor(message:string,status=400,retryAt?:string){super(message);this.status=status;this.retryAt=retryAt;} }
 const STAFF_COOKIE='akbs_staff';

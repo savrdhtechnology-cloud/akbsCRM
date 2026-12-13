@@ -1,3 +1,4 @@
+import type { DprTab } from './features/dpr/navigation';
 // AKBS production sync trigger
 // Vercel production sync trigger — latest CRM production
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -76,6 +77,7 @@ export default function App() {
   const isSoftQuotationRoute = typeof window !== 'undefined' && /^\/soft-quotations(?:\/|$)/.test(window.location.pathname) && !isSoftQuotationAcceptanceRoute;
   const [workforcePartnerId, setWorkforcePartnerId] = useState('');
   const [currentSection, setCurrentSection] = useState<NavigationSection>(isSoftQuotationRoute ? 'soft-quotations' : 'dashboard');
+  const [dprTab,setDprTab] = useState<DprTab>('Executive Summary');
   const dprDirty = useRef(false);
   const recordDprDirty = useCallback((dirty: boolean) => { dprDirty.current = dirty; }, []);
   const confirmDprExit = () => currentSection !== 'dpr-studio' || !dprDirty.current || window.confirm('Discard unsaved DPR changes?');
@@ -332,6 +334,13 @@ export default function App() {
     <div className="crm-shell crm-portal akbs-premium-shell min-h-screen flex font-sans antialiased">
       {/* Sidebar Navigation */}
       <Sidebar
+        dprTab={dprTab}
+        onDprTab={crm.user.role==='ADMIN'?tab=>{
+          setDprTab(tab);
+          setCurrentSection('dpr-studio');
+          document.querySelector('.pc-main')?.scrollTo({top:0});
+          if(window.innerWidth<1024)setIsSidebarOpen(false);
+        }:undefined}
         currentSection={currentSection}
         currentRole={currentRole}
         onSelectRole={()=>setSaveError('Your access role is set by your staff account.')}
@@ -433,7 +442,7 @@ export default function App() {
           {currentSection === 'website-management' && crm.user.role==='ADMIN' && <WebsiteManagement leads={leads} onOpenLead={lead=>{setSelectedLeadId(lead.id);setSelectedLeadForDrawer(lead);}} onEditLead={lead=>handleOpenQuickAction('edit',lead)}/>}
           {moduleTitles[currentSection]&&<PremiumHero crumb={'CRM / '+moduleTitles[currentSection]} title={moduleTitles[currentSection]!} subtitle="Manage your AKBS operations securely in one workspace."/>}
           <div className="pc-legacy-content">
-          {currentSection === 'dpr-studio' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading DPR Studio…</p>}><DprStudio onDirtyChange={recordDprDirty} /></React.Suspense> }
+          {currentSection === 'dpr-studio' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading DPR Studio…</p>}><DprStudio tab={dprTab} onDirtyChange={recordDprDirty} /></React.Suspense> }
           {currentSection === 'ai-workforce' && crm.user.role==='ADMIN' && <><div className="px-4 pt-4 lg:px-6"><WorkforceOperations openPartner={id=>{setWorkforcePartnerId(id);setCurrentSection('partners');}} /></div><AiWorkforceView /></>}
           {currentSection === 'website-visitors' && <WebsiteVisitorsView />}
 

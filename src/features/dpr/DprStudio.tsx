@@ -5,6 +5,7 @@ import { reportSections, type Table } from './report';
 import './studio.css';
 
 const ExecutiveSummary = lazy(()=>import('./ExecutiveSummary').then(m=>({default:m.ExecutiveSummary})));
+const SectionVisuals = lazy(()=>import('./ExecutiveSummary').then(m=>({default:m.SectionVisuals})));
 const FarmVisuals = lazy(()=>import('./FarmVisuals').then(m=>({default:m.FarmVisuals})));
 const BusinessJourney = lazy(()=>import('./FarmVisuals').then(m=>({default:m.BusinessJourney})));
 
@@ -174,16 +175,27 @@ export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
   .some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
 
  return <div className="dpr-studio">
-  <header className="dpr-banner">
-   <div className="dpr-identity"><img src={logo} alt="AKBS logo"/><div><h1>{project.company}</h1><p>Detailed Project Report · EC broiler farm</p></div></div>
-   <div className="dpr-actions">
-    <button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}>Preview DPR</button>
-    <button disabled={!model||pdfBusy} onClick={()=>void pdf('download')}>Download DPR PDF</button>
-    <button disabled={!model||pdfBusy} onClick={()=>void pdf('print')}>Print DPR</button>
-   </div>
-  </header>
-  <section className="dpr-panel dpr-library">
-   <h2>Saved DPR projects</h2>
+  <div className="dx-workspace">
+   <aside className="dpr-rail">
+    <img src={logo} alt="AKBS Poultry Farming"/>
+    <nav className="dpr-tabs" aria-label="DPR sections">{navigation.map(item=><button key={item} aria-pressed={item===tab} onClick={()=>go(item)}>{item}</button>)}</nav>
+   </aside>
+   <div className="dx-content">
+    <header className="dpr-banner">
+     <div><small>Credit proposal · Detailed Project Report</small><h1>{project.company}</h1><p>Fully automatic EC broiler farm · {project.capacity.toLocaleString('en-IN')} birds per batch</p></div>
+     <div className="dx-bank"><strong>{project.bank||'Bank pending'}</strong><span>{project.branch||'Branch pending'}{model?' · ₹'+format(model.loan)+' lakh term loan':''}</span></div>
+    </header>
+    <div className="dpr-section-top"><h2 className="dx-title">{tab}</h2><span>{project.location}</span></div>
+    <div className="dpr-toolbar">
+     <div className="dpr-actions">
+      <button onClick={()=>go('DPR Configuration')}>Edit DPR settings</button>
+      <button disabled={!model||saving} onClick={()=>void save()}>{saving?'Saving…':'Save DPR'}</button>
+      <button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}>Preview DPR</button>
+      <button className="dpr-primary" disabled={!model||pdfBusy} onClick={()=>void pdf('download')}>Download DPR PDF</button>
+      <button disabled={!model||pdfBusy} onClick={()=>void pdf('print')}>Print DPR</button>
+     </div>
+     <details className="dpr-library">
+      <summary>Saved DPR projects</summary>
    <div className="dpr-actions">
     <input type="search" aria-label="Search saved projects" placeholder="Search company or bank" value={search} onChange={e=>setSearch(e.target.value)}/>
     <select aria-label="Saved projects" value={selected?.id??''} disabled={saving} onChange={e=>open(e.target.value)}>
@@ -194,19 +206,17 @@ export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
      if(dirty&&!window.confirm('Discard unsaved changes?'))return;
      setProject(structuredClone(defaults));setSaved(JSON.stringify(defaults));setSelected(null);setNotice('');
     }}>New DPR</button>
-    <button disabled={!model||saving} onClick={()=>void save()}>{saving?'Saving…':'Save DPR'}</button>
     <button disabled={!model||saving} onClick={()=>void save(true)}>Duplicate DPR</button>
     <button disabled={saving} onClick={()=>void reload().catch(error=>setNotice(message(error)))}>Refresh projects</button>
    </div>
-   <p role="status">{[notice,dirty?'Unsaved changes':selected?'Saved':'New project'].filter(Boolean).join(' · ')}</p>
-  </section>
-  <div className="dx-workspace">
-   <nav className="dpr-tabs" aria-label="DPR sections">{navigation.map(item=><button key={item} aria-pressed={item===tab} onClick={()=>go(item)}>{item}</button>)}</nav>
-   <main className="dx-content">
-    <h2 className="dx-title">{tab}</h2>
+   <p>{[notice,dirty?'Unsaved changes':selected?'Saved':'New project'].filter(Boolean).join(' · ')}</p>
+     </details>
+    </div>
+    <p className="dpr-status" role="status">{[notice,dirty?'Unsaved changes':selected?'Saved':''].filter(Boolean).join(' · ')}</p>
     {error&&<p role="alert">{error}</p>}
     <Suspense fallback={<p role="status">Loading section…</p>}>
      {tab==='Executive Summary'&&model&&<ExecutiveSummary p={project} m={model}/>}
+     {model&&<SectionVisuals section={tab} p={project} m={model}/>}
      {tab==='Farm Infrastructure'&&<FarmVisuals p={project}/>}
      {tab==='Business Model'&&model&&<BusinessJourney p={project} m={model}/>}
     </Suspense>
@@ -255,7 +265,7 @@ export function DprStudio({onDirtyChange}:{onDirtyChange:(dirty:boolean)=>void})
      </section>
     </>}
     {tab==='Print Preview'&&(preview?<iframe className="dpr-preview" title="DPR PDF preview" src={preview}/>:<button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}>Generate PDF preview</button>)}
-   </main>
+   </div>
   </div>
  </div>;
 }

@@ -194,7 +194,7 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   ['Report date / version',options.date+' / '+options.version],['Status','Indicative appraisal'],
  ]});
 
- const sharedPages = new Set(['Directors and Promoters','Project Overview','Means of Finance']);
+ const sharedPages = new Set(['Directors and Promoters','Means of Finance','Documents and Annexures']);
  for (const section of reportSections(project,model)) {
   landscape = !!section.landscape;
   sectionTitle = section.title;

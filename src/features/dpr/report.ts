@@ -82,7 +82,10 @@ export function reportSections(p: Dpr, m: Model): Section[] {
   {title:'Working Capital',landscape:true,tables:[series('Operating expenses and working capital (INR lakh)',[
    ['Operating expenses',y=>y.expense],['Receivables',y=>y.receivables],['Inventory',y=>y.inventory],['Trade payables',y=>y.payables],['Net working capital',y=>y.nwc],['Increase / release',y=>y.deltaNwc],
   ])],paragraphs:['Assumes 15 receivable days, 7 inventory days and 15 payable days. Confirm actual settlement periods and operating terms.']},
-  {title:'Five-Year Profit and Loss',landscape:true,tables:[series('Income statement (INR lakh)',[
+  {title:'Five-Year Profit and Loss',landscape:true,tables:[series('Production and growing charge projections',[
+   ['Annual chick placement',()=>p.capacity*p.lots],['Expected live weight (kg)',()=>m.kg],
+   ['Growing charge (INR/kg)',y=>m.kg?y.revenue*100000/m.kg:null],['Annual growing charges (INR lakh)',y=>y.revenue],
+  ]),series('Income statement (INR lakh)',[
    ['Revenue',y=>y.revenue],['Operating expense',y=>y.expense],['EBITDA',y=>y.ebitda],['WDV depreciation',y=>y.dep],['Interest',y=>y.interest],['Profit before tax',y=>y.pbt],['Tax provision',y=>y.tax],['Net profit',y=>y.profit],
   ])],paragraphs:['Tax provision uses '+p.tax+'% of positive taxable projection before loss carry-forward. Operating expenses rise '+p.inflation+'% annually.']},
   {title:'Five-Year Balance Sheet',landscape:true,tables:[series('Balance sheet (INR lakh)',[
@@ -94,7 +97,7 @@ export function reportSections(p: Dpr, m: Model): Section[] {
    ['Increase / release in NWC',y=>y.deltaNwc],['Cash available for debt service',y=>y.cfads],['Interest paid',y=>y.interest],['Principal paid',y=>y.principal],['Closing cash',y=>y.cash],
   ])]},
   {title:'Loan Repayment',landscape:true,paragraphs:[p.tenure+' years including '+p.moratorium+' months of principal moratorium. Interest is payable monthly at '+p.rate+'% per year on the opening balance, with equal principal after the moratorium.'],tables:[
-   table('Annual repayment (INR lakh)',['Year','Principal','Interest','Debt service','Closing loan','DSCR'],m.years.slice(0,p.tenure).map(y=>[String(y.year),y.principal,y.interest,y.service,y.closing,y.dscr])),
+   table('Annual repayment (INR lakh)',['Year','Opening loan','Principal','Interest','Debt service','Closing loan','DSCR'],m.years.slice(0,p.tenure).map(y=>[String(y.year),m.monthly[(y.year-1)*12].opening,y.principal,y.interest,y.service,y.closing,y.dscr])),
   ]},
   {title:'DSCR and Financial Ratios',landscape:true,paragraphs:['Accounting DSCR uses EBITDA less tax divided by debt service. Cash debt coverage also deducts the increase in net working capital.'],tables:[series('Coverage and profitability',[
    ['Accounting DSCR (x)',y=>y.dscr],['Cash debt coverage (x)',y=>y.cashCoverage],['Debt / equity (x)',y=>y.debtEquity],['Current ratio (x)',y=>y.currentRatio],

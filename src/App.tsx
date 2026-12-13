@@ -79,6 +79,7 @@ export default function App() {
   const isSoftQuotationRoute = typeof window !== 'undefined' && /^\/soft-quotations(?:\/|$)/.test(window.location.pathname) && !isSoftQuotationAcceptanceRoute;
   const [workforcePartnerId, setWorkforcePartnerId] = useState('');
   const [currentSection, setCurrentSection] = useState<NavigationSection>(isSoftQuotationRoute ? 'soft-quotations' : 'dashboard');
+  const [goatCategory,setGoatCategory] = useState(0);
   const [dprTab,setDprTab] = useState<DprTab>('Executive Summary');
   const dprDirty = useRef(false);
   const recordDprDirty = useCallback((dirty: boolean) => { dprDirty.current = dirty; }, []);
@@ -336,6 +337,8 @@ export default function App() {
     <div className="crm-shell crm-portal akbs-premium-shell min-h-screen flex font-sans antialiased">
       {/* Sidebar Navigation */}
       <Sidebar
+        goatCategory={goatCategory}
+        onGoatCategory={setGoatCategory}
         dprTab={dprTab}
         onDprTab={crm.user.role==='ADMIN'?tab=>{
           if(currentSection !== 'dpr-studio' && !confirmDprExit()) return;
@@ -446,7 +449,7 @@ export default function App() {
           {moduleTitles[currentSection]&&<PremiumHero crumb={'CRM / '+moduleTitles[currentSection]} title={moduleTitles[currentSection]!} subtitle="Manage your AKBS operations securely in one workspace."/>}
           <div className="pc-legacy-content">
           {currentSection === 'dpr-studio' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading DPR Studio…</p>}><DprStudio key={crm.user.id} userId={crm.user.id} tab={dprTab} onDirtyChange={recordDprDirty} /></React.Suspense> }
-          {currentSection === 'goatry-dpr' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading AKBS Goatry Farming…</p>}><GoatryDprStudio key={crm.user.id} userId={crm.user.id} onDirtyChange={recordDprDirty} /></React.Suspense>}
+          {currentSection === 'goatry-dpr' && crm.user.role === 'ADMIN' && <React.Suspense fallback={<p>Loading AKBS Goatry Farming…</p>}><GoatryDprStudio key={crm.user.id} userId={crm.user.id} category={goatCategory} onCategoryChange={setGoatCategory} onDirtyChange={recordDprDirty} /></React.Suspense>}
           {currentSection === 'ai-workforce' && crm.user.role==='ADMIN' && <><div className="px-4 pt-4 lg:px-6"><WorkforceOperations openPartner={id=>{setWorkforcePartnerId(id);setCurrentSection('partners');}} /></div><AiWorkforceView /></>}
           {currentSection === 'website-visitors' && <WebsiteVisitorsView />}
 

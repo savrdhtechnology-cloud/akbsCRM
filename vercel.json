@@ -6,6 +6,9 @@
       "feature/premium-unified-production": true
     }
   },
+  "functions": {
+    "api/secure.ts": { "maxDuration": 60 }
+  },
   "rewrites": [
     {
       "source": "/soft-quotations",

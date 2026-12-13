@@ -6,17 +6,17 @@ import './studio.css';
 
 import { Download, Eye, Printer, Save } from 'lucide-react';
 import { dprNavigation, type DprTab } from './navigation';
-import { Dashboard, FinancialCharts, FinancialInsights, Metrics, farmIllustration } from './DprDashboards';
+import { Dashboard, FinancialCharts, FinancialInsights, Metrics } from './DprDashboards';
 import { Funding, Panel, Rows, money } from './ExecutiveSummary';
 import './approved.css';
 import { statements as financial } from './statementCharts';
 
-const FarmVisuals = lazy(()=>import('./FarmVisuals').then(m=>({default:m.FarmVisuals})));
+const FarmInfrastructure = lazy(()=>import('./FarmInfrastructure').then(m=>({default:m.FarmInfrastructure})));
 const BusinessJourney = lazy(()=>import('./FarmVisuals').then(m=>({default:m.BusinessJourney})));
 const headings:Record<DprTab,[string,string]> = {
  'Executive Summary':['Executive Summary Dashboard','Project overview, financial projections and bank appraisal highlights.'],
  'Company & Promoters':['Company & Promoters','Business profile, promoter details and documentation for bank appraisal.'],
- 'Farm Infrastructure':['Farm Infrastructure & Architectural Plan','Proposed environment-controlled broiler farm.'],
+ 'Farm Infrastructure':['Farm Infrastructure & Architectural Plan','Layout, design, equipment and construction costs for the proposed EC broiler farm.'],
  'Business Model':['Contract Growing Business Model','Proposed integration, operating workflow and batch economics.'],
  'Financial Projections':['Financial Projections (5-Year)','Projected performance under the contract growing model.'],
  'Debt & Repayment':['Debt & Repayment Plan','Term loan structure, repayment schedules and debt service coverage.'],
@@ -177,7 +177,6 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
   (tab==='Financial Projections'&&section.title===financial[statement][1]) ||
   (tab==='Debt & Repayment'&&section.title===(monthly?'Monthly Repayment Annexure':'Loan Repayment')) ||
   (tab==='Business Model'&&section.title==='Business Model') ||
-  (tab==='Farm Infrastructure'&&section.title==='Machinery and Equipment') ||
   (tab==='Company & Promoters'&&documents&&['Documents and Annexures','Implementation Timeline','Project Overview'].includes(section.title)));
  const Icon = dprNavigation.find(([name])=>name===tab)![1];
  const matching = projects.filter(row=>row.id===selected?.id||[row.data.company,row.data.bank,row.data.branch]
@@ -234,11 +233,7 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
     </div>}
     {tab==='Company & Promoters'&&<div className="dpr-switch"><button aria-expanded={documents} onClick={()=>setDocuments(!documents)}>{documents?'Hide':'Show'} appraisal documents and project details</button></div>}
     <Suspense fallback={<p role="status">Loading section…</p>}>
-     {tab==='Farm Infrastructure'&&<>
-      <img className="dpr-infra-cover" src={farmIllustration(project)} alt="Conceptual exterior of the proposed environment-controlled poultry farm"/>
-      <Metrics values={[[ 'Birds per batch',format(project.capacity)],['Shed dimension',project.length+' × '+project.width+' ft'],['Covered area',format(project.length*project.width)+' sq.ft.'],['Shed type','Fully automatic EC']]}/>
-      <FarmVisuals p={project}/>
-     </>}
+     {tab==='Farm Infrastructure'&&<FarmInfrastructure p={project} m={model}/>}
      {tab==='Business Model'&&model&&<BusinessJourney p={project} m={model}/>}
     </Suspense>
     {tab!=='Financial Projections'&&visible.map(section=><div className="dpr-report-section" key={section.title}>

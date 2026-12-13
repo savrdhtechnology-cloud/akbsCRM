@@ -88,3 +88,14 @@ test('bank DPR statements reconcile to the model for the base and a funding-shor
   assert.ok(Math.abs((principal?.slice(1).reduce<number>((sum,value)=>sum+Number(value),0)??0)-model.loan)<1e-8);
  }
 });
+
+test('farm cost groups reconcile to configured capital costs without double counting',async()=>{
+ const {farmBudget}=await import('../src/features/dpr/farmBudget');
+ const budget=farmBudget(defaults);
+ assert.equal(budget.civil.total,62);
+ assert.equal(budget.equipment.total,50);
+ assert.equal(budget.utilities.total,8);
+ assert.equal(Object.values(budget).reduce((sum,bucket)=>sum+bucket.total,0)+defaults.working,calculate(defaults).cost);
+ const custom={...defaults,items:[...defaults.items,{name:'Custom site provision',cost:2.5,life:10}]};
+ assert.equal(farmBudget(custom).other.total,2.5);
+});

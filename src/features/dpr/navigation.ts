@@ -10,6 +10,7 @@ export const dprNavigation = [
  ['Working Capital Analysis', Coins],
  ['Debt & Repayment', Coins],
  ['Risk & Sensitivity', ShieldCheck],
+ ['Government Subsidy & Credit Guarantee', Landmark],
  ['Subsidy', Landmark],
  ['Configuration', Calculator],
 ] as const;

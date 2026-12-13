@@ -1,3 +1,5 @@
+import { newPoultryAssistance } from './assistance';
+import { PoultryAssistancePanel } from './PoultryAssistancePanel';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { secureRequest } from '../../lib/secureRequest';
 import { applyFinalBudget, calculate, newProject, restoreProject, type Dpr } from './model';
@@ -25,7 +27,8 @@ const headings:Record<DprTab,[string,string]> = {
  'Working Capital Analysis':['Working Capital Analysis','Assess batch costs, funding responsibilities and liquidity.'],
  'Debt & Repayment':['Debt & Repayment Plan','Term loan structure, repayment schedules and debt service coverage.'],
  'Risk & Sensitivity':['Risk & Sensitivity Analysis','Impact of growing-charge changes and key project risks.'],
- 'Subsidy':['Subsidy & Interest Subvention','Configure the scheme and its treatment in the bank appraisal.'],
+ 'Government Subsidy & Credit Guarantee':['Government Subsidy & Credit Guarantee','Poultry working capital eligibility, application tracking and financing assessment.'],
+ 'Subsidy':['Recorded Subsidy & Interest Subvention','Configure the scheme and its treatment in the bank appraisal.'],
  'Configuration':['DPR Configuration — Bank, Firm & Promoter Settings','Update project assumptions and recalculate the financial projections.'],
 };
 
@@ -169,7 +172,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
   finally {setSaving(false);}
  }
 
- async function pdf(action:'download'|'preview'|'print'|'dashboard'|'working'|'capital'|'finance'|'repayment'|'subsidy') {
+ async function pdf(action:'download'|'preview'|'print'|'dashboard'|'working'|'capital'|'finance'|'repayment'|'subsidy'|'assistance') {
   if(!model || pdfBusy) return;
   const printWindow = action==='print'?window.open('','_blank'):null;
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
@@ -185,7 +188,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     import('./printDpr'),fetch('/images/akbs/dpr-cross-section.jpg'),
    ]);
    const {generateDpr,reportFilename}=exporter;
-   const report=action==='working'||action==='capital'||action==='finance'||action==='repayment'||action==='subsidy'?action:undefined;
+   const report=action==='working'||action==='capital'||action==='finance'||action==='repayment'||action==='subsidy'||action==='assistance'?action:undefined;
    const doc = generateDpr(project,model,{
     report,
     date,version:dirty||!selected?'Draft':String(selected.version),
@@ -274,6 +277,9 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       setProject(previous=>applyFinalBudget(previous));}}/>}
     {model&&(['Farm Infrastructure','Financial Projections','Debt & Repayment','Subsidy'] as const).some(name=>name===tab)&&
      <div className="dpr-switch"><button disabled={pdfBusy} onClick={()=>void pdf(tab==='Farm Infrastructure'?'capital':tab==='Financial Projections'?'finance':tab==='Debt & Repayment'?'repayment':'subsidy')}>Download {tab==='Farm Infrastructure'?'Capital Expenditure':tab==='Financial Projections'?'Five-Year Financial Projection':tab==='Debt & Repayment'?'Repayment and DSCR':'Subsidy Assessment'} PDF</button></div>}
+    {tab==='Government Subsidy & Credit Guarantee'&&<PoultryAssistancePanel
+     key={selected?.id??'draft'} data={project.poultryAssistance??newPoultryAssistance()} model={model}
+     onChange={value=>update('poultryAssistance',value)} onDownload={()=>void pdf('assistance')}/>}
     {tab==='Subsidy'&&<div className="dpr-grid dpr-pair">
      <Panel title="Scheme Details"><div className="dpr-fields">
       <label>Scheme<select value={project.subsidy.scheme} onChange={event=>{
@@ -282,7 +288,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       }}>
        <option value="none">No subsidy</option>
        <option value="capital">State or custom capital subsidy</option>
-       <option value="ahidf">AHIDF interest subvention</option>
+       {project.subsidy.scheme==='ahidf'&&<option value="ahidf">AHIDF (saved historical record)</option>}
        <option value="interest">Other interest subvention</option>
       </select></label>
       {project.subsidy.scheme!=='none'&&<>

@@ -6,16 +6,13 @@ import './studio.css';
 
 import { Download, Eye, Printer, Save } from 'lucide-react';
 import { dprNavigation, type DprTab } from './navigation';
-import { Dashboard, FinancialCharts, Metrics, farmImage } from './DprDashboards';
+import { Dashboard, FinancialCharts, Metrics, farmIllustration } from './DprDashboards';
 import { Funding, Panel, Rows, money } from './ExecutiveSummary';
 import './approved.css';
+import { statements as financial } from './statementCharts';
 
 const FarmVisuals = lazy(()=>import('./FarmVisuals').then(m=>({default:m.FarmVisuals})));
 const BusinessJourney = lazy(()=>import('./FarmVisuals').then(m=>({default:m.BusinessJourney})));
-const financial = [
- ['Profit & Loss (P&L)','Five-Year Profit and Loss'],['Balance Sheet','Five-Year Balance Sheet'],
- ['Cash Flow','Five-Year Cash Flow'],['Working Capital','Working Capital'],['Financial Ratios','DSCR and Financial Ratios'],
-] as const;
 const headings:Record<DprTab,[string,string]> = {
  'Executive Summary':['Executive Summary Dashboard','Project overview, financial projections and bank appraisal highlights.'],
  'Company & Promoters':['Company & Promoters','Business profile, promoter details and documentation for bank appraisal.'],
@@ -126,10 +123,18 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
   setPdfBusy(true);
   try {
-   const [{generateDpr,reportFilename},response] = await Promise.all([import('./printDpr'),fetch(logo)]);
+   const [exporter,response,exterior,section] = await Promise.all([
+    import('./printDpr'),fetch(logo),fetch('/images/akbs/dpr-infrastructure.jpg'),
+    fetch('/images/akbs/dpr-cross-section.jpg'),
+   ]);
+   const {generateDpr,reportFilename}=exporter;
    if(!response.ok)throw Error('The AKBS logo could not load.');
    const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-   const doc = generateDpr(project,model,{logo:new Uint8Array(await response.arrayBuffer()),date,version:dirty||!selected?'Draft':String(selected.version)});
+   const doc = generateDpr(project,model,{
+    logo:new Uint8Array(await response.arrayBuffer()),date,version:dirty||!selected?'Draft':String(selected.version),
+    exterior:exterior.ok&&project.length===300&&project.width===45?new Uint8Array(await exterior.arrayBuffer()):undefined,
+    section:section.ok?new Uint8Array(await section.arrayBuffer()):undefined,
+   });
    if(action==='download') doc.save(reportFilename(project,date));
    else if(action==='print'&&printWindow) {
     doc.autoPrint();
@@ -213,16 +218,12 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
     <button disabled={saving} onClick={()=>void reload().catch(error=>setNotice(message(error)))}>Refresh projects</button>
    </div>
     </section>}
-    {model&&<Dashboard tab={tab} p={project} m={model}/>}
+    {model&&tab!=='Financial Projections'&&<Dashboard tab={tab} p={project} m={model}/>}
     {tab==='Financial Projections'&&model&&<>
      <div className="dpr-switch" role="group" aria-label="Financial statements">
       {financial.map(([label],i)=><button key={label} aria-pressed={statement===i} onClick={()=>setStatement(i)}>{label}</button>)}
      </div>
-     <FinancialCharts m={model}/>
-     <ReportTable table={{title:'Five-Year Financial Projection Summary · ₹ Lakh',headers:['Particulars',...model.years.slice(0,5).map(y=>'Year '+y.year)],rows:[
-      ['GC Revenue',...model.years.slice(0,5).map(y=>y.revenue)],['EBITDA',...model.years.slice(0,5).map(y=>y.ebitda)],
-      ['Net Profit After Tax',...model.years.slice(0,5).map(y=>y.profit)],['Cash Balance (Closing)',...model.years.slice(0,5).map(y=>y.cash)],
-     ]}}/>
+     <FinancialCharts m={model} statement={financial[statement][1]}/>
     </>}
     {tab==='Debt & Repayment'&&<div className="dpr-switch" role="group" aria-label="Repayment schedule">
      <button aria-pressed={!monthly} onClick={()=>setMonthly(false)}>Annual Repayment</button>
@@ -231,7 +232,7 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
     {tab==='Company & Promoters'&&<div className="dpr-switch"><button aria-expanded={documents} onClick={()=>setDocuments(!documents)}>{documents?'Hide':'Show'} appraisal documents and project details</button></div>}
     <Suspense fallback={<p role="status">Loading section…</p>}>
      {tab==='Farm Infrastructure'&&<>
-      <img className="dpr-infra-cover" src={farmImage} alt="Conceptual exterior of the proposed environment-controlled poultry farm"/>
+      <img className="dpr-infra-cover" src={farmIllustration(project)} alt="Conceptual exterior of the proposed environment-controlled poultry farm"/>
       <Metrics values={[[ 'Birds per batch',format(project.capacity)],['Shed dimension',project.length+' × '+project.width+' ft'],['Covered area',format(project.length*project.width)+' sq.ft.'],['Shed type','Fully automatic EC']]}/>
       <FarmVisuals p={project}/>
      </>}
@@ -285,12 +286,22 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
      <section className="dpr-panel"><button aria-expanded={advanced} onClick={()=>setAdvanced(!advanced)}>Advanced Settings</button>
       {advanced&&<>
        <div className="dpr-fields">{advancedFields.map(([key,label])=>input(key,label))}</div>
-       <h3>Capital cost and depreciation</h3>
-       {project.items.map((item,i)=><div key={i} className="dpr-fields">
-        <label>Item<input value={item.name} onChange={e=>update('items',project.items.map((a,j)=>i===j?{...a,name:e.target.value}:a))}/></label>
-        <label>Cost (INR lakh)<input type="number" step="any" value={item.cost} onChange={e=>update('items',project.items.map((a,j)=>i===j?{...a,cost:Number(e.target.value)}:a))}/></label>
-        <label>Annual WDV (%)<input type="number" step="any" value={Number((100/item.life).toFixed(4))} onChange={e=>update('items',project.items.map((a,j)=>i===j?{...a,life:100/Number(e.target.value)}:a))}/></label>
-       </div>)}
+       <h3>Capital Cost &amp; Depreciation</h3>
+       <div className="dpr-table dpr-cost-table" tabIndex={0} aria-label="Capital cost and depreciation">
+        <table>
+         <thead><tr><th scope="col">Capital item</th><th scope="col">Cost (₹ lakh)</th><th scope="col">Annual WDV (%)</th></tr></thead>
+         <tbody>{project.items.map((item,i)=><tr key={i}>
+          <td><input aria-label={'Capital item '+(i+1)} value={item.name} onChange={e=>update('items',project.items.map((row,j)=>i===j?{...row,name:e.target.value}:row))}/></td>
+          <td><input aria-label={'Cost for '+item.name} type="number" min="0" step="0.01" inputMode="decimal" value={item.cost} onChange={e=>update('items',project.items.map((row,j)=>i===j?{...row,cost:Number(e.target.value)}:row))}/></td>
+          <td><input aria-label={'Annual WDV for '+item.name} type="number" min="0.01" max="100" step="0.01" inputMode="decimal" value={Number.isFinite(item.life)?Number((100/item.life).toFixed(2)):''} onChange={e=>update('items',project.items.map((row,j)=>i===j?{...row,life:100/Number(e.target.value)}:row))}/></td>
+         </tr>)}</tbody>
+         <tfoot>
+          <tr><th scope="row">Capital expenditure subtotal</th><td>{money(project.items.reduce((sum,item)=>sum+item.cost,0))}</td><td>—</td></tr>
+          <tr><th scope="row">Opening working cash</th><td>{money(project.working)}</td><td>—</td></tr>
+          <tr><th scope="row">Total project cost</th><td>{model?money(model.cost):'—'}</td><td>—</td></tr>
+         </tfoot>
+        </table>
+       </div>
       </>}
      </section>
     </>}

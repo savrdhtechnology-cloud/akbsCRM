@@ -28,3 +28,17 @@ test('saved assumptions survive reopening and new fields receive defaults',async
  for (const [key,value] of Object.entries(original)) assert.equal(restored[key as keyof typeof restored],value);
  assert.equal(restored.contact,defaults.contact);
 });
+
+test('financial charts follow their own statement and preserve unavailable ratios', async()=>{
+ const {statementCharts,statements}=await import('../src/features/dpr/statementCharts');
+ const model=calculate(defaults);
+ const firstYear=statements.map(([,statement])=>statementCharts(statement,model).map(chart=>[chart.title,chart.points[0].value]));
+ assert.deepEqual(firstYear,[
+  [['Growing Charge Revenue',model.years[0].revenue],['EBITDA',model.years[0].ebitda],['Net Profit After Tax',model.years[0].profit]],
+  [['Total Assets',model.years[0].assets],['Net Worth',model.years[0].netWorth],['Outstanding Term Loan',model.years[0].closing]],
+  [['Cash Available for Debt Service',model.years[0].cfads],['Debt Service Paid',model.years[0].service],['Closing Cash',model.years[0].cash]],
+  [['Trade Receivables',model.years[0].receivables],['Inventory',model.years[0].inventory],['Net Working Capital',model.years[0].nwc]],
+  [['Accounting DSCR',model.years[0].dscr],['Current Ratio',model.years[0].currentRatio],['EBITDA Margin',100*model.years[0].ebitda/model.years[0].revenue]],
+ ]);
+ assert.equal(statementCharts('DSCR and Financial Ratios',calculate({...defaults,margin:100}))[0].points[0].value,null);
+});

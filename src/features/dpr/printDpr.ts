@@ -2,7 +2,9 @@ import { jsPDF } from 'jspdf';
 import type { Dpr } from './model';
 import { reportSections, type Cell, type Model, type Table } from './report';
 
-const navy = '#142c45';
+import { statementCharts, statements, type Statement } from './statementCharts';
+
+const navy = '#10372a';
 const emerald = '#08765c';
 const gold = '#bd9550';
 const ink = '#18334a';
@@ -11,7 +13,7 @@ const margin = 15;
 function clean(value: Cell) {
  if (value === null || value === '') return 'Not provided';
  if (typeof value === 'number') return (Math.abs(value) < 0.005 ? 0 : value).toFixed(2);
- return value.replace(/[\u0000-\u001f\u007f]/g,' ').replaceAll('₹','INR ');
+ return value.replace(/[\u0000-\u001f\u007f]/g,' ').replaceAll('₹','INR ').replace(/[–—]/g,'-');
 }
 
 export function reportFilename(project: Dpr, date: string) {
@@ -19,11 +21,11 @@ export function reportFilename(project: Dpr, date: string) {
  return `${slug(project.company)||'AKBS'}_${slug(project.bank)||'Bank-Pending'}_DPR_${date}.pdf`;
 }
 
-export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Array; version: string; date: string }) {
+export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Array; version: string; date: string; exterior?: Uint8Array; section?: Uint8Array }) {
  const doc = new jsPDF({compress:true, format:'a4', unit:'mm'});
  doc.setProperties({title:project.company+' | Detailed Project Report',author:project.prepared,subject:'Indicative poultry project appraisal'});
  let pageWidth = 210, pageHeight = 297, y = 0, landscape = false;
- let sectionTitle = '';
+ let sectionTitle = 'Detailed Project Report';
 
  function write(value: Cell, x: number, at: number, size: number, bold = false, color = ink) {
   doc.setFont('helvetica',bold ? 'bold' : 'normal').setFontSize(size).setTextColor(color);
@@ -35,8 +37,9 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   pageHeight = doc.internal.pageSize.getHeight();
   doc.setFillColor(navy).rect(0,0,pageWidth,21,'F');
   doc.setFillColor(gold).rect(0,21,pageWidth,0.8,'F');
-  write('AKBS POULTRY FARMING  /  PROJECT APPRAISAL',margin,13,10,true,'#ffffff');
-  y = 33;
+  const runningTitle=wrapped(project.company+'  /  PROJECT APPRAISAL',pageWidth-2*margin,10,true)[0];
+  write(runningTitle,margin,13,10,true,'#ffffff');
+  y = 29;
  }
 
  function wrapped(value: Cell, width: number, size: number, bold = false): string[] {
@@ -47,7 +50,7 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
  function heading(title: string) {
   const lines = wrapped(title,pageWidth-2*margin,22,true);
   lines.forEach(line=>{write(line,margin,y,22,true,navy);y+=9;});
-  y+=3;
+  y+=2;
  }
 
  function newPage(continued = false) {
@@ -66,22 +69,32 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
    write(line,margin,y,11);
    y+=5.5;
   }
-  y+=4;
+  y+=3;
+ }
+
+ function columnWidths(table: Table) {
+  const width=pageWidth-2*margin;
+  if(table.headers.length===2)return [width*.36,width*.64];
+  const primary=table.headers[0]==='Month'||table.headers[0]==='Year'?width*.13:width*.30;
+  return [primary,...table.headers.slice(1).map(()=> (width-primary)/(table.headers.length-1))];
  }
 
  function grid(table: Table) {
   const width = pageWidth-2*margin;
-  const widths = table.headers.length===2 ? [width*.36,width*.64] :
-   [width*.26,...table.headers.slice(1).map(()=>width*.74/(table.headers.length-1))];
+  const widths=columnWidths(table);
   const lineHeight = 4.0;
   const split = (row: Cell[], bold: boolean) => row.map((cell,i)=>wrapped(cell,widths[i]-6,10,bold));
   const height = (cells: string[][]) => Math.max(...cells.map(c=>c.length))*lineHeight+2;
-  function row(cells: string[][], headerRow: boolean, index: number) {
+  function row(cells: string[][], headerRow: boolean, index: number, values?:Cell[]) {
    const h = height(cells);
    doc.setFillColor(headerRow?navy:index%2===0?'#eef5f3':'#ffffff').rect(margin,y,width,h,'F');
    let x = margin;
    cells.forEach((lines,i)=>{
-    lines.forEach((line,j)=>write(line,x+3,y+4.5+j*lineHeight,10,headerRow,headerRow?'#ffffff':ink));
+    lines.forEach((line,j)=>{
+     doc.setFont('helvetica',headerRow?'bold':'normal').setFontSize(10);
+     const left=typeof values?.[i]==='number'?x+widths[i]-3-doc.getTextWidth(line):x+3;
+     write(line,left,y+4.5+j*lineHeight,10,headerRow,headerRow?'#ffffff':ink);
+    });
     x+=widths[i];
    });
    y+=h;
@@ -92,7 +105,7 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
    y+=5;
    row(labels,true,0);
   }
-  available(height(labels)+22);
+  available(height(labels)+(table.rows[0]?height(split(table.rows[0],false)):0)+7);
   tableHeader();
   table.rows.forEach((values,i)=>{
    const cells = split(values,false);
@@ -104,10 +117,24 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
      newPage(true);
      tableHeader();
     }
-    row(slice,false,i);
+    row(slice,false,i,values);
    }
   });
-  y+=10;
+  y+=7;
+ }
+
+ function photo(data:Uint8Array,caption:string,maxHeight:number) {
+  const image=doc.getImageProperties(data);
+  const width=Math.min(pageWidth-2*margin,maxHeight*image.width/image.height);
+  const height=width*image.height/image.width;
+  available(height+13);
+  doc.addImage(data,'JPEG',(pageWidth-width)/2,y,width,height);
+  y+=height+5;
+  for(const line of wrapped(caption,pageWidth-2*margin,8)) {
+   write(line,margin,y,8);
+   y+=4;
+  }
+  y+=4;
  }
 
  function concept(kind: 'exterior'|'plan'|'section'|'site') {
@@ -163,18 +190,25 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   y+=68;
  }
 
- function chart(title: string, values: number[], chartWidth: number, x: number, top: number) {
-  write(title,x,top,10,true,emerald);
-  const min = Math.min(0,...values), max = Math.max(min+1,...values);
-  const scale = (v:number)=>top+26-(v-min)/(max-min)*13;
+ function chart(title: string, values: (number|null)[], chartWidth: number, x: number, top: number) {
+  write(title,x,top,9,true,emerald);
+  const available=values.flatMap(value=>value===null?[]:[value]);
+  const min = Math.min(0,...available), max = Math.max(min+1,...available);
+  const scale = (v:number)=>top+25-(v-min)/(max-min)*12;
   const step = chartWidth/values.length;
   const zero = scale(0);
   doc.setDrawColor('#8ca4ac').line(x,zero,x+chartWidth,zero);
   values.forEach((v,i)=>{
-   const left = x+i*step+step*.29, at = scale(v);
+   const left = x+i*step+step*.29;
+   if(v===null) {
+    write('N/A',left-1,top+21,8);
+    write('Y'+(i+1),left,top+31,8);
+    return;
+   }
+   const at=scale(v);
    doc.setFillColor(i%2?navy:emerald).rect(left,Math.min(at,zero),step*.42,Math.max(.1,Math.abs(at-zero)),'F');
    write(v.toFixed(2),left-1,v>=0?at-2:at+4,8);
-   write('Y'+(i+1),left,top+33,8);
+   write('Y'+(i+1),left,top+31,8);
   });
  }
 
@@ -183,34 +217,62 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
  const logoHeight = Math.min(28,52*logoSize.height/logoSize.width);
  doc.addImage(options.logo,'JPEG',margin,y,logoHeight*logoSize.width/logoSize.height,logoHeight);
  y+=logoHeight+14;
- heading('Detailed Project Report');
- paragraph(project.company);
+ write('DETAILED PROJECT REPORT',margin,y,12,true,emerald);
+ y+=11;
+ heading(project.company);
  paragraph('Fully Automatic Environment Controlled Broiler Poultry Farm');
  paragraph(project.capacity.toLocaleString('en-IN')+' birds per batch  |  '+project.location);
- concept('exterior');
+ if(options.exterior)photo(options.exterior,'Conceptual exterior for appraisal. Subject to engineering and lender approval.',55);
+ else concept('exterior');
  grid({title:'Indicative credit proposal',headers:['Particulars','Details'],rows:[
   ['Prepared for',[project.bank,project.branch].filter(Boolean).join(' / ')||'Proposed lender'],['Prepared by',project.prepared],
-  ['Investment / loan / promoter margin (INR lakh)',[model.cost,model.loan,model.equity].map(n=>n.toFixed(2)).join(' / ')],
+  ['Total project cost (INR lakh)',model.cost],['Proposed term loan (INR lakh)',model.loan],['Promoter margin (INR lakh)',model.equity],
   ['Report date / version',options.date+' / '+options.version],['Status','Indicative appraisal'],
  ]});
 
- const sharedPages = new Set(['Directors and Promoters','Means of Finance','Documents and Annexures']);
+ const financialStatements=new Set<string>(statements.map(([,key])=>key));
+ const ownPage=new Set(['Executive Summary','Farm Infrastructure','Dimensioned Farm Layout','Cross-Section and Equipment Systems','Monthly Repayment Annexure']);
+
  for (const section of reportSections(project,model)) {
-  landscape = !!section.landscape;
-  sectionTitle = section.title;
-  if (!sharedPages.has(section.title) || y+75>pageHeight-20) newPage();
+  const nextLandscape=!!section.landscape;
+  const charted=financialStatements.has(section.title);
+  const paragraphs=(section.paragraphs??[]).reduce((sum,value)=>sum+wrapped(value,pageWidth-2*margin,11).length*5.5+4,0);
+  const tableHeight=(section.tables??[]).reduce((sum,table)=>{
+   const widths=columnWidths(table);
+   const count=(row:Cell[],bold=false)=>Math.max(...row.map((cell,i)=>wrapped(cell,widths[i]-6,10,bold).length))*4+2;
+   return sum+15+count(table.headers,true)+table.rows.reduce((total,row)=>total+count(row),0);
+  },0);
+  const needsPage=ownPage.has(section.title)||nextLandscape!==landscape||y+14+paragraphs+tableHeight+(charted?35:0)>pageHeight-20;
+  landscape=nextLandscape;
+  sectionTitle=section.title;
+  if(needsPage)newPage();
   heading(sectionTitle);
   section.paragraphs?.forEach(paragraph);
-  if (sectionTitle==='Farm Infrastructure') {concept('exterior');concept('site');}
+  if (sectionTitle==='Farm Infrastructure') {
+   if(options.exterior)photo(options.exterior,'Farm exterior concept. Verify the final specifications and site layout before construction.',55);
+   else concept('exterior');
+   concept('site');
+  }
   if (sectionTitle==='Dimensioned Farm Layout') concept('plan');
-  if (sectionTitle==='Cross-Section and Equipment Systems') concept('section');
+  if (sectionTitle==='Cross-Section and Equipment Systems') {
+   if(options.section)photo(options.section,'Conceptual shed cross section and equipment placement.',72);
+   else concept('section');
+  }
+  if(charted) {
+   available(35);
+   const width=(pageWidth-2*margin-20)/3;
+   statementCharts(sectionTitle as Statement,model).forEach(({title,unit,points},index)=>{
+    chart(title+' ('+unit.replace('₹ ','INR ').replace('×','x')+')',points.map(point=>point.value),width,margin+index*(width+10),y);
+   });
+   y+=35;
+  }
   if (sectionTitle==='Executive Summary') {
    const data = model.years.slice(0,5);
    const width = (pageWidth-2*margin-20)/3;
    chart('GC revenue (INR lakh)',data.map(a=>a.revenue),width,margin,y);
    chart('EBITDA (INR lakh)',data.map(a=>a.ebitda),width,margin+width+10,y);
    chart('Cash available (INR lakh)',data.map(a=>a.cfads),width,margin+2*(width+10),y);
-   y+=39;
+   y+=35;
   }
   section.tables?.forEach(grid);
  }

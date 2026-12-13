@@ -20,7 +20,7 @@ export function reportFilename(project: Dpr, date: string) {
  return `${slug(project.company)||'AKBS'}_${slug(project.bank)||'Bank-Pending'}_DPR_${date}.pdf`;
 }
 
-export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Array; version: string; date: string; exterior?: Uint8Array }) {
+export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Array; version: string; date: string; exterior?: Uint8Array; crossSection?: Uint8Array }) {
  const doc = new jsPDF({compress:true, format:'a4', unit:'mm'});
  doc.setProperties({title:project.company+' | Detailed Project Report',author:project.prepared,subject:'Indicative poultry project appraisal'});
  const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
@@ -86,7 +86,7 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   const split=(row:Cell[],bold=false)=>row.map((cell,i)=>wrapped(cell,widths[i]-5,fontSize,bold));
   const height=(cells:string[][])=>Math.max(1,...cells.map(cell=>cell.length))*lineHeight+padding;
   const labels=split(table.headers,true);
-  const rows=table.rows.map(values=>split(values));
+  const rows=table.rows.map((values,i)=>table.rowKinds?.[i]==='group'?[wrapped(values[0],pageWidth-2*margin-5,fontSize,true)]:split(values.map(value=>value===null?'—':value),table.rowKinds?.[i]==='total'));
   const numeric=table.headers.map((_,i)=>table.rows.some(row=>typeof row[i]==='number')&&table.rows.every(row=>typeof row[i]==='number'||row[i]===null));
   const titleLines=wrapped(table.title,pageWidth-2*margin,11,true);
   return {widths,lineHeight,fontSize,height,labels,rows,numeric,titleLines,
@@ -98,13 +98,16 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   const {widths,lineHeight,fontSize,height,labels,rows,numeric,titleLines,headerHeight}=layout(table);
   function row(cells:string[][],headerRow:boolean,index:number) {
    const h=height(cells);
-   doc.setFillColor(headerRow?navy:index%2===0?'#eef5f3':'#ffffff').rect(margin,y,width,h,'F');
+   const kind=headerRow?undefined:table.rowKinds?.[index];
+   const bold=headerRow||Boolean(kind);
+   doc.setFillColor(headerRow?navy:kind==='group'?'#e7f1ec':kind==='total'?'#dcebe2':index%2===0?'#f3f7f5':'#ffffff').rect(margin,y,width,h,'F');
+   if(kind==='total')doc.setDrawColor('#adc7b9').setLineWidth(.22).line(margin,y,margin+width,y);
    let x=margin;
    cells.forEach((lines,i)=>{
     lines.forEach((line,j)=>{
-     doc.setFont('helvetica',headerRow?'bold':'normal').setFontSize(fontSize);
+     doc.setFont('helvetica',bold?'bold':'normal').setFontSize(fontSize);
      const left=numeric[i]?x+widths[i]-2.5-doc.getTextWidth(line):x+2.5;
-     write(line,left,y+3.8+j*lineHeight,fontSize,headerRow,headerRow?'#ffffff':ink);
+     write(line,left,y+3.8+j*lineHeight,fontSize,bold,headerRow?'#ffffff':ink);
     });
     x+=widths[i];
    });
@@ -143,24 +146,34 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
  }
 
  function planDiagram() {
-  available(68);
-  const x=margin+8,w=pageWidth-2*(margin+8),top=y;
-  doc.setFillColor('#edf5f1').roundedRect(margin,top,pageWidth-2*margin,61,2,2,'F');
-   const length = w-30;
-   doc.setDrawColor(ink).setLineWidth(.35).line(x,top+10,x+length,top+10);
-   doc.line(x,top+8,x,top+12).line(x+length,top+8,x+length,top+12);
-   write(project.length+' ft',x+length/2-6,top+8,10,true);
-   doc.setFillColor('#dcece5').rect(x,top+14,length,28,'F');
-   doc.setFillColor(emerald).rect(x,top+14,8,28,'F');
-   doc.setFillColor(navy).rect(x+length-8,top+14,8,28,'F');
-   [20,24,33,37].forEach((line,i)=>doc.setDrawColor(i%2?'#3579ad':gold).line(x+12,top+line,x+length-12,top+line));
-   doc.setDrawColor(emerald).line(x+20,top+28,x+length-20,top+28).line(x+length-20,top+28,x+length-27,top+26);
-   write(project.width+' ft',x+length+4,top+29,10,true);
-   write('Cooling pads',x,top+48,9);
-   write('Brooding and service access',x+length*.28,top+48,8);
-   write('Tunnel exhaust',x+length-22,top+48,8);
-   write('Gold: feeder lines    Blue: nipple drinkers    Green: airflow',x,top+55,9);
-  y+=68;
+  available(103);
+  const x=margin+12,w=pageWidth-2*margin-30,top=y;
+  write('A1. Shed plan - schematic, not to scale',margin,top,12,true,emerald);
+  doc.setFillColor('#f0f6f2').roundedRect(margin,top+6,pageWidth-2*margin,76,2,2,'F');
+  doc.setDrawColor(ink).setLineWidth(.3);
+  doc.line(x,top+18,x+w,top+18).line(x,top+15,x,top+21).line(x+w,top+15,x+w,top+21);
+  write(project.length+' ft  |  overall shed length',x+w/2-26,top+15,9,true);
+  doc.setFillColor('#ffffff').setDrawColor('#284e40').rect(x,top+26,w,34,'FD');
+  doc.setFillColor('#3d9776').rect(x,top+26,7,34,'F');
+  doc.setFillColor(navy).rect(x+w-7,top+26,7,34,'F');
+  [31,36,50,55].forEach((line,i)=>doc.setDrawColor(i%2?'#367ea9':gold).line(x+11,top+line,x+w-11,top+line));
+  doc.setDrawColor(emerald).line(x+16,top+43,x+w-16,top+43).line(x+w-16,top+43,x+w-22,top+41).line(x+w-16,top+43,x+w-22,top+45);
+  doc.setDrawColor(ink).line(x+w+4,top+26,x+w+4,top+60).line(x+w+2,top+26,x+w+6,top+26).line(x+w+2,top+60,x+w+6,top+60);
+  write(project.width+' ft',x+w+7,top+44,8,true);
+  write('Cooling pads / air inlet',x,top+67,8,true);
+  const exhaust='Tunnel fans / exhaust';
+  doc.setFont('helvetica','bold').setFontSize(8);
+  write(exhaust,x+w-doc.getTextWidth(exhaust),top+67,8,true);
+  write('Gold: feeder lines   |   Blue: drinker lines   |   Green: airflow',x,top+76,8);
+  write('Shed: '+project.length+' x '+project.width+' ft    |    Footprint: '+(project.length*project.width).toLocaleString('en-IN')+' sq ft',margin,top+91,9,true);
+  write('Capacity: '+project.capacity.toLocaleString('en-IN')+' birds per batch',margin,top+97,9);
+  y+=105;
+  if(options.crossSection){
+   available(75);
+   write('A2. Indicative shed cross-section',margin,y,12,true,emerald);
+   y+=6;
+   photo(options.crossSection,'Insulated roofing, suspended feed and drinker lines, and litter over concrete flooring.',58);
+  }
  }
 
  header();
@@ -189,7 +202,7 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   const blockHeight=titleHeight+paragraphs+tables.reduce((sum,table)=>sum+table.headerHeight+table.rowHeight+7,0)+(plan?68:0);
   const first=tables[0];
   const openingHeight=titleHeight+paragraphs+(first?first.headerHeight+(first.rows[0]?Math.min(first.height(first.rows[0]),24):0):0);
-  const needsPage=section.title.startsWith('1.')||annexure||y+Math.min(blockHeight,bottom-27)>bottom||y+Math.min(openingHeight,bottom-27)>bottom;
+  const needsPage=section.startPage||section.title.startsWith('1.')||annexure||y+Math.min(blockHeight,bottom-27)>bottom||y+Math.min(openingHeight,bottom-27)>bottom;
   sectionTitle=section.title;
   if(needsPage)newPage();
   heading(sectionTitle);

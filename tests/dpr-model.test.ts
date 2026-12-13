@@ -66,3 +66,24 @@ test('bank DPR exports a consistent A4 portrait packet',async()=>{
  }
  assert.ok(doc.getNumberOfPages()>1);
 });
+
+test('bank DPR statements reconcile to the model for the base and a funding-shortfall case',async()=>{
+ const {bankReportSections}=await import('../src/features/dpr/report');
+ for(const project of [defaults,{...defaults,gc:0}]){
+  const model=calculate(project);
+  const report=bankReportSections(project,model);
+  const row=(title:string,label:string)=>report.find(section=>section.title.endsWith(title))?.tables?.flatMap(table=>table.rows).find(cells=>cells[0]===label);
+  for(let i=0;i<5;i++){
+   const year=model.years[i],col=i+1;
+   assert.equal(row('Projected Profit and Loss','Profit after tax')?.[col],year.profit);
+   assert.equal(row('Projected Cash Flow','Closing cash balance / (shortfall)')?.[col],year.cash);
+   const assets=Number(row('Projected Balance Sheet','Total assets')?.[col]);
+   const equityAndLiabilities=Number(row('Projected Balance Sheet','Total equity and liabilities')?.[col]);
+   assert.ok(Math.abs(assets-equityAndLiabilities)<1e-8);
+   assert.equal(row('Projected Balance Sheet','Cash and bank balances')?.[col],Math.max(0,year.cash));
+  }
+  const annual=report.find(section=>section.title.endsWith('Loan Repayment')&&!section.title.startsWith('Annexure'))?.tables?.[1];
+  assert.equal(annual?.rows.at(-1)?.[5],0);
+  assert.ok(Math.abs(Number(annual?.rows.at(-1)?.[2])-model.loan)<1e-8);
+ }
+});

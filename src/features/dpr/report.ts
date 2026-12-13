@@ -1,8 +1,8 @@
 import { appraisalWarnings, calculate, sensitivity, type Dpr } from './model';
 
 export type Cell = string | number | null;
-export type Table = { title: string; headers: string[]; rows: Cell[][] };
-export type Section = { title: string; landscape?: boolean; paragraphs?: string[]; tables?: Table[] };
+export type Table = { title: string; headers: string[]; rows: Cell[][]; rowKinds?: Record<number, 'group'|'total'> };
+export type Section = { title: string; startPage?: boolean; landscape?: boolean; paragraphs?: string[]; tables?: Table[] };
 export type Model = ReturnType<typeof calculate>;
 
 export const workflow: [string, string][] = [
@@ -143,8 +143,29 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
  const applicant = populated(detailRows('Company Profile').filter(([label])=>label!=='Project address'));
  const namedPromoters = project.directors.filter(person=>person.name.trim());
  const promoterRows = namedPromoters.map(person=>[person.name,person.role||'To be confirmed',person.margin>0?person.margin:'Allocation pending']);
- const balanceSheet = tables('Five-Year Balance Sheet')[0];
+ const years=model.years.slice(0,5);
+ type Year=Model['years'][number];
+ type FinancialRow=[label:string,value:((year:Year)=>number|null)|null,kind?:'group'|'total'];
+ const statement=(title:string,rows:FinancialRow[]):Table=>({
+  title,headers:['Particulars',...years.map(y=>'FY '+y.year)],
+  rows:rows.map(([label,value])=>[label,...years.map(y=>value?value(y):null)]),
+  rowKinds:Object.fromEntries(rows.flatMap((row,i)=>row[2]?[[i,row[2]]]:[])),
+ });
  const hasTermLoan = model.loan>0;
+ const fundingGap=(year:Year)=>Math.max(0,-year.cash);
+ const hasGap=years.some(year=>fundingGap(year)>0);
+ const debt=model.years.slice(0,project.tenure);
+ const totalInterest=debt.reduce((sum,y)=>sum+y.interest,0);
+ const totalPrincipal=debt.reduce((sum,y)=>sum+y.principal,0);
+ const annualRepayment:Table={
+  title:'Annual debt service schedule (INR lakh, except DSCR)',
+  headers:['Year','Opening','Principal','Interest','Total debt service','Closing','DSCR (x)'],
+  rows:[
+   ...debt.map(y=>[String(y.year),model.monthly[(y.year-1)*12].opening,y.principal,y.interest,y.service,y.closing,y.dscr]),
+   ['Total',model.loan,totalPrincipal,totalInterest,totalPrincipal+totalInterest,debt.at(-1)?.closing??0,null],
+  ],
+  rowKinds:{[debt.length]:'total'},
+ };
  return [
   {title:'1. Executive Summary',tables:[
    fields('Project and financing highlights',[
@@ -170,13 +191,52 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    ]),
   ]},
   {title:'5. Working Capital Assessment',landscape:true,paragraphs:section('Working Capital').paragraphs,tables:tables('Working Capital')},
-  {title:'6. Projected Profit and Loss',landscape:true,paragraphs:section('Five-Year Profit and Loss').paragraphs,tables:[tables('Five-Year Profit and Loss')[1]]},
-  {title:'7. Projected Balance Sheet',landscape:true,tables:[
-   {...balanceSheet,rows:balanceSheet.rows.filter(([label])=>label!=='Reconciliation')},
+  {title:'6. Projected Profit and Loss',startPage:true,paragraphs:section('Five-Year Profit and Loss').paragraphs,tables:[
+   statement('Projected income statement (INR lakh unless noted)',[
+    ['Operating performance',null,'group'],
+    ['Growing charges and operating revenue',y=>y.revenue],['Less: operating expenses',y=>y.expense],
+    ['EBITDA',y=>y.ebitda,'total'],['EBITDA margin (%)',y=>y.revenue?100*y.ebitda/y.revenue:null],
+    ['Depreciation, finance costs and tax',null,'group'],
+    ['Less: depreciation (WDV)',y=>y.dep],['Profit before interest and tax',y=>y.ebitda-y.dep,'total'],
+    ['Less: interest on term loan',y=>y.interest],['Profit before tax',y=>y.pbt,'total'],
+    ['Less: tax provision',y=>y.tax],['Profit after tax',y=>y.profit,'total'],
+   ]),
   ]},
-  {title:'8. Projected Cash Flow',landscape:true,tables:tables('Five-Year Cash Flow')},
+  {title:'7. Projected Balance Sheet',startPage:true,
+   paragraphs:hasGap?['Projected negative cash is shown as an unfunded shortfall. No additional borrowing is assumed in the cash flow.']:undefined,
+   tables:[statement('Balance sheet at financial year-end (INR lakh)',[
+    ['Assets',null,'group'],['Net fixed assets',y=>y.netAssets],
+    ['Trade receivables',y=>y.receivables],['Inventory',y=>y.inventory],['Cash and bank balances',y=>Math.max(0,y.cash)],
+    ['Total current assets',y=>y.receivables+y.inventory+Math.max(0,y.cash),'total'],
+    ['Total assets',y=>y.assets+fundingGap(y),'total'],
+    ['Equity and liabilities',null,'group'],
+    ['Promoter capital',()=>model.equity],['Retained earnings',y=>y.retained],['Total net worth',y=>y.netWorth,'total'],
+    ['Term loan outstanding',y=>y.closing],['Trade payables',y=>y.payables],
+    ...(hasGap?[['Unfunded cash shortfall',fundingGap] as FinancialRow]:[]),
+    ['Total equity and liabilities',y=>y.liabilities+fundingGap(y),'total'],
+   ])]},
+  {title:'8. Projected Cash Flow',startPage:true,
+   paragraphs:['Year 1 opens with the working cash included in the project cost. This statement covers the operating period after initial project funding.'],
+   tables:[statement('Operating and debt service cash movements (INR lakh)',[
+    ['Opening cash balance',y=>y.openingCash,'total'],
+    ['Cash generated from operations',null,'group'],
+    ['Profit after tax',y=>y.profit],['Add: depreciation',y=>y.dep],['Add: interest charged to profit',y=>y.interest],
+    ['Net working capital cash movement',y=>-y.deltaNwc],
+    ['Cash available for debt service',y=>y.cfads,'total'],
+    ['Debt service and cash balances',null,'group'],
+    ['Less: interest paid',y=>y.interest],['Less: principal repaid',y=>y.principal],
+    ['Net cash movement after debt service',y=>y.cfads-y.service,'total'],
+    ['Closing cash balance / (shortfall)',y=>y.cash,'total'],
+   ])]},
   ...(hasTermLoan?[
-   {...section('Loan Repayment'),title:'9. Loan Repayment'},
+   {title:'9. Loan Repayment',startPage:true,paragraphs:section('Loan Repayment').paragraphs,tables:[
+    fields('Modeled term loan assumptions',[
+     ['Loan amount (INR lakh)',model.loan],['Annual interest rate (%)',project.rate],
+     ['Tenure (months)',project.tenure*12],['Principal moratorium (months)',project.moratorium],
+     ['Principal method','Equal monthly principal after moratorium'],
+     ['Aggregate accounting DSCR (x)',model.aggregate],['Minimum annual accounting DSCR (x)',model.minimum],
+    ]),annualRepayment,
+   ]},
    {...section('DSCR and Financial Ratios'),title:'10. Debt Coverage and Financial Ratios'},
   ]:[{...section('DSCR and Financial Ratios'),title:'9. Financial Ratios',paragraphs:undefined,
    tables:tables('DSCR and Financial Ratios').map(table=>({...table,rows:table.rows.filter(([label])=>label!=='Accounting DSCR (x)'&&label!=='Cash debt coverage (x)')}))}]),
@@ -184,7 +244,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    paragraphs:appraisalWarnings(project,model)},
   {...section('Implementation Timeline'),title:hasTermLoan?'12. Implementation Milestones':'11. Implementation Milestones'},
   {...section('Documents and Annexures'),title:hasTermLoan?'13. Appraisal Documents':'12. Appraisal Documents'},
-  {title:'Annexure A. Conceptual Shed Layout',landscape:true,
+  {title:'Annexure A. Conceptual Shed Layout',startPage:true,
    paragraphs:['Dimensions are indicative. Equipment placement and quantities require engineering and integrator approval.']},
   ...(hasTermLoan?[{...section('Monthly Repayment Annexure'),title:'Annexure B. Monthly Loan Repayment'}]:[]),
  ];

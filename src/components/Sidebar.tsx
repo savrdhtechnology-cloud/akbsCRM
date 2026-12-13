@@ -1,5 +1,6 @@
 import { dprNavigation, type DprTab } from '../features/dpr/navigation';
 import '../features/dpr/sidebar.css';
+import '../features/goatry/goatry.css';
 import React, { useEffect, useState } from 'react';
 import {
   Bot,
@@ -33,7 +34,9 @@ import {
   FileBarChart2,
   History,
   Globe2,
-  Activity
+  Activity,
+  Layers3,
+  ChartNoAxesCombined
 } from 'lucide-react';
 import { NavigationSection, PortalRole } from '../types';
 import broilerHeroImg from '../assets/images/broiler_farmer_hero_1790287489096.jpg';
@@ -42,6 +45,8 @@ import { AkbsLogo } from './AkbsLogo';
 interface SidebarProps {
   currentSection: NavigationSection;
   onSelectSection: (section: NavigationSection) => void;
+  goatCategory?: number;
+  onGoatCategory?: (category:number)=>void;
   dprTab?: DprTab;
   onDprTab?: (tab: DprTab) => void;
   isOpen: boolean;
@@ -62,6 +67,8 @@ type NavItem = {
 export const Sidebar: React.FC<SidebarProps> = ({
   currentSection,
   onSelectSection,
+  goatCategory=0,
+  onGoatCategory,
   dprTab,
   onDprTab,
   isOpen,
@@ -80,7 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   }, [currentSection]);
 
   const allowedByRole: Record<PortalRole, NavigationSection[]> = {
-    admin: ['dashboard','ai-workforce','website-management','website-visitors','registrations','leads','followups','customers','partners','team-management','soft-quotations','dpr-studio','proposals','loans','fee-management','manager-portal','tasks','reports','communication','admin-control','settings'],
+    admin: ['dashboard','ai-workforce','website-management','website-visitors','registrations','leads','followups','customers','partners','team-management','soft-quotations','dpr-studio','goatry-dpr','proposals','loans','fee-management','manager-portal','tasks','reports','communication','admin-control','settings'],
     manager: ['dashboard','leads','followups','customers','soft-quotations','proposals','manager-portal','tasks','reports','communication'],
     employee: ['dashboard','leads','followups','customers','soft-quotations','employee-portal','tasks','communication'],
     partner: ['partner-portal']
@@ -166,15 +173,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="flex-1 overflow-y-auto premium-sidebar-scroll bg-[radial-gradient(circle_at_45%_12%,rgba(16,185,129,0.10),transparent_22%),linear-gradient(180deg,#073323_0%,#04271b_38%,#031d14_100%)]">
             <div className="p-3 pb-3.5">
               <div className="sidebar-brand">
-                <button type="button" onClick={() => navigate('dashboard')} className="sidebar-brand-link" aria-label="AKBS Poultry Farming — open dashboard">
-                  <AkbsLogo theme="light" size="md" showTagline />
+                <button type="button" onClick={() => currentSection==='goatry-dpr'?onGoatCategory?.(0):navigate('dashboard')} className="sidebar-brand-link" aria-label="Open workspace dashboard">
+                  {currentSection==='goatry-dpr'?<span className="text-left"><strong className="block text-xl text-white">AKBS</strong><small className="block tracking-widest text-emerald-100">GOATRY FARMING</small></span>:<AkbsLogo theme="light" size="md" showTagline />}
                 </button>
                 <button type="button" onClick={handleClose} className="sidebar-close lg:hidden" aria-label="Close sidebar">
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <nav aria-label="Main navigation" className="mt-5">
+              {currentRole==='admin'&&<div className="akbs-workspace-switch"><label htmlFor="akbs-workspace">Workspace</label><select id="akbs-workspace" value={currentSection==='goatry-dpr'?'goatry':'poultry'} onChange={e=>navigate(e.target.value==='goatry'?'goatry-dpr':'dashboard')}><option value="poultry">AKBS Poultry Farming</option><option value="goatry">AKBS Goatry Farming</option></select></div>}
+              {currentSection==='goatry-dpr'&&currentRole==='admin'?<nav aria-label="Goatry workspace navigation" className="goat-sidebar-nav">{([['Overview',LayoutDashboard],['Project Setup',Building2],['Business Model',Layers3],['Financial Analysis',ChartNoAxesCombined],['Reports & PDF',FileText]] as const).map(([name,Icon],i)=><button key={name} type="button" aria-current={goatCategory===i?'page':undefined} onClick={()=>{onGoatCategory?.(i);if(window.innerWidth<1024)handleClose();}}><Icon size={19}/><span>{name}</span></button>)}</nav>:<nav aria-label="Main navigation" className="mt-5">
                 {groups.map((group) => (
                   <div key={group.label} className="mb-3 last:mb-0">
                     <div className="mb-1.5 px-2.5 text-[10px] uppercase tracking-[0.16em] text-emerald-100/52 font-bold">
@@ -317,10 +325,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </div>
                   </div>
                 ))}
-              </nav>
+              </nav>}
 
               {/* Compact lower brand image */}
-              <div className="mt-4 relative overflow-hidden rounded-[22px] border border-emerald-300/10 shadow-[0_14px_28px_rgba(0,0,0,0.24)]">
+              {currentSection==='goatry-dpr'?<div className="goat-workspace-card"><Leaf size={24}/><strong>Premium Breed Farming</strong><small>AKBS Goatry · Dedicated project workspace</small></div>:<div className="mt-4 relative overflow-hidden rounded-[22px] border border-emerald-300/10 shadow-[0_14px_28px_rgba(0,0,0,0.24)]">
                 <img
                   src={broilerHeroImg}
                   alt="Healthy Farmers Healthy India"
@@ -344,7 +352,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </p>
                   </div>
                 </div>
-              </div>
+              </div>}
 
               {/* Compact admin profile */}
               <div className="mt-3 rounded-[20px] border border-white/10 bg-[linear-gradient(180deg,rgba(13,74,52,0.70),rgba(5,42,29,0.92))] p-3 shadow-[0_12px_24px_rgba(0,0,0,0.18)] backdrop-blur-xl">

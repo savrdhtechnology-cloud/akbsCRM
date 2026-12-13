@@ -66,7 +66,7 @@ export default async function handler(req:any,res:any){const requestId=randomUUI
  const model=(process.env.GEMINI_MODEL||'gemini-3.8-flash').trim();
  if(!/^gemini-[a-zA-Z0-9.-]+$/.test(model))throw new SecurityError('Invalid server model configuration.',503);
  if(data.action==='sales-review-status'){
-  const status=await getSalesReviewStatus().catch(()=>null);
+  const status=await getSalesReviewStatus().catch(()=>{throw new SecurityError('Sales review database status unavailable. Check worker token and database configuration.',503);});
   send(res,200,{status});
   return;
  }
@@ -82,6 +82,9 @@ export default async function handler(req:any,res:any){const requestId=randomUUI
   }
   send(res,200,{status:await getSalesReviewStatus().catch(()=>null),processed,retryPending});
   return;
+ }
+ if(data.action==='sales-review-next'){
+  try{send(res,200,{reviewed:await runSalesReview()});}catch{throw new SecurityError('Gemini sales review failed; queued for retry.',503);}return;
  }
  if(data.action==='sales-review'){
   const id=typeof data.leadId==='string'?data.leadId:'';

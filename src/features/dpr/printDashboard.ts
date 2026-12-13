@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { calculate, type Dpr } from './model';
+import { investmentReturns } from './investmentReturns';
 import type { Model } from './report';
 
 const navy = '#193958';
@@ -15,7 +16,9 @@ const ratio = (value: number|null) => value===null?'N/A':value.toFixed(2)+'x';
 export function generateDashboard(project:Dpr, model:Model, date:string) {
  const doc=new jsPDF({orientation:'landscape',format:'a4',unit:'mm',compress:true});
  doc.setProperties({title:project.company+' | Executive Dashboard',author:project.prepared});
- const first=model.years[0], final=model.years[project.tenure-1];
+ const first=model.years[0];
+ const returns=investmentReturns(model);
+ const percent=(value:number|null)=>value===null?'N/A':value.toFixed(2)+'%';
  const years=model.years.slice(0,Math.min(10,Math.max(5,project.tenure)));
  const panel=(x:number,y:number,w:number,h:number,fill='#ffffff')=>
   doc.setFillColor(fill).roundedRect(x,y,w,h,2,2,'F');
@@ -115,10 +118,10 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   label('Loan dues '+money(first.service),200,148);
  }
  tiles([
-  ['Profit after tax, Year 1',money(first.profit),'Projected'],
-  ['Profit after tax, Year '+final.year,money(final.profit),'Projected'],
-  ['Loan dues, Year 1',money(first.service),'CFADS '+money(first.cfads)],
-  ['Closing cash, Year '+final.year,money(final.cash),'End of modeled loan tenure'],
+  ['Total net profit (5 years)',money(returns.cumulativeProfit),'After interest and tax'],
+  ['Profit on total capital',percent(returns.cumulativeCapitalReturn),'5-year profit / initial project cost'],
+  ['Profit on promoter contribution',percent(returns.cumulativeMarginReturn),'5-year profit / initial promoter funds'],
+  ['Net profit CAGR',percent(returns.profitCagr),'Year 1 to Year 5'],
  ],174);
 
  type Series = {name:string;values:(number|null)[];color:string};

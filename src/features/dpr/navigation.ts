@@ -2,7 +2,7 @@ import { Building2, Calculator, ChartNoAxesCombined, Coins, Gauge, House, Layers
 
 export const dprNavigation = [
  ['Executive Summary', Gauge],
- ['Executive Dashboard PDF', FileChartColumn],
+ ['Executive Dashboard', FileChartColumn],
  ['Company & Promoters', Building2],
  ['Farm Infrastructure', House],
  ['Business Model', Layers3],

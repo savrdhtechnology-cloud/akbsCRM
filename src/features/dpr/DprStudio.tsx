@@ -18,7 +18,7 @@ import { statements as financial } from './statementCharts';
 const FarmInfrastructure = lazy(()=>import('./FarmInfrastructure').then(m=>({default:m.FarmInfrastructure})));
 const BusinessJourney = lazy(()=>import('./FarmVisuals').then(m=>({default:m.BusinessJourney})));
 const headings:Record<DprTab,[string,string]> = {
- 'Executive Dashboard PDF':['Executive Dashboard PDF','Preview and download the executive report for this project.'],
+ 'Executive Dashboard':['Executive Dashboard','Project funding, projected performance and investment returns.'],
  'Executive Summary':['Executive Summary Dashboard','Project overview, financial projections and bank appraisal highlights.'],
  'Company & Promoters':['Company & Promoters','Business profile, promoter details and documentation for bank appraisal.'],
  'Farm Infrastructure':['Farm Infrastructure & Architectural Plan','Layout, design, equipment and construction costs for the proposed EC broiler farm.'],
@@ -79,8 +79,6 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
  const [loading,setLoading] = useState(true);
  const [loadError,setLoadError] = useState('');
  const [loadAttempt,setLoadAttempt] = useState(0);
- const [executivePreview,setExecutivePreview] = useState('');
- const [executiveError,setExecutiveError] = useState('');
  const storageKey='akbs.dpr.active.'+userId;
  const [advanced,setAdvanced] = useState(false);
  const dirty = JSON.stringify(project)!==saved;
@@ -108,19 +106,6 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
   return ()=>{active=false;};
  },[storageKey,loadAttempt]);
 
- useEffect(()=>{
-  if(tab!=='Executive Dashboard PDF'||!model||loading||loadError)return;
-  let active=true;
-  let url='';
-  setExecutivePreview('');
-  setExecutiveError('');
-  void import('./printDashboard').then(({generateDashboard})=>{
-   if(!active)return;
-   url=URL.createObjectURL(generateDashboard(project,model,reportDate()).output('blob'));
-   setExecutivePreview(url);
-  }).catch(error=>{if(active)setExecutiveError(message(error));});
-  return ()=>{active=false;if(url)URL.revokeObjectURL(url);};
- },[tab,project,model,loading,loadError]);
  useEffect(()=>{onDirtyChange(dirty);return ()=>onDirtyChange(false);},[dirty,onDirtyChange]);
  useEffect(()=>{
   if(!dirty)return;
@@ -179,22 +164,28 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
   setPdfBusy(true);
   try {
    const date = reportDate();
+   const executive=action==='dashboard'||(action==='print'&&tab==='Executive Dashboard');
    if(action==='dashboard'){
     const {generateDashboard}=await import('./printDashboard');
     generateDashboard(project,model,date).save('Executive_Dashboard_'+date+'.pdf');
     return;
    }
-   const [exporter,crossSection] = await Promise.all([
-    import('./printDpr'),fetch('/images/akbs/dpr-cross-section.jpg'),
-   ]);
-   const {generateDpr,reportFilename}=exporter;
    const report=action==='working'||action==='capital'||action==='finance'||action==='repayment'||action==='subsidy'||action==='assistance'?action:undefined;
-   const doc = generateDpr(project,model,{
-    report,
-    date,version:dirty||!selected?'Draft':String(selected.version),
-    crossSection:crossSection.ok?new Uint8Array(await crossSection.arrayBuffer()):undefined,
-   });
-   if(action==='download'||report) doc.save((report?report+'_':'')+reportFilename(project,date));
+   const doc=executive
+    ? (await import('./printDashboard')).generateDashboard(project,model,date)
+    : await (async()=>{
+       const [{generateDpr},crossSection]=await Promise.all([
+        import('./printDpr'),fetch('/images/akbs/dpr-cross-section.jpg'),
+       ]);
+       return generateDpr(project,model,{
+        report,date,version:dirty||!selected?'Draft':String(selected.version),
+        crossSection:crossSection.ok?new Uint8Array(await crossSection.arrayBuffer()):undefined,
+       });
+      })();
+   if(action==='download'||report){
+    const {reportFilename}=await import('./printDpr');
+    doc.save((report?report+'_':'')+reportFilename(project,date));
+   }
    else if(action==='print'&&printWindow) {
     doc.autoPrint();
     const url = URL.createObjectURL(doc.output('blob'));
@@ -252,10 +243,12 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     <header className="dpr-masthead">
      <div><small>DPR STUDIO › {tab.toUpperCase()}</small><h1>{project.company}</h1><p>EC Broiler Farm · {format(project.capacity)} birds · Detailed Project Report &amp; Bank Appraisal</p></div>
      <div className="dpr-head-actions">
+      {tab!=='Executive Dashboard'&&<>
       <button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}><Eye size={16}/>Preview DPR</button>
       <button disabled={!model||pdfBusy} onClick={()=>void pdf('download')}><Download size={16}/>Download PDF</button>
+      </>}
       <button disabled={!model||pdfBusy} onClick={()=>void pdf('dashboard')}><Download size={16}/>Executive PDF</button>
-      <button disabled={!model||pdfBusy} onClick={()=>void pdf('print')}><Printer size={16}/>Print</button>
+      <button disabled={!model||pdfBusy} onClick={()=>void pdf('print')}><Printer size={16}/>{tab==='Executive Dashboard'?'Print Executive PDF':'Print'}</button>
       <button className="dpr-primary" disabled={!model||saving} onClick={()=>void save()}><Save size={16}/>{saving?'Saving…':'Save DPR'}</button>
      </div>
     </header>
@@ -265,12 +258,6 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     </div>
     {(notice||dirty)&&<p className="dpr-status" role="status">{[notice,dirty?'Unsaved changes':''].filter(Boolean).join(' · ')}</p>}
     {error&&<p role="alert">{error}</p>}
-    {tab==='Executive Dashboard PDF'&&model&&<Panel title="Executive Report Preview">
-     <p>{selected?'Saved version '+selected.version:'New project'}{dirty?' · Preview includes unsaved changes':''}</p>
-     {executiveError?<p role="alert">{executiveError}</p>:executivePreview
-      ?<iframe className="dpr-preview" title="Executive Dashboard PDF preview" src={executivePreview}/>
-      :<p role="status">Preparing executive preview…</p>}
-    </Panel>}
     {tab==='Working Capital Analysis'&&<WorkingCapitalPanel project={project} model={model}
      onChange={value=>update('workingCapital',value)} onDownload={()=>void pdf('working')}
      onApply={()=>{if(window.confirm('Apply the final costing template to this draft? Existing project identity, bank and promoter details will be retained.'))

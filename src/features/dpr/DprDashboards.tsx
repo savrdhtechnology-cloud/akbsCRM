@@ -1,3 +1,4 @@
+import { investmentReturns } from './investmentReturns';
 import { statementCharts, type Statement } from './statementCharts';
 import { Building2, ChartNoAxesCombined, Coins, Landmark, Layers3, ShieldCheck, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -32,6 +33,41 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
  const debtYears=m.years.slice(0,p.tenure);
  const sampled=debtYears.filter((_,i)=>i%Math.ceil(p.tenure/8)===0||i===p.tenure-1);
  const margin=years.map(y=>y.revenue?100*y.ebitda/y.revenue:0);
+ if(tab==='Executive Dashboard'){
+  const returns=investmentReturns(m);
+  const percent=(value:number|null)=>value===null?'—':f(value)+'%';
+  return <>
+   <Metrics values={[
+    ['Project Cost',money(m.cost)],['Proposed Term Loan',money(m.loan)],
+    ['Promoter Contribution',money(m.equity)],['Aggregate DSCR',ratio(m.aggregate)],
+    ['Annual Revenue',money(first.revenue)],['Year 1 EBITDA',money(first.ebitda)],
+    ['Annual Birds Placed',whole(p.capacity*p.lots)],['Annual Marketed Live Weight',whole(m.kg)+' kg'],
+   ]}/>
+   <div className="dpr-grid dpr-three">
+    <Panel title="Project Snapshot"><Rows rows={[
+     ['Business model',m.businessModel],['Bank and branch',[p.bank,p.branch].filter(Boolean).join(' · ')||'Pending'],
+     ['Project location',p.location],['Fixed capital',money(m.capex)],['Opening working capital',money(m.openingWorking)],
+    ]}/></Panel>
+    <Funding m={m}/>
+    <Panel title="Year 1 Cash and Debt Coverage"><Rows rows={[
+     ['Cash available for debt service',money(first.cfads)],['Scheduled debt service',money(first.service)],
+     ['Closing cash balance',money(first.cash)],['Minimum accounting DSCR',ratio(m.minimum)],
+    ]}/></Panel>
+   </div>
+   <div className="dpr-grid dpr-four">
+    <Panel title="Annual Revenue (₹ Lakh)"><Bars values={years.map(y=>y.revenue)} labels={labels}/></Panel>
+    <Panel title="Net Profit After Tax (₹ Lakh)"><Bars values={years.map(y=>y.profit)} labels={labels}/></Panel>
+    <Panel title="Term Loan Outstanding (₹ Lakh)"><Bars values={years.map(y=>y.closing)} labels={labels}/></Panel>
+    <Panel title="Cash Available for Debt Service (₹ Lakh)"><Bars values={years.map(y=>y.cfads)} labels={labels}/></Panel>
+   </div>
+   <Metrics values={[
+    ['Five-Year Net Profit',money(returns.cumulativeProfit)],
+    ['Five-Year Profit on Project Capital',percent(returns.cumulativeCapitalReturn)],
+    ['Five-Year Profit on Promoter Funds',percent(returns.cumulativeMarginReturn)],
+    ['Net Profit CAGR',percent(returns.profitCagr)],
+   ]}/>
+  </>;
+ }
  if(tab==='Executive Summary')return <>
   <div className="dpr-grid dpr-overview">
    <img className="dpr-farm-cover" src='/images/akbs/dpr-farm-concept.webp' alt="Conceptual exterior of the proposed AKBS broiler farm" width={469} height={216}/>

@@ -1,5 +1,7 @@
 import { appraisalWarnings, calculate, sensitivity, type Dpr } from './model';
 
+import { investmentReturns, returnNotes } from './investmentReturns';
+
 export type Cell = string | number | null;
 export type Table = { title: string; headers: string[]; rows: Cell[][]; rowKinds?: Record<number, 'group'|'total'> };
 export type Section = { title: string; startPage?: boolean; landscape?: boolean; paragraphs?: string[]; tables?: Table[] };
@@ -29,6 +31,9 @@ export function reportSections(p: Dpr, m: Model): Section[] {
  const series = (title: string, rows: [string,(y: typeof year)=>number|null][]) =>
   table(title,['Particulars', ...years.map(y=>'Year '+y.year)],rows.map(([label, get])=>[label,...years.map(get)]));
  const amount = (value: number) => value.toFixed(2);
+ const returns=investmentReturns(m);
+ const returnRow=(label:string,get:(year:typeof returns.years[number])=>number|null)=>
+  [label,...returns.years.map(get)];
  return [
   {title:'Executive Summary',landscape:true,tables:[fields('Loan appraisal snapshot',[
    ['Applicant',p.company],['Promoters',p.directors.map(d=>d.name).filter(Boolean).join(', ')],['Location',p.location],
@@ -98,6 +103,25 @@ export function reportSections(p: Dpr, m: Model): Section[] {
   ])]},
   {title:'Loan Repayment',landscape:true,paragraphs:[p.tenure+' years including '+p.moratorium+' months of principal moratorium. Interest is payable monthly at '+p.rate+'% per year on the opening balance, with equal principal after the moratorium.'],tables:[
    table('Annual repayment (INR lakh)',['Year','Opening loan','Principal','Interest','Debt service','Closing loan','DSCR'],m.years.slice(0,p.tenure).map(y=>[String(y.year),m.monthly[(y.year-1)*12].opening,y.principal,y.interest,y.service,y.closing,y.dscr])),
+  ]},
+  {title:'Investment Returns',landscape:true,paragraphs:returnNotes,tables:[
+   fields('Five-year investment summary',[
+    ['Total initial project capital (INR lakh)',m.cost],['Bank term loan (INR lakh)',m.loan],
+    ['Initial promoter contribution (INR lakh)',m.equity],
+    ...(m.subsidy.applied?[['Upfront capital subsidy (INR lakh)',m.subsidy.applied] as Cell[]]:[]),
+    ['Cumulative net profit after tax (INR lakh)',returns.cumulativeProfit],
+    ['Cumulative net profit on project capital (%)',returns.cumulativeCapitalReturn],
+    ['Cumulative net profit on promoter contribution (%)',returns.cumulativeMarginReturn],
+    ['Net profit CAGR (%)',returns.profitCagr],['Revenue CAGR (%)',returns.revenueCagr],
+   ]),
+   table('Annual projected profitability and returns',['Particulars',...returns.years.map(y=>'Year '+y.year)],[
+    returnRow('Net profit after tax (INR lakh)',y=>y.profit),
+    returnRow('Net profit margin (%)',y=>y.netMargin),
+    returnRow('Operating return on initial project capital (%)',y=>y.operatingReturn),
+    returnRow('Net profit on initial project capital (%)',y=>y.profitOnCapital),
+    returnRow('Net profit on initial promoter contribution (%)',y=>y.profitOnMargin),
+    returnRow('Cash after scheduled debt service (INR lakh)',y=>y.cashAfterDebt),
+   ]),
   ]},
   {title:'DSCR and Financial Ratios',landscape:true,paragraphs:['Accounting DSCR uses EBITDA less tax divided by debt service. Cash debt coverage also deducts the increase in net working capital.'],tables:[series('Coverage and profitability',[
    ['Accounting DSCR (x)',y=>y.dscr],['Cash debt coverage (x)',y=>y.cashCoverage],['Debt / equity (x)',y=>y.debtEquity],['Current ratio (x)',y=>y.currentRatio],
@@ -291,7 +315,8 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
   {title:'9. Subsidy and Interest Subvention',paragraphs:[model.subsidy.applied?'The confirmed upfront grant is modeled as a capital reserve and reduces the opening term loan.':'Projected loan and debt service exclude unconfirmed capital subsidy and interest subvention.'],tables:[
    fields('Appraisal treatment',[...model.subsidy.rows,['Term loan in the projections (INR lakh)',model.loan]]),
   ]},
-  chapter(get('Enclosures and Declaration'),'10. Enclosures and Declaration'),
+  chapter(section('Investment Returns'),'10. Projected Investment Returns'),
+  chapter(get('Enclosures and Declaration'),'11. Enclosures and Declaration'),
   ...sections.filter(entry=>entry.title.startsWith('Annexure ')),
  ];
 

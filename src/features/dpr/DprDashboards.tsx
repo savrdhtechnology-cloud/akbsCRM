@@ -137,6 +137,11 @@ export function FinancialInsights({p,m,statement,notes}:{
    ['Opening working cash',money(p.working)],['Year 1 net working capital',money(first.nwc)],
    ['Year 5 net working capital',money(last.nwc)],
   ],
+  'Investment Returns': [
+   ['Year 1 revenue',money(first.revenue)],
+   ['Year 5 revenue',money(last.revenue)],
+   ['Year 5 cash after debt service',money(last.cfads-last.service)],
+  ],
   'DSCR and Financial Ratios': [
    ['Aggregate DSCR (loan tenure)',ratio(m.aggregate)],['Minimum DSCR',ratio(m.minimum)],
    ['Year 5 current ratio',ratio(last.currentRatio)],

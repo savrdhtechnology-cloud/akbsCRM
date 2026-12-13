@@ -39,6 +39,7 @@ test('financial charts follow their own statement and preserve unavailable ratio
   [['Cash Available for Debt Service',model.years[0].cfads],['Debt Service Paid',model.years[0].service],['Closing Cash',model.years[0].cash]],
   [['Trade Receivables',model.years[0].receivables],['Inventory',model.years[0].inventory],['Net Working Capital',model.years[0].nwc]],
   [['Accounting DSCR',model.years[0].dscr],['Current Ratio',model.years[0].currentRatio],['EBITDA Margin',100*model.years[0].ebitda/model.years[0].revenue]],
+  [['Net Profit After Tax',model.years[0].profit],['Net Profit on Initial Project Capital',100*model.years[0].profit/model.cost],['Net Profit on Initial Promoter Contribution',100*model.years[0].profit/model.equity]],
  ]);
  assert.equal(statementCharts('DSCR and Financial Ratios',calculate({...defaults,margin:100}))[0].points[0].value,null);
 });
@@ -125,4 +126,19 @@ test('projected subsidies export separately until an upfront capital grant is co
  const interest=calculate({...project,subsidy:{...project.subsidy,scheme:'ahidf',rate:3}});
  assert.equal(interest.subsidy.estimate,2.4);
  assert.equal(interest.loan,100);
+});
+
+test('investment returns use initial capital and four CAGR intervals over five years',async()=>{
+ const {investmentReturns}=await import('../src/features/dpr/investmentReturns');
+ const model=calculate(defaults);
+ const result=investmentReturns(model);
+ assert.equal(result.cumulativeProfit,model.years.slice(0,5).reduce((sum,year)=>sum+year.profit,0));
+ assert.ok(Math.abs(result.years[0].profitOnCapital!-100*model.years[0].profit/model.cost)<1e-10);
+ assert.ok(Math.abs(result.cumulativeMarginReturn!-100*result.cumulativeProfit/model.equity)<1e-10);
+ assert.equal(result.profitCagr,100*((model.years[4].profit/model.years[0].profit)**0.25-1));
+ const withoutMargin=investmentReturns(calculate({...defaults,margin:0,gc:0}));
+ assert.equal(withoutMargin.profitCagr,null);
+ assert.equal(withoutMargin.years[0].profitOnMargin,null);
+ assert.equal(withoutMargin.years[0].netMargin,null);
+ assert.ok(withoutMargin.years[0].profitOnCapital!<0);
 });

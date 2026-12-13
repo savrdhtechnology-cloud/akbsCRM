@@ -1,19 +1,19 @@
 import { IncompleteApplications } from './IncompleteApplications';
 import { secureRequest } from '../lib/secureRequest';
 import { csvCell } from '../lib/escapeHtml';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Plus, Users, Handshake, Hourglass, PauseCircle, Coins, Eye, Pencil, MoreVertical, Download, Upload, Filter, X, Phone, Mail, MapPin, CheckCircle2, ShieldCheck, KeyRound, UserCheck, UserX, Trash2 } from 'lucide-react';
 import { Partner } from '../types';
 import { useCrm } from '../lib/crm';
 
-interface PartnersViewProps { partners: Partner[]; onOpenAddPartner: () => void; }
+interface PartnersViewProps { partners: Partner[]; onOpenAddPartner: () => void; initialPartnerId?: string; onConsumeInitialPartner?: () => void; }
 
 const databaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://ldffgetuzoeupuhoaubn.supabase.co';
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_KzdI4K0qLXgi3MhA5GXPhg_6f5vB8By';
 const normalizedStatus = (status: string) => status === 'Pending' ? 'Pending Review' : status;
 const statusTone = (status: string) => normalizedStatus(status) === 'Active' ? 'bg-emerald-100 text-emerald-700' : normalizedStatus(status) === 'Pending Review' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700';
 
-export const PartnersView: React.FC<PartnersViewProps> = ({ partners, onOpenAddPartner }) => {
+export const PartnersView: React.FC<PartnersViewProps> = ({ partners, onOpenAddPartner, initialPartnerId, onConsumeInitialPartner }) => {
   const crm = useCrm();
   const [removeTarget,setRemoveTarget]=useState<Partner|null>(null);
   const [removeError,setRemoveError]=useState('');
@@ -48,6 +48,13 @@ export const PartnersView: React.FC<PartnersViewProps> = ({ partners, onOpenAddP
     setCommissionRate(String(p.commissionRate ?? ''));
     setMessage('');
   };
+
+  useEffect(() => {
+    if (!initialPartnerId) return;
+    const partner = partners.find(item => item.id === initialPartnerId);
+    if (partner) openPartner(partner);
+    onConsumeInitialPartner?.();
+  }, [initialPartnerId]);
 
   const exportCsv = () => {
     const rows = [['Partner Name','Contact Person','Category','Location','Phone','Email','Commission','Status'], ...filtered.map(p => [p.name,p.contactPerson,p.category,p.location,p.phone,p.email,p.commissionRate,normalizedStatus(p.status)])];

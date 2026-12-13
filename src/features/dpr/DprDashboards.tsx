@@ -112,3 +112,41 @@ export function FinancialCharts({m,statement}:{m:Model;statement:Statement}) {
   })}
  </div>;
 }
+
+export function FinancialInsights({p,m,statement,notes}:{
+ p:Dpr;m:Model;statement:Statement;notes?:string[];
+}) {
+ const first=m.years[0],last=m.years[4];
+ const points:Record<Statement,[string,ReactNode][]> = {
+  'Five-Year Profit and Loss': [
+   ['Year 1 growing-charge revenue',money(first.revenue)],
+   ['Year 1 operating expenses',money(first.expense)],
+   ['EBITDA margin, Year 1 to Year 5',first.revenue&&last.revenue?f(100*first.ebitda/first.revenue)+'% to '+f(100*last.ebitda/last.revenue)+'%':'—'],
+   ['Net profit, Year 1 to Year 5',money(first.profit)+' to '+money(last.profit)],
+  ],
+  'Five-Year Balance Sheet': [
+   ['Year 5 total assets',money(last.assets)],['Year 5 net worth',money(last.netWorth)],
+   ['Year 5 outstanding term loan',money(last.closing)],
+  ],
+  'Five-Year Cash Flow': [
+   ['Year 1 cash available for debt service',money(first.cfads)],
+   ['Year 1 debt service',money(first.service)],['Year 1 cash after debt service',money(first.cfads-first.service)],
+   ['Closing cash, Year 1 to Year 5',money(first.cash)+' to '+money(last.cash)],
+  ],
+  'Working Capital': [
+   ['Opening working cash',money(p.working)],['Year 1 net working capital',money(first.nwc)],
+   ['Year 5 net working capital',money(last.nwc)],
+  ],
+  'DSCR and Financial Ratios': [
+   ['Aggregate DSCR (loan tenure)',ratio(m.aggregate)],['Minimum DSCR',ratio(m.minimum)],
+   ['Year 5 current ratio',ratio(last.currentRatio)],
+  ],
+ };
+ return <aside className="dpr-financial-insights">
+  <Panel title="Key Highlights"><Rows rows={points[statement]}/></Panel>
+  <Panel title="Projection Basis">
+   <p>{whole(p.capacity)} birds per batch · {p.lots} lots/year · ₹{f(p.gc)}/kg growing charge. Figures are projected using the current project inputs.</p>
+   {notes?.map(note=><p key={note}>{note}</p>)}
+  </Panel>
+ </aside>;
+}

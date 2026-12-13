@@ -23,7 +23,9 @@ export function reportFilename(project: Dpr, date: string) {
 export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Array; version: string; date: string; exterior?: Uint8Array }) {
  const doc = new jsPDF({compress:true, format:'a4', unit:'mm'});
  doc.setProperties({title:project.company+' | Detailed Project Report',author:project.prepared,subject:'Indicative poultry project appraisal'});
- let pageWidth = 210, pageHeight = 297, y = 0, landscape = false;
+ const pageWidth=doc.internal.pageSize.getWidth(),pageHeight=doc.internal.pageSize.getHeight();
+ const bottom=pageHeight-19;
+ let y=0;
  let sectionTitle = 'Detailed Project Report';
 
  function write(value: Cell, x: number, at: number, size: number, bold = false, color = ink) {
@@ -32,13 +34,11 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
  }
 
  function header() {
-  pageWidth = doc.internal.pageSize.getWidth();
-  pageHeight = doc.internal.pageSize.getHeight();
-  doc.setFillColor(navy).rect(0,0,pageWidth,21,'F');
-  doc.setFillColor(gold).rect(0,21,pageWidth,0.8,'F');
+  doc.setFillColor(navy).rect(0,0,pageWidth,17,'F');
+  doc.setFillColor(gold).rect(0,17,pageWidth,0.65,'F');
   const runningTitle=wrapped(project.company+'  /  PROJECT APPRAISAL',pageWidth-2*margin,10,true)[0];
-  write(runningTitle,margin,13,10,true,'#ffffff');
-  y = 29;
+  write(runningTitle,margin,11,10,true,'#ffffff');
+  y = 27;
  }
 
  function wrapped(value: Cell, width: number, size: number, bold = false): string[] {
@@ -46,20 +46,20 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
   return doc.splitTextToSize(clean(value),width);
  }
 
+ function headingLines(title:string) {return wrapped(title,pageWidth-2*margin,18,true);}
  function heading(title: string) {
-  const lines = wrapped(title,pageWidth-2*margin,22,true);
-  lines.forEach(line=>{write(line,margin,y,22,true,navy);y+=9;});
+  headingLines(title).forEach(line=>{write(line,margin,y,18,true,navy);y+=7.5;});
   y+=2;
  }
 
  function newPage(continued = false) {
-  doc.addPage('a4',landscape?'landscape':'portrait');
+  doc.addPage('a4','portrait');
   header();
   if (continued) heading(sectionTitle+' (continued)');
  }
 
  function available(height: number) {
-  if (y+height>pageHeight-20) newPage(true);
+  if (y+height>bottom) newPage(true);
  }
 
  function paragraph(value: string) {
@@ -74,50 +74,55 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
  function columnWidths(table: Table) {
   const width=pageWidth-2*margin;
   if(table.headers.length===2)return [width*.36,width*.64];
-  const primary=table.headers[0]==='Month'||table.headers[0]==='Year'?width*.13:width*.30;
+  if(table.headers[0]==='Item'&&table.headers.length===3)return [width*.52,width*.22,width*.26];
+  const primary=table.headers[0]==='Month'||table.headers[0]==='Year'||table.headers[0].startsWith('GC (')?width*.13:width*.30;
   return [primary,...table.headers.slice(1).map(()=> (width-primary)/(table.headers.length-1))];
  }
 
- function grid(table: Table) {
-  const width = pageWidth-2*margin;
+ function layout(table:Table) {
   const widths=columnWidths(table);
-  const lineHeight = 4.0;
-  const split = (row: Cell[], bold: boolean) => row.map((cell,i)=>wrapped(cell,widths[i]-6,10,bold));
-  const rowPadding = table.headers[0]==='Month'?1.5:2;
-  const height = (cells: string[][]) => Math.max(...cells.map(c=>c.length))*lineHeight+rowPadding;
-  function row(cells: string[][], headerRow: boolean, index: number, values?:Cell[]) {
-   const h = height(cells);
+  const lineHeight=4, padding=table.headers[0]==='Month'?1.5:2;
+  const fontSize=table.headers.length>=7?8.5:9.5;
+  const split=(row:Cell[],bold=false)=>row.map((cell,i)=>wrapped(cell,widths[i]-5,fontSize,bold));
+  const height=(cells:string[][])=>Math.max(1,...cells.map(cell=>cell.length))*lineHeight+padding;
+  const labels=split(table.headers,true);
+  const rows=table.rows.map(values=>split(values));
+  const numeric=table.headers.map((_,i)=>table.rows.some(row=>typeof row[i]==='number')&&table.rows.every(row=>typeof row[i]==='number'||row[i]===null));
+  const titleLines=wrapped(table.title,pageWidth-2*margin,11,true);
+  return {widths,lineHeight,fontSize,height,labels,rows,numeric,titleLines,
+   headerHeight:titleLines.length*4.7+height(labels),rowHeight:rows.reduce((total,row)=>total+height(row),0)};
+ }
+
+ function grid(table: Table) {
+  const width=pageWidth-2*margin;
+  const {widths,lineHeight,fontSize,height,labels,rows,numeric,titleLines,headerHeight}=layout(table);
+  function row(cells:string[][],headerRow:boolean,index:number) {
+   const h=height(cells);
    doc.setFillColor(headerRow?navy:index%2===0?'#eef5f3':'#ffffff').rect(margin,y,width,h,'F');
-   let x = margin;
+   let x=margin;
    cells.forEach((lines,i)=>{
     lines.forEach((line,j)=>{
-     doc.setFont('helvetica',headerRow?'bold':'normal').setFontSize(10);
-     const left=typeof values?.[i]==='number'?x+widths[i]-3-doc.getTextWidth(line):x+3;
-     write(line,left,y+3.8+j*lineHeight,10,headerRow,headerRow?'#ffffff':ink);
+     doc.setFont('helvetica',headerRow?'bold':'normal').setFontSize(fontSize);
+     const left=numeric[i]?x+widths[i]-2.5-doc.getTextWidth(line):x+2.5;
+     write(line,left,y+3.8+j*lineHeight,fontSize,headerRow,headerRow?'#ffffff':ink);
     });
     x+=widths[i];
    });
    y+=h;
   }
-  const labels = split(table.headers,true);
   function tableHeader() {
-   write(table.title,margin,y,12,true,emerald);
-   y+=5;
+   titleLines.forEach(line=>{write(line,margin,y,11,true,emerald);y+=4.7;});
    row(labels,true,0);
   }
-  available(height(labels)+(table.rows[0]?height(split(table.rows[0],false)):0)+7);
+  available(headerHeight+(rows[0]?Math.min(height(rows[0]),24):0));
   tableHeader();
-  table.rows.forEach((values,i)=>{
-   const cells = split(values,false);
-   const maxLines = Math.max(1,Math.floor((pageHeight-80-height(labels))/lineHeight));
-   const lineCount = Math.max(...cells.map(cell=>cell.length));
-   for (let offset=0;offset<lineCount;offset+=maxLines) {
-    const slice = cells.map(cell=>cell.slice(offset,offset+maxLines));
-    if (y+height(slice)>pageHeight-20) {
-     newPage(true);
-     tableHeader();
-    }
-    row(slice,false,i,values);
+  rows.forEach((cells,i)=>{
+   const lineCount=Math.max(1,...cells.map(cell=>cell.length));
+   const maxLines=Math.max(1,Math.floor((bottom-42-headerHeight)/lineHeight)-1);
+   for(let offset=0;offset<lineCount;offset+=maxLines){
+    const slice=cells.map(cell=>cell.slice(offset,offset+maxLines));
+    if(y+height(slice)>bottom){newPage(true);tableHeader();}
+    row(slice,false,i);
    }
   });
   y+=7;
@@ -152,17 +157,17 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
    doc.setDrawColor(emerald).line(x+20,top+28,x+length-20,top+28).line(x+length-20,top+28,x+length-27,top+26);
    write(project.width+' ft',x+length+4,top+29,10,true);
    write('Cooling pads',x,top+48,9);
-   write('Brooding / service access / climate controls',x+length*.32,top+48,9);
-   write('Tunnel exhaust',x+length-22,top+48,9);
+   write('Brooding and service access',x+length*.28,top+48,8);
+   write('Tunnel exhaust',x+length-22,top+48,8);
    write('Gold: feeder lines    Blue: nipple drinkers    Green: airflow',x,top+55,9);
   y+=68;
  }
 
  header();
  const logoSize = doc.getImageProperties(options.logo);
- const logoHeight = Math.min(28,52*logoSize.height/logoSize.width);
+ const logoHeight = Math.min(25,55*logoSize.height/logoSize.width);
  doc.addImage(options.logo,'JPEG',margin,y,logoHeight*logoSize.width/logoSize.height,logoHeight);
- y+=logoHeight+14;
+ y+=logoHeight+11;
  write('DETAILED PROJECT REPORT',margin,y,12,true,emerald);
  y+=11;
  heading(project.company);
@@ -176,17 +181,15 @@ export function generateDpr(project: Dpr, model: Model, options: { logo: Uint8Ar
  ]});
 
  for (const section of bankReportSections(project,model)) {
-  const nextLandscape=!!section.landscape;
   const plan=section.title.startsWith('Annexure A.');
   const annexure=section.title.startsWith('Annexure B.');
+  const tables=(section.tables??[]).map(layout);
   const paragraphs=(section.paragraphs??[]).reduce((sum,value)=>sum+wrapped(value,pageWidth-2*margin,11).length*5.5+3,0);
-  const tableHeight=(section.tables??[]).reduce((sum,table)=>{
-   const widths=columnWidths(table);
-   const count=(row:Cell[],bold=false)=>Math.max(...row.map((cell,i)=>wrapped(cell,widths[i]-6,10,bold).length))*4+2;
-   return sum+12+count(table.headers,true)+table.rows.reduce((total,row)=>total+count(row),0);
-  },0);
-  const needsPage=section.title.startsWith('1.')||annexure||nextLandscape!==landscape||y+14+paragraphs+tableHeight+(plan?68:0)>pageHeight-20;
-  landscape=nextLandscape;
+  const titleHeight=headingLines(section.title).length*7.5+2;
+  const blockHeight=titleHeight+paragraphs+tables.reduce((sum,table)=>sum+table.headerHeight+table.rowHeight+7,0)+(plan?68:0);
+  const first=tables[0];
+  const openingHeight=titleHeight+paragraphs+(first?first.headerHeight+(first.rows[0]?Math.min(first.height(first.rows[0]),24):0):0);
+  const needsPage=section.title.startsWith('1.')||annexure||y+Math.min(blockHeight,bottom-27)>bottom||y+Math.min(openingHeight,bottom-27)>bottom;
   sectionTitle=section.title;
   if(needsPage)newPage();
   heading(sectionTitle);

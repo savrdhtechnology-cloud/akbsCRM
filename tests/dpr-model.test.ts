@@ -53,3 +53,16 @@ test('bank DPR retains the required financial statements and separates loan sche
  const equityFunded={...defaults,margin:100};
  assert.ok(!bankReportSections(equityFunded,calculate(equityFunded)).some(section=>section.title.includes('Loan Repayment')));
 });
+
+test('bank DPR exports a consistent A4 portrait packet',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {generateDpr}=await import('../src/features/dpr/printDpr');
+ const logo=readFileSync(new URL('../public/akbs-quotation-logo.jpg',import.meta.url));
+ const doc=generateDpr(defaults,calculate(defaults),{logo,version:'Draft',date:'2026-12-13'});
+ for(let page=1;page<=doc.getNumberOfPages();page++){
+  doc.setPage(page);
+  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-210)<0.05);
+  assert.ok(Math.abs(doc.internal.pageSize.getHeight()-297)<0.05);
+ }
+ assert.ok(doc.getNumberOfPages()>1);
+});

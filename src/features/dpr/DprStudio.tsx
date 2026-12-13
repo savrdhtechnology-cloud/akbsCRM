@@ -6,7 +6,7 @@ import './studio.css';
 
 import { Download, Eye, Printer, Save } from 'lucide-react';
 import { dprNavigation, type DprTab } from './navigation';
-import { Dashboard, FinancialCharts, Metrics, farmIllustration } from './DprDashboards';
+import { Dashboard, FinancialCharts, FinancialInsights, Metrics, farmIllustration } from './DprDashboards';
 import { Funding, Panel, Rows, money } from './ExecutiveSummary';
 import './approved.css';
 import { statements as financial } from './statementCharts';
@@ -46,11 +46,11 @@ const advancedFields = [
  ['escalation','GC escalation (%)'],['working','Opening working cash (lakh)'],
 ] as const;
 
-function ReportTable({table}:{table:Table}) {
- return <section className="dpr-panel"><h3>{table.title}</h3><div className="dpr-table" tabIndex={0} aria-label={table.title}>
+function ReportTable({table,financial=false}:{table:Table;financial?:boolean}) {
+ return <section className={financial?"dpr-panel dpr-statement-table":"dpr-panel"}><h3>{table.title}</h3><div className="dpr-table" tabIndex={0} aria-label={table.title}>
   <table><thead><tr>{table.headers.map(header=><th scope="col" key={header}>{header}</th>)}</tr></thead>
-   <tbody>{table.rows.map((row,i)=><tr key={i}>{row.map((cell,j)=>
-    <td key={j}>{typeof cell==='number'?format(cell):cell||'—'}</td>)}</tr>)}</tbody></table>
+   <tbody>{table.rows.map((row,i)=><tr key={i} data-total={financial&&/^(EBITDA|Net profit|Total assets|Liabilities and equity|Closing cash|Net working capital)$/i.test(String(row[0]))}>{row.map((cell,j)=>
+    financial&&j===0?<th key={j} scope="row">{cell}</th>:<td key={j}>{typeof cell==='number'?(financial?cell.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):format(cell)):cell||'—'}</td>)}</tr>)}</tbody></table>
  </div></section>;
 }
 
@@ -216,12 +216,18 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
     <button disabled={saving} onClick={()=>void reload().catch(error=>setNotice(message(error)))}>Refresh projects</button>
    </div>
     </section>}
-    {model&&tab!=='Financial Projections'&&<Dashboard tab={tab} p={project} m={model}/>}
+    {model&&<Dashboard tab={tab} p={project} m={model}/>}
     {tab==='Financial Projections'&&model&&<>
-     <div className="dpr-switch" role="group" aria-label="Financial statements">
+     <div className="dpr-switch dpr-financial-switch" role="group" aria-label="Financial statements">
       {financial.map(([label],i)=><button key={label} aria-pressed={statement===i} onClick={()=>setStatement(i)}>{label}</button>)}
      </div>
      <FinancialCharts m={model} statement={financial[statement][1]}/>
+     {visible.map(section=><div className="dpr-financial-details" key={section.title}>
+      <div className="dpr-report-section">
+       {(section.title==='Five-Year Profit and Loss'?section.tables?.slice(-1):section.tables)?.map(table=><ReportTable key={table.title} table={table} financial/>)}
+      </div>
+      <FinancialInsights p={project} m={model} statement={financial[statement][1]} notes={section.paragraphs}/>
+     </div>)}
     </>}
     {tab==='Debt & Repayment'&&<div className="dpr-switch" role="group" aria-label="Repayment schedule">
      <button aria-pressed={!monthly} onClick={()=>setMonthly(false)}>Annual Repayment</button>
@@ -236,7 +242,7 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
      </>}
      {tab==='Business Model'&&model&&<BusinessJourney p={project} m={model}/>}
     </Suspense>
-    {visible.map(section=><div className="dpr-report-section" key={section.title}>
+    {tab!=='Financial Projections'&&visible.map(section=><div className="dpr-report-section" key={section.title}>
      {section.tables?.map(table=><ReportTable key={table.title} table={table}/>)}
      {section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}
     </div>)}

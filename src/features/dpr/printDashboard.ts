@@ -102,8 +102,8 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  ledger('Project cost',money(model.cost),[
   ['Fixed investment',model.cost-project.working],['Opening working cash',project.working],
  ],10);
- ledger('Means of finance',number(100-project.margin)+':'+number(project.margin),[
-  ['Term loan',model.loan],['Promoter margin',model.equity],
+ ledger('Means of finance',money(model.cost),[
+  ['Term loan',model.loan],['Promoter margin',model.equity],['Upfront subsidy',model.subsidy.applied],
  ],103);
  if(first.revenue>0 && surplus>=0)ledger('Out of every INR 100 earned','INR '+number(surplus),[
   ['Loan dues',debtShare],['Running costs',costShare],['Balance before tax / WC',surplus],
@@ -200,7 +200,13 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  panel(10,144,137,48);
  panel(150,144,137,48);
  label('Subsidy and interest subvention',14,153,12,true);
- label('The base case assumes zero subsidy and zero interest subvention.',14,163,10,false,navy,124);
+ if(model.subsidy.active){
+  label(model.subsidy.name,14,161,9,true,navy,125);
+  label(number(model.subsidy.rate)+'%'+(model.subsidy.capital?'':' annually')+' | Estimated benefit '+money(model.subsidy.estimate),14,171,9,false,navy,125);
+  label(model.subsidy.applied?'Upfront funding applied: '+money(model.subsidy.applied):'Shown separately from base projections',14,180,9,false,navy,125);
+ }else{
+  label('No subsidy scheme selected.',14,163,10,false,navy,124);
+ }
  label('Needed before sanction',154,153,12,true);
  ['Signed integrator agreement and growing-charge terms','Applicant KYC, financial records and margin evidence','Land title or use rights and technical approvals','Civil estimates and equipment quotations','Lender approval of terms and guarantee eligibility'].forEach((item,i)=>label(item,154,161+i*5,8));
  return doc;

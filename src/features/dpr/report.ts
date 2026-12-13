@@ -77,7 +77,7 @@ export function reportSections(p: Dpr, m: Model): Section[] {
    ['Fixed capital',m.cost-p.working],['Initial working cash',p.working],['Total investment',m.cost],
   ])]},
   {title:'Means of Finance',tables:[fields('Funding structure (INR lakh)',[
-   ['Term loan',m.loan],['Promoter equity',m.equity],['Total funding',m.cost],['Promoter contribution allocated',m.equity-m.marginGap],['Contribution reconciliation gap',m.marginGap],['Subsidy',0],
+   ['Term loan',m.loan],['Promoter equity',m.equity],['Total funding',m.cost],['Promoter contribution allocated',m.equity-m.marginGap],['Contribution reconciliation gap',m.marginGap],['Upfront capital subsidy',m.subsidy.applied],
   ])]},
   {title:'Working Capital',landscape:true,tables:[series('Operating expenses and working capital (INR lakh)',[
    ['Operating expenses',y=>y.expense],['Receivables',y=>y.receivables],['Inventory',y=>y.inventory],['Trade payables',y=>y.payables],['Net working capital',y=>y.nwc],['Increase / release',y=>y.deltaNwc],
@@ -90,7 +90,7 @@ export function reportSections(p: Dpr, m: Model): Section[] {
   ])],paragraphs:['Tax provision uses '+p.tax+'% of positive taxable projection before loss carry-forward. Operating expenses rise '+p.inflation+'% annually.']},
   {title:'Five-Year Balance Sheet',landscape:true,tables:[series('Balance sheet (INR lakh)',[
    ['Fixed assets',y=>y.netAssets],['Receivables',y=>y.receivables],['Inventory',y=>y.inventory],['Cash / funding shortfall',y=>y.cash],['Total assets',y=>y.assets],
-   ['Promoter equity',()=>m.equity],['Retained earnings',y=>y.retained],['Outstanding loan',y=>y.closing],['Trade payables',y=>y.payables],['Liabilities and equity',y=>y.liabilities],['Reconciliation',y=>y.check],
+   ['Promoter equity',()=>m.equity],...(m.subsidy.applied?[['Capital subsidy reserve',()=>m.subsidy.applied] as [string,()=>number]]:[]),['Retained earnings',y=>y.retained],['Outstanding loan',y=>y.closing],['Trade payables',y=>y.payables],['Liabilities and equity',y=>y.liabilities],['Reconciliation',y=>y.check],
   ])]},
   {title:'Five-Year Cash Flow',landscape:true,tables:[series('Cash flow (INR lakh)',[
    ['Opening cash',y=>y.openingCash],['Net profit',y=>y.profit],['Depreciation add-back',y=>y.dep],['Interest add-back',y=>y.interest],
@@ -179,6 +179,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
   {title:'3. Project Cost and Means of Finance',tables:[
    fields('Sources and uses (INR lakh)',[
     ...detailRows('Project Cost'),['Proposed term loan',model.loan],['Promoter contribution',model.equity],
+    ...(model.subsidy.active?[['Upfront capital subsidy',model.subsidy.applied]]:[]),
     ...(Math.abs(model.marginGap)>0.005?[['Promoter contribution allocation variance',model.marginGap]]:[]),
     ['Security and guarantees','Subject to lender appraisal. '+project.scheme],
    ]),...tables('Machinery and Equipment'),
@@ -228,7 +229,9 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
     ['Total current assets',y=>y.receivables+y.inventory+Math.max(0,y.cash),'total'],
     ['Total assets',y=>y.assets+fundingGap(y),'total'],
     ['Equity and liabilities',null,'group'],
-    ['Promoter capital',()=>model.equity],['Retained earnings',y=>y.retained],['Total net worth',y=>y.netWorth,'total'],
+    ['Promoter capital',()=>model.equity],
+    ...(model.subsidy.applied?[['Capital subsidy reserve',()=>model.subsidy.applied] as FinancialRow]:[]),
+    ['Retained earnings',y=>y.retained],['Total net worth',y=>y.netWorth,'total'],
     ['Term loan outstanding',y=>y.closing],['Trade payables',y=>y.payables],
     ...(hasGap?[['Unfunded cash shortfall',fundingGap] as FinancialRow]:[]),
     ['Total equity and liabilities',y=>y.liabilities+fundingGap(y),'total'],
@@ -285,8 +288,8 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    paragraphs:loan?[...(loan.paragraphs??[]),'Aggregate accounting DSCR: '+model.aggregate?.toFixed(2)+'x | Minimum annual accounting DSCR: '+model.minimum?.toFixed(2)+'x.']:undefined,
    tables:[...(loan?.tables??[]),...(ratios?.tables?.slice(0,1)??[]),...(!loan?get('Working Capital Assessment').tables??[]:[])]},
   chapter(get('Operating and Debt-Service Sensitivity'),'8. Sensitivity Analysis'),
-  {title:'9. Subsidy and Interest Subvention',paragraphs:['The base projections assume zero capital subsidy and zero interest subvention. Any benefit requires separate eligibility assessment and sanction.'],tables:[
-   fields('Appraisal treatment',[['Capital subsidy','Not included'],['Interest subvention','Not included'],['Term loan in the base projections',model.loan]]),
+  {title:'9. Subsidy and Interest Subvention',paragraphs:[model.subsidy.applied?'The confirmed upfront grant is modeled as a capital reserve and reduces the opening term loan.':'Projected loan and debt service exclude unconfirmed capital subsidy and interest subvention.'],tables:[
+   fields('Appraisal treatment',[...model.subsidy.rows,['Term loan in the projections (INR lakh)',model.loan]]),
   ]},
   chapter(get('Enclosures and Declaration'),'10. Enclosures and Declaration'),
   ...sections.filter(entry=>entry.title.startsWith('Annexure ')),

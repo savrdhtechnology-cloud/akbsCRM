@@ -107,3 +107,22 @@ test('executive dashboard exports all three approved landscape pages',async()=>{
  assert.equal(doc.getNumberOfPages(),3);
  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-297)<0.05);
 });
+
+test('projected subsidies export separately until an upfront capital grant is confirmed', async()=>{
+ const {bankReportSections}=await import('../src/features/dpr/report');
+ const project={...defaults,subsidy:{scheme:'capital' as const,name:'Example capital grant',rate:25,eligibleCost:80,confirmedUpfront:false}};
+ const original=calculate(project);
+ assert.equal(original.subsidy.estimate,20);
+ assert.equal(original.loan,100);
+ project.subsidy.confirmedUpfront=true;
+ const revised=calculate(project);
+ assert.equal(revised.loan,80);
+ assert.equal(revised.loan+revised.equity+revised.subsidy.applied,revised.cost);
+ assert.ok(revised.years.every(year=>Math.abs(year.check)<1e-8));
+ const section=bankReportSections(project,revised).find(item=>item.title.includes('Subsidy and Interest Subvention'));
+ assert.ok(section?.tables?.[0].rows.some(([label,value])=>label==='Scheme'&&value==='Example capital grant'));
+ assert.ok(section?.tables?.[0].rows.some(([label,value])=>label==='Term loan in the projections (INR lakh)'&&value===80));
+ const interest=calculate({...project,subsidy:{...project.subsidy,scheme:'ahidf',rate:3}});
+ assert.equal(interest.subsidy.estimate,2.4);
+ assert.equal(interest.loan,100);
+});

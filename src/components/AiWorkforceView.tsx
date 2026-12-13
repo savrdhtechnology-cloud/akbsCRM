@@ -11,6 +11,25 @@ function GeminiConnection(){
 }
 
 
+function Orchestration({busy,current,counts,drafts,created,failed}:{busy:boolean;current:string;counts:number[];drafts:number;created:number;failed:number}){
+ const sources=['CRM leads','Customer records','Tasks & follow-ups','DPR & proposals','Loan & financing','Site visits'];
+ const agents=[['Lead intelligence','Rule-based review'],['Task manager',busy?'Executing':created+' created'],['Communication',drafts+' session drafts'],['Project specialist','Read-only overview'],['Finance specialist','Read-only overview'],['Operations specialist','Read-only overview']];
+ return <div className="pc-card rounded-2xl border border-cyan-500/20 p-4 lg:p-5 space-y-4">
+ <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold text-lg">AI Agent Orchestration</h3><p className="text-xs opacity-70">CRM sources → Master AI workspace → specialist workflows</p></div><span className="text-xs border rounded-full px-3 py-1">{busy?'Running approved work':'Standby · supervised'}</span></div>
+ <div className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(180px,0.85fr)_minmax(0,1fr)] gap-4 items-center">
+ <svg aria-hidden="true" className="hidden lg:block absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 900 360" preserveAspectRatio="none">
+ {sources.map((_,i)=><path key={'in'+i} d={'M285 '+(30+i*60)+' C350 '+(30+i*60)+' 350 180 410 180'} fill="none" stroke="currentColor" opacity=".16" strokeWidth="1.3" strokeDasharray="4 6"/>)}
+ {agents.map((_,i)=><path key={'out'+i} d={'M490 180 C550 180 550 '+(30+i*60)+' 615 '+(30+i*60)} fill="none" stroke="currentColor" opacity=".16" strokeWidth="1.3" strokeDasharray="4 6"/>)}
+ {busy&&<g className="motion-reduce:hidden" fill="none" stroke="#22d3ee" strokeWidth="2" strokeDasharray="6 12"><path d="M285 30 C350 30 350 180 410 180"><animate attributeName="stroke-dashoffset" from="36" to="0" dur="1s" repeatCount="indefinite"/></path><path d="M285 150 C350 150 350 180 410 180"><animate attributeName="stroke-dashoffset" from="36" to="0" dur="1s" repeatCount="indefinite"/></path><path d="M490 180 C550 180 550 90 615 90"><animate attributeName="stroke-dashoffset" from="36" to="0" dur="1s" repeatCount="indefinite"/></path></g>}
+ </svg>
+ <div className="relative space-y-2"><p className="text-xs font-semibold uppercase tracking-widest opacity-65">Data sources</p>{sources.map((name,i)=><div key={name} className="flex items-center justify-between gap-2 rounded-xl border border-current/10 p-3 bg-current/[0.025]"><span className="text-sm font-medium">{name}</span><span className="text-xs tabular-nums text-cyan-500">{counts[i]} records</span></div>)}</div>
+ <div className="relative flex flex-col items-center justify-center py-8 text-center"><div className="relative w-40 h-40 rounded-full grid place-items-center"><div className={'absolute inset-0 rounded-full border border-dashed border-cyan-500/40 '+(busy?'motion-safe:animate-spin':'')} style={{animationDuration:'14s'}}/><div className={'absolute inset-3 rounded-full border border-cyan-500/30 '+(busy?'motion-safe:animate-pulse':'')}/><div className="absolute inset-6 rounded-full bg-cyan-500/10 border border-cyan-500/60"/><div className="relative flex flex-col items-center gap-1"><Bot className="w-8 h-8 text-cyan-500"/><strong className="text-sm tracking-widest">AKBS AI</strong><span className="text-xs opacity-75">Master workspace</span><span className="text-xs text-cyan-500">{busy?'Executing':'Standby'}</span></div></div><p className="mt-3 text-xs max-w-48 break-words">{busy?current||'Preparing approved batch':'Awaiting approved tasks'}</p></div>
+ <div className="relative space-y-2"><p className="text-xs font-semibold uppercase tracking-widest opacity-65">Specialist workflows</p>{agents.map(([name,state],i)=><div key={name} className={'flex items-center gap-2 rounded-xl border p-3 '+(i===1&&busy?'border-cyan-500/60 bg-cyan-500/10':'border-current/10 bg-current/[0.025]')}><span className="text-xs opacity-50">{String(i+1).padStart(2,'0')}</span><span className="text-sm flex-1 font-medium">{name}</span><span className={'text-xs text-right '+(i===1&&busy?'text-cyan-500':'opacity-70')}>{state}</span></div>)}</div></div>
+ <div className="grid grid-cols-2 md:grid-cols-4 gap-2 border-t border-current/10 pt-3">{[['Data available',true],['Review queue',true],['Execution',busy],['Saved tasks',created>0]].map(([name,on])=><div key={String(name)} className="flex items-center gap-2 text-xs rounded-lg border border-current/10 p-2"><span className={'w-2 h-2 rounded-full '+(on?'bg-emerald-500':'bg-current/20')}/>{name}</div>)}</div>
+ {failed>0&&<p className="text-xs text-red-500">{failed} failed task attempts in this session.</p>}
+ <p className="text-xs opacity-65">Motion represents actual approved task execution. Specialist labels describe available or planned workflows, not independently running AI agents.</p></div>;
+}
+
 export function AiWorkforceView() {
  const crm=useCrm();
  const lock=useRef(false);
@@ -68,6 +87,7 @@ export function AiWorkforceView() {
    <div className="relative grid grid-cols-2 xl:grid-cols-6 gap-3 mt-6">{[['Open leads',leads.length],['Ready to work',eligible.length],['Duplicates',queue.filter(q=>q.duplicate).length],['Active work',active.length],['Overdue',overdue.length],['Workforce completed',complete.length]].map(([label,value])=><div key={label} className="rounded-xl border border-current/10 bg-current/[0.02] p-4"><p className="text-xs opacity-70">{label}</p><strong className="text-3xl tabular-nums">{value}</strong></div>)}</div>
    <p className="relative mt-4 text-xs opacity-75 flex gap-2"><ShieldCheck className="w-4 h-4 shrink-0"/> Internal tasks require approval. No automatic customer outreach or financial commitments.</p>
   </div>
+  <Orchestration busy={busy} current={runningLead} counts={[leads.length,crm.records.filter(r=>r.kind==='customer').length,active.length,crm.workflows.filter(w=>w.kind==='proposal').length,crm.workflows.filter(w=>w.kind==='financing').length,crm.workflows.filter(w=>w.kind==='visit').length]} drafts={events.filter(e=>e.state==='Draft only').length} created={events.filter(e=>e.state==='Completed').length} failed={events.filter(e=>e.state==='Failed').length}/>
   <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
    <div className="pc-card rounded-2xl border border-current/10 p-5 xl:col-span-2 space-y-4">
     <div className="flex items-center justify-between"><h3 className="font-semibold flex gap-2 items-center"><Activity className="w-5 h-5 text-cyan-500"/> Work execution monitor</h3><span className="text-xs opacity-70">Current session</span></div>

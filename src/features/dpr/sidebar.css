@@ -10,3 +10,7 @@
 .crm-dpr-menu button:focus-visible{outline:2px solid #e6c550;outline-offset:1px}
 .crm-sidebar .crm-dpr-parent[aria-expanded=true]{background:linear-gradient(100deg,#0c6453,#087343)!important;color:#fff!important}
 .crm-sidebar .crm-dpr-children button[aria-current=page]{background:#0c6142!important;border-color:#e6c550!important;color:#fff!important;box-shadow:none!important}
+html .akbs-premium-shell .crm-sidebar nav .crm-dpr-menu .crm-dpr-parent[aria-expanded=true]{background:linear-gradient(100deg,#0c6453,#087343)!important;color:#fff!important}
+html .akbs-premium-shell .crm-sidebar nav .crm-dpr-children button[aria-current=page]{background:#0c6142!important;border-color:#e6c550!important;color:#fff!important;box-shadow:none!important}
+.akbs-premium-shell:has(.pc-main[data-crm-module=dpr-studio]) .crm-sidebar .crm-sidebar-panel,
+.akbs-premium-shell:has(.pc-main[data-crm-module=dpr-studio]) .crm-sidebar .premium-sidebar-scroll{background:#071e2a!important}

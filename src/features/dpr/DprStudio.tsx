@@ -181,7 +181,7 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
  const matching = projects.filter(row=>row.id===selected?.id||[row.data.company,row.data.bank,row.data.branch]
   .some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
 
- return <div className="dpr-studio dpr-approved">
+ return <div className="dpr-studio dpr-approved akbs-paper-surface">
     <header className="dpr-masthead">
      <div><small>DPR STUDIO › {tab.toUpperCase()}</small><h1>{project.company}</h1><p>EC Broiler Farm · {format(project.capacity)} birds · Detailed Project Report &amp; Bank Appraisal</p></div>
      <div className="dpr-head-actions">

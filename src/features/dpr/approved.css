@@ -104,3 +104,5 @@
 .dpr-approved .dpr-overview .dx-rows div{padding:3px 0}
 .dpr-approved .dpr-overview .dx-funding{min-height:150px}
 .dpr-approved .dpr-four .dx-bars{max-height:151px}
+.dpr-approved .dpr-library input,.dpr-approved .dpr-library select{background:#fafffc!important;color:#17382b!important;border-color:#afc9bb!important}
+.dpr-approved input[type=range]{accent-color:#08734a}

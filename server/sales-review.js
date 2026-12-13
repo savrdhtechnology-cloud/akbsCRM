@@ -7,7 +7,7 @@ async function rpc(name, body) {
     method: 'POST',
     headers: { apikey: key, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(3000),
+    signal: AbortSignal.timeout(7000),
   });
   if (!response.ok) throw new Error(`Sales review RPC failed (HTTP ${response.status})`);
   return response.status === 204 ? null : response.json();
@@ -43,7 +43,7 @@ export async function runSalesReview(leadId, reference) {
         contents: [{ parts: [{ text: `Choose the next internal sales step for a poultry inquiry. Verify contact first if missing. Otherwise prioritize missing project details. Use review_requirements when all facts are present. Facts: ${JSON.stringify(facts)}` }] }],
         generationConfig: { responseMimeType: 'text/x.enum', responseSchema: { type: 'STRING', enum: actions }, maxOutputTokens: 256, thinkingConfig: { thinkingLevel: 'low' } },
       }),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(18000),
     }).catch(() => null);
     if (!response?.ok) continue;
     const result = await response.json().catch(() => null);

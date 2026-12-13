@@ -10,7 +10,9 @@ export default async function handler(req: any, res: any) {
   }
   let processed = 0;
   try {
-    while (processed < 3 && await runSalesReview()) processed++;
+    // A review can consume up to 50 seconds including fallback and database calls.
+    // Process one lease per invocation to avoid terminating subsequent work.
+    if (await runSalesReview()) processed++;
     return res.status(200).json({ processed });
   } catch {
     return res.status(503).json({ processed, error: 'Sales review unavailable. Pending work remains queued.' });

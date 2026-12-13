@@ -70,16 +70,33 @@ export function AiWorkforceView() {
       if(next)lastCompleted=next.lastCompletedAt;
      }
     }
-   }catch{if(!stopped)setReviewStatus(null);}
+   }catch(error){if(!stopped){setReviewStatus(null);setModeNotice(error instanceof Error?error.message:'Worker status unavailable');}}
    finally{if(!stopped)timer=setTimeout(poll,2500);}
   }
   void poll();
   return ()=>{stopped=true;clearTimeout(timer);};
  },[crm.user.role]);
  const standby=reviewStatus?.enabled===false;
+ const autoLock=useRef(false);
+ const enabled=reviewStatus?.enabled===true;
+ useEffect(()=>{
+  if(!enabled||crm.user.role!=='ADMIN')return;
+  let stopped=false;let timer:ReturnType<typeof setTimeout>;
+  async function tick(){
+   if(stopped)return;
+   if(document.visibilityState==='visible'&&!lock.current&&!autoLock.current){
+    autoLock.current=true;lock.current=true;setReviewing(true);
+    try{const out=await secureRequest('akbs_gemini_connection',{action:'sales-review-next'});if(!stopped&&out.reviewed){setEvents(old=>[{time:new Date().toISOString(),label:'Automatic lead review saved',state:'Completed'},...old].slice(0,100));await refreshRef.current();}}
+    catch(e){if(!stopped)setEvents(old=>[{time:new Date().toISOString(),label:e instanceof Error?e.message:'Automatic review failed',state:'Failed'},...old].slice(0,100));}
+    finally{autoLock.current=false;lock.current=false;if(!stopped)setReviewing(false);}
+   }
+   if(!stopped)timer=setTimeout(tick,15000);
+  }
+  void tick();return()=>{stopped=true;clearTimeout(timer);setReviewing(false);};
+ },[enabled,crm.user.role]);
  const mode=reviewing||Boolean(reviewStatus?.running)?'review':busy?'task':null;
- const status=mode==='review'?'Active · Reviewing leads':mode==='task'?'Active · Creating tasks':standby?'Standby':reviewStatus?.queued?'Ready · Reviews queued':'Ready';
- const detail=mode==='review'?(reviewing?'Reviewing selected lead with Gemini':`${reviewStatus?.running} lead review(s) running`):mode==='task'?(runningLead||'Creating follow-up tasks'):standby?'New reviews are paused':reviewStatus?.lastCompletedAt?`Last review ${new Date(reviewStatus.lastCompletedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}`:reviewStatus?.queued?`${reviewStatus.queued} review(s) queued`:'Waiting for new work';
+ const status=!reviewStatus&&!reviewing&&!busy?'Status unavailable':mode==='review'?'Active · Reviewing leads':mode==='task'?'Active · Creating tasks':standby?'Standby':reviewStatus?.queued?'Ready · Reviews queued':'Ready';
+ const detail=mode==='review'?(reviewing?'Processing queued lead with Gemini':`${reviewStatus?.running} lead review(s) running`):mode==='task'?(runningLead||'Creating follow-up tasks'):standby?'New reviews are paused':reviewStatus?.lastCompletedAt?`Last review ${new Date(reviewStatus.lastCompletedAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}`:reviewStatus?.queued?`${reviewStatus.queued} review(s) queued`:'Waiting for new work';
 
  const leads=crm.leads.filter(l=>l.source!=='PARTNER_PORTAL'&&!['CONVERTED','LOST'].includes(l.stage));
  const active=crm.workflows.filter(w=>['task','followup'].includes(w.kind)&&!['COMPLETED','CANCELLED','REJECTED'].includes(w.status));
@@ -153,9 +170,9 @@ export function AiWorkforceView() {
    <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-cyan-500/10 via-transparent to-emerald-500/5"/>
    <div className="relative flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><div className="rounded-2xl bg-cyan-500/10 p-3"><Bot className="w-10 h-10 text-cyan-500"/></div><div><p className="text-xs tracking-widest uppercase text-cyan-500 font-semibold">AKBS Intelligence</p><h2 className="text-2xl font-bold">AI Workforce Command Center</h2><p className="text-sm opacity-70">Supervised execution · Real CRM data</p></div></div><span className="rounded-full border border-current/15 px-3 py-2 text-xs flex items-center gap-2"><span className={'w-2 h-2 rounded-full '+(mode?'bg-cyan-500 motion-safe:animate-pulse':'bg-emerald-500')}/>{status}</span></div>
    <div className="relative mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Workforce mode">
-    <button type="button" aria-pressed={reviewStatus?.enabled===true} disabled={modeSaving||reviewStatus?.enabled!==false}
+    <button type="button" aria-pressed={reviewStatus?.enabled===true} disabled={modeSaving||reviewStatus?.enabled===true}
       className="rounded-lg border border-current/20 px-3 py-2 text-sm aria-pressed:border-emerald-500 disabled:opacity-70" onClick={()=>void changeMode(true)}>Ready</button>
-    <button type="button" aria-pressed={standby} disabled={modeSaving||reviewStatus?.enabled!==true}
+    <button type="button" aria-pressed={standby} disabled={modeSaving||reviewStatus?.enabled===false}
       className="rounded-lg border border-current/20 px-3 py-2 text-sm aria-pressed:border-amber-500 disabled:opacity-70" onClick={()=>void changeMode(false)}>Standby</button>
     <span role="status" className="text-xs opacity-75">{modeNotice||(!reviewStatus||reviewStatus.enabled===undefined?'Mode controls unavailable':'')}</span>
    </div>

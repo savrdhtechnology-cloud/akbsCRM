@@ -24,6 +24,7 @@ export type NavigationSection =
   | 'manager-portal'
   | 'employee-portal'
   | 'partner-portal'
+  | 'ai-workforce'
   | 'admin-control';
 
 export interface PortalUser {

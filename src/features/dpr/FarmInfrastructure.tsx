@@ -150,11 +150,11 @@ export function FarmInfrastructure({p,m}:{p:Dpr;m:Model|null}) {
    </>}
    {active==='Construction Cost'&&<>
     <div className="dpr-infra-main">{exterior('structure','Illustrative EC shed exterior for the construction estimate')}{specifications()}</div>
-    {m?<><Metrics values={[[ 'Total project cost',money(m.cost)],['Fixed investment',money(m.cost-p.working)],['Opening working cash',money(p.working)],['Proposed term loan',money(m.loan)],['Promoter contribution',money(m.equity)]]}/>
+    {m?<><Metrics values={[[ 'Total project cost',money(m.cost)],['Fixed investment',money(m.capex)],['Opening working cash',money(m.openingWorking)],['Proposed term loan',money(m.loan)],['Promoter contribution',money(m.equity)]]}/>
      <div className="dpr-infra-cost-grid">
-      <CostTable title="Item-wise Project Cost" items={[...p.items,{name:'Opening working cash',cost:p.working}]} total={m.cost}/>
+      <CostTable title="Item-wise Project Cost" items={[...p.items,...(m.workingCapital?.additionalCapital?[{name:'Additional capital costs',cost:m.workingCapital.additionalCapital}]:[]),{name:'Opening working cash',cost:m.openingWorking}]} total={m.cost}/>
       <div className="dpr-infra-stack"><div className="dpr-grid dpr-pair">
-       <CostBreakdown title="Project Cost Breakdown" items={[...Object.values(budget).map(bucket=>({name:bucket.label,cost:bucket.total})),{name:'Opening working cash',cost:p.working}]}/>
+       <CostBreakdown title="Project Cost Breakdown" items={[...Object.values(budget).map(bucket=>({name:bucket.label,cost:bucket.total})),...(m.workingCapital?.additionalCapital?[{name:'Additional capital costs',cost:m.workingCapital.additionalCapital}]:[]),{name:'Opening working cash',cost:m.openingWorking}]}/>
        <Funding m={m}/>
       </div><Schedule/></div>
      </div></>:<p>Check the project inputs to view the funding and cost totals.</p>}

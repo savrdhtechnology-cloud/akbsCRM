@@ -11,6 +11,8 @@ export type SubsidyInput = {
  rate: number;
  eligibleCost: number;
  confirmedUpfront: boolean;
+ expectedDate?:string;
+ sanctionReference?:string;
 };
 
 export const noSubsidy: SubsidyInput = {scheme:'none',name:'',rate:0,eligibleCost:0,confirmedUpfront:false};
@@ -33,6 +35,8 @@ export function calculateSubsidy(input:SubsidyInput, fixedCost:number, grossLoan
   [capital?'Subsidy rate':'Annual subvention rate',rate+'%'],
   [capital?'Eligible fixed investment (INR lakh)':'Eligible opening loan balance (INR lakh)',eligibleBase],
   [capital?'Estimated subsidy (INR lakh)':'Indicative annual benefit on opening balance (INR lakh)',estimate],
+  ...(input.sanctionReference?.trim()?[['Sanction reference',input.sanctionReference.trim()] as Detail]:[]),
+  ...(input.expectedDate?[['Expected disbursement date',input.expectedDate] as Detail]:[]),
   ['Treatment',capital&&input.confirmedUpfront?'Lender-confirmed upfront funding':'Shown separately from base projections'],
   ['Capital subsidy applied to funding (INR lakh)',applied],
  ]:[['Scheme','No subsidy selected'],['Capital subsidy applied to funding (INR lakh)',0]];

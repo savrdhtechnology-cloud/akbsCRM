@@ -1,17 +1,26 @@
+import { businessModels, calculateWorkingCapital, finalCapitalItems, workingDefaults, type WorkingInputs } from './workingCapital';
 import { calculateSubsidy, noSubsidy } from './subsidy';
 
 export const defaults={company:'AKBS Poultry Farming',constitution:'Legal constitution pending verification',cin:'',registration:'',contact:'9893345906',companyWebsite:'https://www.akbspoultry.com/',ifsc:'',bankAddress:'',location:'Kundali, Bamhori, Silwani, Raisen, Madhya Pradesh – 464671',bank:'',branch:'',scheme:'CGTMSE eligibility pending',prepared:'Savrdh Financial Services Private Limited',preparerAddress:'01, Gaur Yamuna City, Greater Noida, Uttar Pradesh (address to verify)',website:'https://www.savrdhfinancialservices.com/',integrator:'IB Group (proposed)',directors:[{name:'Balram Singh Ahirwar',role:'',margin:0,profile:''},{name:'Kirti',role:'',margin:0,profile:''}],capacity:20000,length:300,width:45,lots:7,mortality:5,weight:2.4,gc:13.5,margin:20,rate:10.5,tenure:8,moratorium:9,tax:25,inflation:5,escalation:0,working:5,items:[{name:'EC shed structure and civil works',cost:52,life:10},{name:'Site development and ancillary rooms',cost:10,life:10},{name:'Automatic pan feeding',cost:9,life:1/0.15},{name:'Nipple drinking',cost:7,life:1/0.15},{name:'Tunnel ventilation',cost:8,life:1/0.15},{name:'Evaporative cooling',cost:6,life:1/0.15},{name:'Climate automation',cost:4,life:1/0.15},{name:'Electrical distribution',cost:3,life:1/0.15},{name:'Power backup',cost:8,life:1/0.15},{name:'Brooding',cost:3,life:1/0.15},{name:'Water equipment',cost:2,life:1/0.15},{name:'External utility connections',cost:8,life:1/0.15}],expenses:14,subsidy:{...noSubsidy}};
-export type Dpr=typeof defaults;
+export type Dpr=typeof defaults & {workingCapital?:WorkingInputs};
+export function applyFinalBudget(project:Dpr):Dpr {
+ return {...project,capacity:20000,length:300,width:45,lots:7,mortality:5,weight:2.4,gc:15,
+  items:structuredClone(finalCapitalItems),workingCapital:structuredClone(workingDefaults)};
+}
+export const newProject = () => applyFinalBudget(structuredClone(defaults));
 export function calculate(p:Dpr){
  const nums=[p.capacity,p.length,p.width,p.lots,p.mortality,p.weight,p.gc,p.margin,p.rate,p.tenure,p.moratorium,p.tax,p.inflation,p.escalation,p.working,p.expenses,...p.items.flatMap(i=>[i.cost,i.life]),...p.directors.map(d=>d.margin)];
  if(nums.some(n=>!Number.isFinite(n)||n<0)||!Number.isInteger(p.capacity)||!Number.isInteger(p.lots)||p.lots<=0||p.capacity<=0||p.length<=0||p.width<=0||p.weight<=0||p.mortality>100||p.margin>100||p.tax>100||!Number.isInteger(p.tenure)||p.tenure<1||p.tenure>30||!Number.isInteger(p.moratorium)||p.moratorium>=p.tenure*12||p.items.some(i=>i.life<1))throw Error('Check numeric inputs, percentages and loan tenure.');
- const capex=p.items.reduce((s,i)=>s+i.cost,0),cost=capex+p.working,equity=cost*p.margin/100;
+ const workingCapital=p.workingCapital?calculateWorkingCapital(p,p.workingCapital):null;
+ const openingWorking=workingCapital?.net??p.working;
+ const capex=p.items.reduce((s,i)=>s+i.cost,0)+(workingCapital?.additionalCapital??0);
+ const cost=capex+openingWorking,equity=Math.max(cost*p.margin/100,p.workingCapital?.existingLand??0);
  const subsidy=calculateSubsidy(p.subsidy,capex,cost-equity);
  const loan=cost-equity-subsidy.applied,months=p.tenure*12,installment=loan/(months-p.moratorium);
- let outstanding=loan,cash=p.working,retained=0,netAssets=capex,previousNwc=0;
+ let outstanding=loan,cash=openingWorking,retained=0,netAssets=capex,previousNwc=0;
  const monthly=Array.from({length:months},(_,i)=>{const opening=outstanding,interest=opening*p.rate/1200,principal=i<p.moratorium?0:i===months-1?opening:Math.min(opening,installment);outstanding=Math.max(0,opening-principal);return {month:i+1,opening,interest,principal,payment:interest+principal,closing:outstanding};});
- const kg=p.capacity*p.lots*(1-p.mortality/100)*p.weight;
- const years=Array.from({length:Math.max(10,p.tenure)},(_,i)=>{const debt=monthly.slice(i*12,i*12+12),principal=debt.reduce((s,d)=>s+d.principal,0),interest=debt.reduce((s,d)=>s+d.interest,0),closing=debt.at(-1)?.closing??0,revenue=kg*p.gc/100000*(1+p.escalation/100)**i,expense=p.expenses*(1+p.inflation/100)**i,ebitda=revenue-expense,dep=p.items.reduce((s,a)=>s+a.cost*(1/a.life)*(1-1/a.life)**i,0),pbt=ebitda-dep-interest,tax=Math.max(0,pbt)*p.tax/100,profit=pbt-tax,receivables=revenue*15/365,inventory=expense*7/365,payables=expense*15/365,nwc=receivables+inventory-payables,deltaNwc=nwc-previousNwc,cfads=ebitda-tax-deltaNwc,service=principal+interest,openingCash=cash;previousNwc=nwc;cash+=cfads-service;retained+=profit;netAssets-=dep;const netWorth=equity+subsidy.applied+retained;
+ const kg=(workingCapital?.liveKg??p.capacity*(1-p.mortality/100)*p.weight)*p.lots;
+ const years=Array.from({length:Math.max(10,p.tenure)},(_,i)=>{const operating=workingCapital?.year(i); const debt=monthly.slice(i*12,i*12+12),principal=debt.reduce((s,d)=>s+d.principal,0),interest=debt.reduce((s,d)=>s+d.interest,0),closing=debt.at(-1)?.closing??0,revenue=operating?.revenue??kg*p.gc/100000*(1+p.escalation/100)**i,expense=operating?.expense??p.expenses*(1+p.inflation/100)**i,ebitda=revenue-expense,dep=p.items.reduce((s,a)=>s+a.cost*(1/a.life)*(1-1/a.life)**i,0),pbt=ebitda-dep-interest,tax=Math.max(0,pbt)*p.tax/100,profit=pbt-tax,receivables=revenue*(p.workingCapital?.delayDays??15)/365,inventory=expense*(p.workingCapital?.cycleDays??7)/365,payables=expense*(p.workingCapital?.creditDays??15)/365,nwc=receivables+inventory-payables,deltaNwc=nwc-previousNwc,cfads=ebitda-tax-deltaNwc,service=principal+interest,openingCash=cash;previousNwc=nwc;cash+=cfads-service;retained+=profit;netAssets-=dep;const netWorth=equity+subsidy.applied+retained;
  const cashShortfall=Math.max(0,-cash);
  const currentPrincipal=monthly.slice((i+1)*12,(i+2)*12).reduce((sum,row)=>sum+row.principal,0);
  const currentAssets=Math.max(0,cash)+receivables+inventory;
@@ -19,23 +28,44 @@ export function calculate(p:Dpr){
  return {year:i+1,revenue,expense,ebitda,dep,interest,principal,pbt,tax,profit,cfads,service,dscr:service?(ebitda-tax)/service:null,cashCoverage:service?cfads/service:null,receivables,inventory,payables,nwc,deltaNwc,currentAssets,currentLiabilities,currentPrincipal,cashShortfall,currentRatio:currentLiabilities>0?currentAssets/currentLiabilities:null,closing,openingCash,cash,netAssets,netWorth,retained,assets:netAssets+currentAssets,liabilities:netWorth+closing+payables+cashShortfall,check:netAssets+currentAssets-netWorth-closing-payables-cashShortfall,debtEquity:netWorth>0?closing/netWorth:null};});
  if(years.some(year=>Object.values(year).some(value=>typeof value==='number'&&!Number.isFinite(value))))throw Error('The inputs produce values outside the supported projection range.');
  const debtYears=years.filter(y=>y.service>0),totalService=debtYears.reduce((s,y)=>s+y.service,0);
- return {cost,equity,loan,subsidy,kg,monthly,years,aggregate:totalService?debtYears.reduce((s,y)=>s+y.ebitda-y.tax,0)/totalService:null,minimum:debtYears.length?Math.min(...debtYears.map(y=>y.dscr!)):null,marginGap:equity-p.directors.reduce((s,d)=>s+d.margin,0),density:p.capacity/(p.length*p.width)};
+ return {cost,capex,openingWorking,workingCapital,businessModel:p.workingCapital?businessModels[p.workingCapital.model]:businessModels.contract,equity,loan,subsidy,kg,monthly,years,aggregate:totalService?debtYears.reduce((s,y)=>s+y.ebitda-y.tax,0)/totalService:null,minimum:debtYears.length?Math.min(...debtYears.map(y=>y.dscr!)):null,marginGap:equity-p.directors.reduce((s,d)=>s+d.margin,0),density:p.capacity/(p.length*p.width)};
 }
 
 export function restoreProject(data: Partial<Dpr>): Dpr {
- const project = { ...structuredClone(defaults), ...data,subsidy:{...noSubsidy,...data.subsidy} };
+ const project: Dpr = { ...structuredClone(defaults), ...data,subsidy:{...noSubsidy,...data.subsidy} };
+ if(data.workingCapital)project.workingCapital={...structuredClone(workingDefaults),...data.workingCapital};
  calculate(project);
  return project;
 }
 
 export function sensitivity(project: Dpr) {
- return [...new Set([13, project.gc, 14])].sort((a,b)=>a-b).map(rate => {
+ return [...new Set(project.workingCapital?[project.gc*.9,project.gc,project.gc*1.1]:[13,project.gc,14])].sort((a,b)=>a-b).map(rate => {
   const model = calculate({ ...project, gc: rate });
   return { rate, ...model.years[0], aggregate: model.aggregate, minimum: model.minimum };
  });
 }
+export function workingScenarios(project:Dpr) {
+ const w=project.workingCapital;
+ if(!w)return [];
+ return ([
+  ['Base Case',1,1],['Optimistic Case',1+w.optimisticRevenue/100,1-w.optimisticCost/100],
+  ['Conservative Case',1-w.conservativeRevenue/100,1+w.conservativeCost/100],
+ ] as const).map(([label,revenue,cost])=>{
+  const model=calculate({...project,gc:project.gc*revenue,workingCapital:{
+   ...w,marketPrice:w.marketPrice*revenue,chickRate:w.chickRate*cost,feedRate:w.feedRate*cost,
+   medicineRate:w.medicineRate*cost,operating:w.operating.map(expense=>({...expense,rate:expense.rate*cost})),
+  }});
+  return {label,year:model.years[0],aggregate:model.aggregate,minimum:model.minimum,working:model.openingWorking};
+ });
+}
+
 export function appraisalWarnings(project: Dpr, model: ReturnType<typeof calculate>) {
  const warnings = ['Signed integration, CGTMSE eligibility, engineering, veterinary and lender approvals are pending.'];
+ if (model.workingCapital?.marketPriceRequired) warnings.push('Enter an assumed live bird selling price for the market-sale share.');
+ if (project.workingCapital&&model.workingCapital){
+  if(project.workingCapital.cycleDays*project.lots>365)warnings.push('Planned lots exceed the annual days available at the configured cycle length.');
+  if(project.workingCapital.densityLimit>0&&model.workingCapital.density>project.workingCapital.densityLimit)warnings.push('Projected marketed live-weight density exceeds the entered design limit.');
+ }
  if (project.margin < 20) warnings.push('Margin is below the standard template assumption of 20%. Confirm lender requirements.');
  if (Math.abs(model.marginGap) > 0.005) warnings.push('Individual contributions do not reconcile to the combined promoter margin.');
  if (model.minimum !== null && model.minimum < 1) warnings.push('Projected accounting debt coverage falls below 1.00x.');

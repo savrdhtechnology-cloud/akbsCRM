@@ -9,9 +9,9 @@ export function farmBudget(project: Dpr) {
  };
  for(const item of project.items) {
   const name=item.name.trim();
-  const group=/^(EC shed structure|Site development)/i.test(name)?'civil':
-   /^External utility connections/i.test(name)?'utilities':
-   /^(Automatic pan feeding|Nipple drinking|Tunnel ventilation|Evaporative cooling|Climate automation|Electrical distribution|Power backup|Brooding|Water equipment)/i.test(name)?'equipment':'other';
+  const group=/^(EC shed structure|Site development|Shed construction)/i.test(name)?'civil':
+   (/^External utility connections/i.test(name)||name.startsWith("Electrical / "))?'utilities':
+   /^(EC equipment|Automatic pan feeding|Nipple drinking|Tunnel ventilation|Evaporative cooling|Climate automation|Electrical distribution|Power backup|Brooding|Water equipment)/i.test(name)?'equipment':'other';
   buckets[group].items.push(item);
  }
  return Object.fromEntries(Object.entries(buckets).map(([key,bucket])=>{

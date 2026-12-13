@@ -2,7 +2,7 @@ import { statementCharts, type Statement } from './statementCharts';
 import { Building2, ChartNoAxesCombined, Coins, Landmark, Layers3, ShieldCheck, TrendingUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Bars, Funding, Panel, Rows, money, f } from './ExecutiveSummary';
-import { type Dpr, calculate } from './model';
+import { type Dpr, calculate, workingScenarios } from './model';
 import type { DprTab } from './navigation';
 
 type Model = ReturnType<typeof calculate>;
@@ -37,15 +37,21 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
    <img className="dpr-farm-cover" src='/images/akbs/dpr-farm-concept.webp' alt="Conceptual exterior of the proposed AKBS broiler farm" width={469} height={216}/>
    <Panel title="Project Snapshot"><Rows rows={[
     ['Project type','Fully automatic EC broiler poultry farm'],['Capacity',whole(p.capacity)+' birds per batch'],
-    ['Shed dimension',p.length+' × '+p.width+' ft ('+whole(p.length*p.width)+' sq.ft.)'],
+    ['Shed area',whole(m.workingCapital?.area??p.length*p.width)+' sq.ft.'],
     ['Production cycles',p.lots+' lots annually'],['Proposed integrator',p.integrator],
     ['Growing charge','₹'+f(p.gc)+' per kg (assumed)'],['Location',p.location],
    ]}/></Panel>
    <Funding m={m}/>
   </div>
-  <Metrics values={[[ 'Annual GC Revenue',money(first.revenue)],['Year 1 EBITDA',money(first.ebitda)],['Aggregate DSCR',ratio(m.aggregate)],['Minimum DSCR',ratio(m.minimum)]]}/>
+  <Metrics values={[[ 'Annual Revenue',money(first.revenue)],['Year 1 EBITDA',money(first.ebitda)],['Aggregate DSCR',ratio(m.aggregate)],['Minimum DSCR',ratio(m.minimum)]]}/>
+  {m.workingCapital&&<Metrics values={[
+   ['Fixed Capital',money(m.capex)],['Gross Working Capital',money(m.workingCapital.grossProvision)],
+   ['Net Working Capital',money(m.openingWorking)],['Integrator per Lot',money(m.workingCapital.base.integrator)],
+   ['Annual Feed',whole(m.workingCapital.feedKg*p.lots)+' kg'],['Annual AKBS Operating Cost',money(first.expense)],
+   ['Net Profit',money(first.profit)],['Annual Debt Service',money(first.service)],['Available Closing Cash',money(first.cash)],
+  ]}/>}
   <div className="dpr-grid dpr-four">
-   <Panel title="Annual GC Revenue (₹ Lakh)"><Bars values={years.map(y=>y.revenue)} labels={labels}/></Panel>
+   <Panel title="Annual Revenue (₹ Lakh)"><Bars values={years.map(y=>y.revenue)} labels={labels}/></Panel>
    <Panel title="EBITDA (₹ Lakh) & Margin"><Bars values={years.map(y=>y.ebitda)} labels={labels} line={margin}/></Panel>
    <Panel title="Loan Outstanding (₹ Lakh)"><Bars values={years.map(y=>y.closing)} labels={labels}/></Panel>
    <Panel title="Cash Coverage / DSCR"><Bars values={years.map(y=>y.cfads)} labels={labels} suffix=" L" line={m.loan>0?years.map(y=>y.dscr??0):undefined} lineSuffix="×"/><small>Cash available for debt service (₹ L) · DSCR (×)</small></Panel>
@@ -74,7 +80,7 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
   </div>
   <Panel title="Prepared By"><Rows rows={[[ 'Firm',p.prepared],['Website',p.website],['Address reference',p.preparerAddress]]}/></Panel>
  </>;
- if(tab==='Financial Projections')return <Metrics values={[[ 'Project Cost',money(m.cost)],['Term Loan',money(m.loan)],['Annual GC Revenue',money(first.revenue)],['Year 1 EBITDA',money(first.ebitda)],['Aggregate DSCR',ratio(m.aggregate)],['Year 5 Net Worth',money(years[4].netWorth)]]}/>;
+ if(tab==='Financial Projections')return <Metrics values={[[ 'Project Cost',money(m.cost)],['Term Loan',money(m.loan)],['Annual Revenue',money(first.revenue)],['Year 1 EBITDA',money(first.ebitda)],['Aggregate DSCR',ratio(m.aggregate)],['Year 5 Net Worth',money(years[4].netWorth)]]}/>;
  if(tab==='Debt & Repayment')return <>
   <Metrics values={[[ 'Project Cost',money(m.cost)],['Term Loan',money(m.loan)],['Promoter Margin',money(m.equity)],['Interest Rate',f(p.rate)+'% p.a.'],['Tenure',p.tenure+' years'],['Principal Moratorium',p.moratorium+' months']]}/>
   <Metrics values={[[ 'Repayment Type','Equal principal'],['First Principal + Interest',money(m.monthly[p.moratorium].payment)],['Aggregate DSCR',ratio(m.aggregate)],['Minimum DSCR',ratio(m.minimum)]]}/>
@@ -84,16 +90,20 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
   </div>
  </>;
  if(tab==='Risk & Sensitivity') {
-  const cases=[...new Set([12,13,p.gc,14])].sort((a,b)=>a-b).map(gc=>({gc,model:calculate({...p,gc})}));
+  const cases=p.workingCapital?workingScenarios(p).map(s=>({...s,base:s.label==='Base Case',minimum:s.minimum})):
+   [...new Set([12,13,p.gc,14])].sort((a,b)=>a-b).map(gc=>{
+    const scenario=calculate({...p,gc});
+    return {label:'₹'+f(gc)+'/kg',base:gc===p.gc,year:scenario.years[0],aggregate:scenario.aggregate,minimum:scenario.minimum};
+   });
   return <>
-   <Metrics values={[[ 'Birds per Batch',whole(p.capacity)],['Lots per Year',p.lots],['Base GC Rate','₹'+f(p.gc)+' / kg'],['Annual Live Weight',whole(m.kg)+' kg'],['Subsidy','Not assumed']]}/>
+   <Metrics values={[[ 'Birds per Batch',whole(p.capacity)],['Lots per Year',p.lots],['Base Realization','₹'+f(m.workingCapital?.base.price??p.gc)+' / kg'],['Annual Live Weight',whole(m.kg)+' kg'],['Upfront Subsidy',money(m.subsidy.applied)]]}/>
    <div className="dpr-grid dpr-risk">
-    <Panel title="Sensitivity Analysis – Annual GC Revenue"><Bars values={cases.map(x=>x.model.years[0].revenue)} labels={cases.map(x=>'₹'+x.gc+'/kg')}/></Panel>
-    <Panel title="Annual EBITDA Impact"><Rows rows={cases.map(x=>['₹'+f(x.gc)+'/kg'+(x.gc===p.gc?' (Base)':''),money(x.model.years[0].ebitda)])}/></Panel>
+    <Panel title="Sensitivity Analysis – Annual Revenue"><Bars values={cases.map(x=>x.year.revenue)} labels={cases.map(x=>x.label)}/></Panel>
+    <Panel title="Annual EBITDA Impact"><Rows rows={cases.map(x=>[x.label,money(x.year.ebitda)])}/></Panel>
     <Panel title="Key Risks & Mitigation"><Rows rows={[[ 'GC variation','Confirm pricing in the integration agreement'],['Placement delays','Coordinate batch schedules and allow downtime'],['Power outages','Confirm backup capacity and maintain alarms'],['Biosecurity','Follow approved veterinary and integrator protocols'],['Margin evidence','Confirm promoter funding documentation']]}/></Panel>
    </div>
-   <Panel title="Scenario Comparison – Annual Performance"><div className="dpr-table" tabIndex={0}><table><thead><tr>{['GC (₹/kg)','Live Weight (kg)','Revenue (₹ L)','EBITDA (₹ L)','Aggregate DSCR','Minimum DSCR'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
-    {cases.map(x=><tr key={x.gc} data-base={x.gc===p.gc}><td>{f(x.gc)}{x.gc===p.gc?' (Base)':''}</td><td>{whole(x.model.kg)}</td><td>{f(x.model.years[0].revenue)}</td><td>{f(x.model.years[0].ebitda)}</td><td>{ratio(x.model.aggregate)}</td><td>{ratio(x.model.minimum)}</td></tr>)}
+   <Panel title="Scenario Comparison – Annual Performance"><div className="dpr-table" tabIndex={0}><table><thead><tr>{['Scenario','Live Weight (kg)','Revenue (₹ L)','EBITDA (₹ L)','Aggregate DSCR','Minimum DSCR'].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
+    {cases.map(x=><tr key={x.label} data-base={x.base}><td>{x.label}</td><td>{whole(m.kg)}</td><td>{f(x.year.revenue)}</td><td>{f(x.year.ebitda)}</td><td>{ratio(x.aggregate)}</td><td>{ratio(x.minimum)}</td></tr>)}
    </tbody></table></div></Panel>
   </>;
  }
@@ -119,7 +129,7 @@ export function FinancialInsights({p,m,statement,notes}:{
  const first=m.years[0],last=m.years[4];
  const points:Record<Statement,[string,ReactNode][]> = {
   'Five-Year Profit and Loss': [
-   ['Year 1 growing-charge revenue',money(first.revenue)],
+   ['Year 1 operating revenue',money(first.revenue)],
    ['Year 1 operating expenses',money(first.expense)],
    ['EBITDA margin, Year 1 to Year 5',first.revenue&&last.revenue?f(100*first.ebitda/first.revenue)+'% to '+f(100*last.ebitda/last.revenue)+'%':'—'],
    ['Net profit, Year 1 to Year 5',money(first.profit)+' to '+money(last.profit)],
@@ -134,7 +144,7 @@ export function FinancialInsights({p,m,statement,notes}:{
    ['Closing cash, Year 1 to Year 5',money(first.cash)+' to '+money(last.cash)],
   ],
   'Working Capital': [
-   ['Opening working cash',money(p.working)],['Year 1 net working capital',money(first.nwc)],
+   ['Opening working cash',money(m.openingWorking)],['Year 1 net working capital',money(first.nwc)],
    ['Year 5 net working capital',money(last.nwc)],
   ],
   'Investment Returns': [

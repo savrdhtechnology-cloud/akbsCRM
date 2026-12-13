@@ -1,7 +1,8 @@
-import { Building2, Calculator, ChartNoAxesCombined, Coins, Gauge, House, Layers3, Landmark, ShieldCheck } from 'lucide-react';
+import { Building2, Calculator, ChartNoAxesCombined, Coins, Gauge, House, Layers3, FileChartColumn, Landmark, ShieldCheck } from 'lucide-react';
 
 export const dprNavigation = [
  ['Executive Summary', Gauge],
+ ['Executive Dashboard PDF', FileChartColumn],
  ['Company & Promoters', Building2],
  ['Farm Infrastructure', House],
  ['Business Model', Layers3],

@@ -15,6 +15,7 @@ import { statements as financial } from './statementCharts';
 const FarmInfrastructure = lazy(()=>import('./FarmInfrastructure').then(m=>({default:m.FarmInfrastructure})));
 const BusinessJourney = lazy(()=>import('./FarmVisuals').then(m=>({default:m.BusinessJourney})));
 const headings:Record<DprTab,[string,string]> = {
+ 'Executive Dashboard PDF':['Executive Dashboard PDF','Preview and download the executive report for this project.'],
  'Executive Summary':['Executive Summary Dashboard','Project overview, financial projections and bank appraisal highlights.'],
  'Company & Promoters':['Company & Promoters','Business profile, promoter details and documentation for bank appraisal.'],
  'Farm Infrastructure':['Farm Infrastructure & Architectural Plan','Layout, design, equipment and construction costs for the proposed EC broiler farm.'],
@@ -31,6 +32,7 @@ const request = (action:string,data:Record<string,unknown>={}) =>
  secureRequest('akbs_dpr_workspace',{p_action:action,p_data:data});
 const logo = '/akbs-quotation-logo.jpg';
 const format = (value:number) => value.toLocaleString('en-IN',{maximumFractionDigits:2});
+const reportDate = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const message = (error:unknown) => error instanceof Error ? error.message : String(error);
 
 const basicFields = [
@@ -51,12 +53,12 @@ const advancedFields = [
 function ReportTable({table,financial=false}:{table:Table;financial?:boolean}) {
  return <section className={financial?"dpr-panel dpr-statement-table":"dpr-panel"}><h3>{table.title}</h3><div className="dpr-table" tabIndex={0} aria-label={table.title}>
   <table><thead><tr>{table.headers.map(header=><th scope="col" key={header}>{header}</th>)}</tr></thead>
-   <tbody>{table.rows.map((row,i)=><tr key={i} data-total={financial&&/^(EBITDA|Net profit|Total assets|Liabilities and equity|Closing cash|Net working capital)$/i.test(String(row[0]))}>{row.map((cell,j)=>
-    financial&&j===0?<th key={j} scope="row">{cell}</th>:<td key={j}>{typeof cell==='number'?(financial?cell.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):format(cell)):cell||'—'}</td>)}</tr>)}</tbody></table>
+   <tbody>{table.rows.map((row,i)=><tr key={i} data-kind={table.rowKinds?.[i]} data-total={financial&&/^(EBITDA|Net profit|Total assets|Liabilities and equity|Closing cash|Net working capital)$/i.test(String(row[0]))}>{row.map((cell,j)=>
+    table.rowKinds?.[i]==='group'?(j===0?<th key={j} scope="rowgroup" colSpan={row.length}>{cell}</th>:null):financial&&j===0?<th key={j} scope="row">{cell}</th>:<td key={j}>{typeof cell==='number'?(financial?cell.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}):format(cell)):cell||'—'}</td>)}</tr>)}</tbody></table>
  </div></section>;
 }
 
-export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:boolean)=>void}) {
+export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;onDirtyChange:(dirty:boolean)=>void}) {
  const [project,setProject] = useState(()=>structuredClone(defaults));
  const [saved,setSaved] = useState(()=>JSON.stringify(defaults));
  const [projects,setProjects] = useState<SavedProject[]>([]);
@@ -69,6 +71,12 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
  const [saving,setSaving] = useState(false);
  const [pdfBusy,setPdfBusy] = useState(false);
  const [preview,setPreview] = useState('');
+ const [loading,setLoading] = useState(true);
+ const [loadError,setLoadError] = useState('');
+ const [loadAttempt,setLoadAttempt] = useState(0);
+ const [executivePreview,setExecutivePreview] = useState('');
+ const [executiveError,setExecutiveError] = useState('');
+ const storageKey='akbs.dpr.active.'+userId;
  const [advanced,setAdvanced] = useState(false);
  const dirty = JSON.stringify(project)!==saved;
  const {model,error} = useMemo(()=>{
@@ -77,7 +85,37 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
  },[project]);
  const sections = useMemo(()=>model?reportSections(project,model):[],[project,model]);
  const reload = async()=>{const out=await request('list');setProjects(out.projects??[]);};
- useEffect(()=>{void reload().catch(error=>setNotice(message(error)));},[]);
+ useEffect(()=>{
+  let active=true;
+  setLoading(true);
+  setLoadError('');
+  void request('list').then(out=>{
+   if(!active)return;
+   const rows:SavedProject[]=out.projects??[];
+   setProjects(rows);
+   let remembered:string|null=null;
+   try { remembered=localStorage.getItem(storageKey); } catch { /* Optional preference. */ }
+   const row=rows.find(entry=>entry.id===remembered)??[...rows].sort((a,b)=>
+    (b.updated_at??'').localeCompare(a.updated_at??'')||b.version-a.version)[0];
+   if(row)applySaved(row);
+  }).catch(error=>{if(active)setLoadError(message(error));})
+   .finally(()=>{if(active)setLoading(false);});
+  return ()=>{active=false;};
+ },[storageKey,loadAttempt]);
+
+ useEffect(()=>{
+  if(tab!=='Executive Dashboard PDF'||!model||loading||loadError)return;
+  let active=true;
+  let url='';
+  setExecutivePreview('');
+  setExecutiveError('');
+  void import('./printDashboard').then(({generateDashboard})=>{
+   if(!active)return;
+   url=URL.createObjectURL(generateDashboard(project,model,reportDate()).output('blob'));
+   setExecutivePreview(url);
+  }).catch(error=>{if(active)setExecutiveError(message(error));});
+  return ()=>{active=false;if(url)URL.revokeObjectURL(url);};
+ },[tab,project,model,loading,loadError]);
  useEffect(()=>{onDirtyChange(dirty);return ()=>onDirtyChange(false);},[dirty,onDirtyChange]);
  useEffect(()=>{
   if(!dirty)return;
@@ -92,14 +130,23 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
   setProject(previous=>({...previous,[key]:value}));
  }
 
+ function remember(id:string) {
+  try {localStorage.setItem(storageKey,id);} catch { /* The server remains authoritative. */ }
+ }
+
+ function applySaved(row:SavedProject) {
+  const next=restoreProject(row.data);
+  setProject(next);
+  setSaved(JSON.stringify(next));
+  setSelected({id:row.id,version:row.version});
+  remember(row.id);
+ }
+
  function open(id:string) {
   const row = projects.find(entry=>entry.id===id);
   if (!row || (dirty&&!window.confirm('Discard unsaved changes?'))) return;
   try {
-   const next = restoreProject(row.data);
-   setProject(next);
-   setSaved(JSON.stringify(next));
-   setSelected({id:row.id,version:row.version});
+   applySaved(row);
    setNotice('Opened version '+row.version+'.');
   } catch(error) {setNotice(message(error));}
  }
@@ -112,6 +159,7 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
    const out = await request('save',{project:snapshot,...(!copy&&selected?selected:{})});
    if(!out.project?.id)throw Error('Save was not confirmed.');
    setSelected({id:out.project.id,version:out.project.version});
+   remember(out.project.id);
    setSaved(JSON.stringify(snapshot));
    setNotice('Saved version '+out.project.version+'.');
    await reload().catch(()=>setNotice('Saved successfully. The project list could not refresh.'));
@@ -125,7 +173,7 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
   setPdfBusy(true);
   try {
-   const date = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+   const date = reportDate();
    if(action==='dashboard'){
     const {generateDashboard}=await import('./printDashboard');
     generateDashboard(project,model,date).save('Executive_Dashboard_'+date+'.pdf');
@@ -189,6 +237,10 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
  const matching = projects.filter(row=>row.id===selected?.id||[row.data.company,row.data.bank,row.data.branch]
   .some(value=>value?.toLowerCase().includes(search.trim().toLowerCase())));
 
+ if(loading)return <p role="status">Loading saved DPR project…</p>;
+ if(loadError)return <section role="alert"><p>Unable to load saved DPR projects. {loadError}</p>
+  <button onClick={()=>setLoadAttempt(attempt=>attempt+1)}>Retry</button></section>;
+
  return <div className="dpr-studio dpr-approved akbs-paper-surface">
     <header className="dpr-masthead">
      <div><small>DPR STUDIO › {tab.toUpperCase()}</small><h1>{project.company}</h1><p>EC Broiler Farm · {format(project.capacity)} birds · Detailed Project Report &amp; Bank Appraisal</p></div>
@@ -206,6 +258,12 @@ export function DprStudio({tab,onDirtyChange}:{tab:DprTab;onDirtyChange:(dirty:b
     </div>
     {(notice||dirty)&&<p className="dpr-status" role="status">{[notice,dirty?'Unsaved changes':''].filter(Boolean).join(' · ')}</p>}
     {error&&<p role="alert">{error}</p>}
+    {tab==='Executive Dashboard PDF'&&model&&<Panel title="Executive Report Preview">
+     <p>{selected?'Saved version '+selected.version:'New project'}{dirty?' · Preview includes unsaved changes':''}</p>
+     {executiveError?<p role="alert">{executiveError}</p>:executivePreview
+      ?<iframe className="dpr-preview" title="Executive Dashboard PDF preview" src={executivePreview}/>
+      :<p role="status">Preparing executive preview…</p>}
+    </Panel>}
     {tab==='Subsidy'&&<div className="dpr-grid dpr-pair">
      <Panel title="Scheme Details"><div className="dpr-fields">
       <label>Scheme<select value={project.subsidy.scheme} onChange={event=>{

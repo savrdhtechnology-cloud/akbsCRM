@@ -28,8 +28,10 @@ export function calculate(p:Dpr){
  const capex=p.items.reduce((s,i)=>s+i.cost,0)+(workingCapital?.additionalCapital??0);
  const cost=capex+openingWorking;
  const selfFundedWorking=p.selfFundContractWorkingCash&&p.workingCapital?.model==='contract'?openingWorking:0;
- const marginBase=cost-selfFundedWorking;
- const equity=Math.max(marginBase*p.margin/100,p.workingCapital?.existingLand??0)+selfFundedWorking;
+ // The selected margin is inclusive of opening working cash. Protect the self-funded
+ // cash and existing land contribution from being financed by the term loan.
+ const marginBase=cost;
+ const equity=Math.max(marginBase*p.margin/100,(p.workingCapital?.existingLand??0)+selfFundedWorking);
  const subsidy=calculateSubsidy(p.subsidy,capex,cost-equity);
  const loan=cost-equity-subsidy.applied,months=p.tenure*12,installment=loan/(months-p.moratorium);
  let outstanding=loan,cash=openingWorking,retained=0,netAssets=capex,previousNwc=0;

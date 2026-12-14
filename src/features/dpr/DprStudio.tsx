@@ -170,11 +170,10 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
  }
 
  async function pdf(action:'download'|'preview'|'print'|'dashboard'|'working'|'capital'|'finance'|'repayment'|'subsidy'|'assistance',confirmed?:{project:Dpr;version:number}) {
-  if(pdfBusy||(!confirmed&&saving))return;
+  if(pdfBusy||(!confirmed&&(saving||!model)))return;
   const reportProject=structuredClone(confirmed?.project??project);
-  const reportModel=confirmed?calculate(reportProject):model;
+  const reportModel=calculate(reportProject);
   const reportVersion=confirmed?String(confirmed.version):dirty||!selected?'Draft':String(selected.version);
-  if(!reportModel)return;
   if(reportModel.workingCapital?.marketPriceRequired){setNotice('Enter the live-bird sale price before generating the selected DPR.');return;}
   const printWindow = action==='print'?window.open('','_blank'):null;
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
@@ -201,7 +200,8 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       })();
    if(action==='download'||report){
     const {reportFilename}=await import('./printDpr');
-    doc.save((report?report+'_':'')+reportFilename(reportProject,date));
+    const filename=reportFilename(reportProject,date).replace(/\.pdf$/i,'_'+(reportVersion==='Draft'?'draft':'v'+reportVersion)+'.pdf');
+    doc.save((report?report+'_':'')+filename);
    }
    else if(action==='print'&&printWindow) {
     doc.autoPrint();
@@ -378,7 +378,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       {input('rate','Annual interest (%)')}
      </div>}
      {model&&<div className="dpr-fields">
-      {input('margin','Promoter margin (% of total project cost)')}
+      <label>Promoter margin (% of total project cost)<input type="number" min="0" max="100" step=".01" value={project.margin} onChange={e=>update('margin',Math.max(0,Math.min(100,Number(e.target.value))))}/></label>
       <label>Total promoter contribution (INR lakh, includes working cash)<input type="number" min="0" max={model.cost} step=".01" value={Number((project.margin*model.marginBase/100).toFixed(4))}
        onChange={e=>{if(model.marginBase)update('margin',Math.max(0,Math.min(100,Number(e.target.value)*100/model.marginBase)));}}/></label>
       {input('tenure','Term loan tenure (years)')}

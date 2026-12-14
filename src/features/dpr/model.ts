@@ -5,7 +5,7 @@ import { calculateSubsidy, noSubsidy } from './subsidy';
 export const poultryCompanyName='AKBS Poultry Farming Private Limited';
 
 export const defaults={company:poultryCompanyName,constitution:'Legal constitution pending verification',cin:'',registration:'',contact:'9893345906',companyWebsite:'https://www.akbspoultry.com/',ifsc:'',bankAddress:'',location:'Kundali, Bamhori, Silwani, Raisen, Madhya Pradesh – 464671',bank:'',branch:'',scheme:'CGTMSE eligibility pending',prepared:'Savrdh Financial Services Private Limited',preparerAddress:'01, Gaur Yamuna City, Greater Noida, Uttar Pradesh (address to verify)',website:'https://www.savrdhfinancialservices.com/',integrator:'IB Group (proposed)',directors:[{name:'Balram Singh Ahirwar',role:'',margin:0,profile:''},{name:'Kirti',role:'',margin:0,profile:''}],capacity:20000,length:300,width:45,lots:7,mortality:5,weight:2.4,gc:13.5,margin:20,rate:10.5,tenure:8,moratorium:9,tax:25,inflation:5,escalation:0,working:5,items:[{name:'EC shed structure and civil works',cost:52,life:10},{name:'Site development and ancillary rooms',cost:10,life:10},{name:'Automatic pan feeding',cost:9,life:1/0.15},{name:'Nipple drinking',cost:7,life:1/0.15},{name:'Tunnel ventilation',cost:8,life:1/0.15},{name:'Evaporative cooling',cost:6,life:1/0.15},{name:'Climate automation',cost:4,life:1/0.15},{name:'Electrical distribution',cost:3,life:1/0.15},{name:'Power backup',cost:8,life:1/0.15},{name:'Brooding',cost:3,life:1/0.15},{name:'Water equipment',cost:2,life:1/0.15},{name:'External utility connections',cost:8,life:1/0.15}],expenses:14,subsidy:{...noSubsidy}};
-export type Dpr=typeof defaults & {workingCapital?:WorkingInputs; poultryAssistance?:PoultryAssistance};
+export type Dpr=typeof defaults & {workingCapital?:WorkingInputs; selfFundContractWorkingCash?:boolean; poultryAssistance?:PoultryAssistance};
 export function applyFinalBudget(project:Dpr):Dpr {
  return {...project,capacity:20000,length:300,width:45,lots:7,mortality:5,weight:2.4,gc:15,
   items:structuredClone(finalCapitalItems),workingCapital:structuredClone(workingDefaults)};
@@ -17,7 +17,10 @@ export function calculate(p:Dpr){
  const workingCapital=p.workingCapital?calculateWorkingCapital(p,p.workingCapital):null;
  const openingWorking=workingCapital?.net??p.working;
  const capex=p.items.reduce((s,i)=>s+i.cost,0)+(workingCapital?.additionalCapital??0);
- const cost=capex+openingWorking,equity=Math.max(cost*p.margin/100,p.workingCapital?.existingLand??0);
+ const cost=capex+openingWorking;
+ const selfFundedWorking=p.selfFundContractWorkingCash&&p.workingCapital?.model==='contract'?openingWorking:0;
+ const marginBase=cost-selfFundedWorking;
+ const equity=Math.max(marginBase*p.margin/100,p.workingCapital?.existingLand??0)+selfFundedWorking;
  const subsidy=calculateSubsidy(p.subsidy,capex,cost-equity);
  const loan=cost-equity-subsidy.applied,months=p.tenure*12,installment=loan/(months-p.moratorium);
  let outstanding=loan,cash=openingWorking,retained=0,netAssets=capex,previousNwc=0;
@@ -33,7 +36,7 @@ export function calculate(p:Dpr){
  if(p.poultryAssistance)validatePoultryAssistance(p.poultryAssistance);
  const poultryAssistance=assessPoultryAssistance(p.poultryAssistance??newPoultryAssistance(),openingWorking,loan);
  const debtYears=years.filter(y=>y.service>0),totalService=debtYears.reduce((s,y)=>s+y.service,0);
- return {cost,capex,openingWorking,workingCapital,poultryAssistance,businessModel:p.workingCapital?businessModels[p.workingCapital.model]:businessModels.contract,equity,loan,subsidy,kg,monthly,years,aggregate:totalService?debtYears.reduce((s,y)=>s+y.ebitda-y.tax,0)/totalService:null,minimum:debtYears.length?Math.min(...debtYears.map(y=>y.dscr!)):null,marginGap:equity-p.directors.reduce((s,d)=>s+d.margin,0),density:p.capacity/(p.length*p.width)};
+ return {cost,capex,openingWorking,selfFundedWorking,marginBase,aggregateCashCoverage:totalService?debtYears.reduce((sum,year)=>sum+year.cfads,0)/totalService:null,minimumCashCoverage:debtYears.length?Math.min(...debtYears.map(year=>year.cashCoverage!)):null,workingCapital,poultryAssistance,businessModel:p.workingCapital?businessModels[p.workingCapital.model]:businessModels.contract,equity,loan,subsidy,kg,monthly,years,aggregate:totalService?debtYears.reduce((s,y)=>s+y.ebitda-y.tax,0)/totalService:null,minimum:debtYears.length?Math.min(...debtYears.map(y=>y.dscr!)):null,marginGap:equity-p.directors.reduce((s,d)=>s+d.margin,0),density:p.capacity/(p.length*p.width)};
 }
 
 export function restoreProject(data: Partial<Dpr>): Dpr {
@@ -63,7 +66,7 @@ export function workingScenarios(project:Dpr) {
    ...w,marketPrice:w.marketPrice*revenue,chickRate:w.chickRate*cost,feedRate:w.feedRate*cost,
    medicineRate:w.medicineRate*cost,operating:w.operating.map(expense=>({...expense,rate:expense.rate*cost})),
   }});
-  return {label,year:model.years[0],aggregate:model.aggregate,minimum:model.minimum,working:model.openingWorking};
+  return {label,year:model.years[0],aggregate:model.aggregate,minimum:model.minimum,cashCoverage:model.aggregateCashCoverage,working:model.openingWorking};
  });
 }
 

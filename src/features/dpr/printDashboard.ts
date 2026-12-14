@@ -91,8 +91,8 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  tiles([
   ['Project cost',money(model.cost),'Fixed investment and opening working cash'],
   ['Term loan sought',money(model.loan),project.tenure+' years | '+project.moratorium+' months principal moratorium'],
-  ['Promoter margin',money(model.equity),number(model.cost?100*model.equity/model.cost:0)+'% of total cost'],
-  ['Aggregate accounting DSCR',ratio(model.aggregate),'Minimum '+ratio(model.minimum)],
+  ['Promoter funds',money(model.equity),model.selfFundedWorking?number(project.margin)+'% of fixed capital + opening cash':number(model.cost?100*model.equity/model.cost:0)+'% of total cost'],
+  ['Aggregate accounting DSCR',ratio(model.aggregate),'Min '+ratio(model.minimum)+' | Tenure cash '+ratio(model.aggregateCashCoverage)],
  ],34);
  tiles([
   ['Annual revenue',money(first.revenue),'Year 1 growing charges'],
@@ -176,11 +176,11 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  chart('Loan balance at year-end (INR lakh)',[series('Outstanding loan','closing')],150,92,137,55);
  chart('Accounting DSCR trend (x) | Dashed line at 1.00',[series('Accounting DSCR','dscr')],10,150,277,47,true);
 
- page('Risk and Readiness',project.workingCapital?'Stress test uses Year 1 accounting DSCR':'Stress test uses the lowest accounting DSCR in any repayment year',3);
+ page('Risk and Readiness',project.workingCapital?'Full-tenure coverage across all scheduled repayment years':'Stress test uses the lowest accounting DSCR in any repayment year',3);
  panel(10,34,277,72);
- label(project.workingCapital?'Stress test: Year 1 DSCR':'Stress test: minimum DSCR',14,41,11,true);
+ label(project.workingCapital?'Stress test: aggregate accounting DSCR':'Stress test: minimum DSCR',14,41,11,true);
  const downside=Math.max(1,project.lots-1);
- const stress:[string,number|null][]=project.workingCapital?workingScenarios(project).map(scenario=>[scenario.label,scenario.year.dscr]):[
+ const stress:[string,number|null][]=project.workingCapital?workingScenarios(project).map(scenario=>[scenario.label,scenario.aggregate]):[
   ['Base case',model.minimum],
   ['One additional lot',calculate({...project,lots:project.lots+1}).minimum],
   ['One fewer lot',project.lots>1?calculate({...project,lots:downside}).minimum:null],

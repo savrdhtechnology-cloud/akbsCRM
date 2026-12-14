@@ -12,7 +12,8 @@ export function Bars({values,labels,color='#087044',suffix='',line,lineSuffix='%
 export function Funding({m}:{m:Model}) {
  const sources = [
   {name:'Term loan',value:m.loan,color:'#096442'},
-  {name:'Promoter margin',value:m.equity,color:'#d5ab26'},
+  {name:'Promoter fixed capital / margin',value:m.equity-m.selfFundedWorking,color:'#d5ab26'},
+  ...(m.selfFundedWorking?[{name:'Promoter-funded working capital',value:m.selfFundedWorking,color:'#7d9cb5'}]:[]),
   ...(m.subsidy.applied?[{name:'Upfront capital subsidy',value:m.subsidy.applied,color:'#2779cb'}]:[]),
  ];
  const share=(value:number)=>m.cost?100*value/m.cost:0;

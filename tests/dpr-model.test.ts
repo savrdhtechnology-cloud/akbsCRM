@@ -230,7 +230,8 @@ test('poultry KCC assessment caps the indicative split without changing base cas
   assert.equal(project.gc,14.85); assert.equal(project.gcMax,17.85); assert.equal(project.margin,25);
   assert.equal(project.tenure,7); assert.equal(project.moratorium,6);
   close(model.capex,119.5); close(model.openingWorking,5); close(model.selfFundedWorking,5);
-  close(model.marginBase,119.5); close(model.loan,89.625); close(model.equity,34.875);
+  close(model.marginBase,124.5); close(model.loan,93.375); close(model.equity,31.125);
+  close(model.equity-model.selfFundedWorking,26.125);
   assert.equal(model.monthly.length,84); assert.ok(model.monthly.slice(0,6).every(row=>row.principal===0&&row.interest>0));
   close(model.monthly[83].closing,0); close(model.monthly.reduce((s,row)=>s+row.principal,0),model.loan);
   const cases=workingScenarios(project); assert.equal(cases.length,3);
@@ -238,4 +239,16 @@ test('poultry KCC assessment caps the indicative split without changing base cas
   assert.equal(restoreProject(JSON.parse(JSON.stringify(project))).gcMax,17.85);
   const edited={...project,bank:'Existing bank',items:project.items.map(i=>({...i,cost:i.cost+1}))};
   assert.deepEqual(applyAkbsFinancing(edited).items,edited.items); assert.equal(applyAkbsFinancing(edited).bank,'Existing bank');
+ });
+
+ test('inclusive margin never finances promoter-only working cash through term debt',async()=>{
+  const {newProject}=await import('../src/features/dpr/model');
+  const project=newProject();
+  for(const margin of [0,2,25,40,100]){
+   const model=calculate({...project,margin});
+   assert.ok(model.equity>=model.openingWorking);
+   assert.ok(model.loan<=model.capex+1e-8);
+   assert.ok(Math.abs(model.loan+model.equity+model.subsidy.applied-model.cost)<1e-8);
+   assert.ok(model.years.every(y=>Math.abs(y.check)<1e-8));
+  }
  });

@@ -177,9 +177,9 @@ test('final cost template reconciles per-lot and annual working capital in all t
  close(base.workingCapital!.feedKg,75240);
  close(base.workingCapital!.base.integrator,37.5912);
  close(base.workingCapital!.grossProvision,42.5912);
- close(base.years[0].revenue,47.88);
+ close(base.years[0].revenue,47.4012);
  close(base.years[0].expense,21);
- close(base.years[0].ebitda,26.88);
+ close(base.years[0].ebitda,26.4012);
  const saved=restoreProject(JSON.parse(JSON.stringify(contract)));
  assert.deepEqual(saved,contract);
  const independent=calculate({...contract,workingCapital:{...contract.workingCapital!,model:'independent',marketPrice:100}});
@@ -189,7 +189,7 @@ test('final cost template reconciles per-lot and annual working capital in all t
  close(independent.years[0].expense,284.1384);
  close(independent.workingCapital!.base.integrator,0);
  const hybrid=calculate({...contract,workingCapital:{...contract.workingCapital!,model:'hybrid',marketPrice:100}});
- close(hybrid.years[0].revenue,183.54);
+ close(hybrid.years[0].revenue,183.3006);
  close(hybrid.years[0].expense,152.5692);
  for(const model of [base,independent,hybrid]){
   close(model.equity+model.loan+model.subsidy.applied,model.cost);
@@ -222,3 +222,20 @@ test('poultry KCC assessment caps the indicative split without changing base cas
  assert.equal(recorded.cost,124.5);
  assert.ok(bankReportSections(reopened,recorded).some(section=>section.title.includes('Government Assistance')));
 });
+
+ test('AKBS financing preset funds all opening working cash separately and models the GC endpoints',async()=>{
+  const {newProject,applyAkbsFinancing,workingScenarios,restoreProject}=await import('../src/features/dpr/model');
+  const project=newProject(), model=calculate(project);
+  const close=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
+  assert.equal(project.gc,14.85); assert.equal(project.gcMax,17.85); assert.equal(project.margin,25);
+  assert.equal(project.tenure,7); assert.equal(project.moratorium,6);
+  close(model.capex,119.5); close(model.openingWorking,5); close(model.selfFundedWorking,5);
+  close(model.marginBase,119.5); close(model.loan,89.625); close(model.equity,34.875);
+  assert.equal(model.monthly.length,84); assert.ok(model.monthly.slice(0,6).every(row=>row.principal===0&&row.interest>0));
+  close(model.monthly[83].closing,0); close(model.monthly.reduce((s,row)=>s+row.principal,0),model.loan);
+  const cases=workingScenarios(project); assert.equal(cases.length,3);
+  close(cases[0].year.revenue,47.4012); close(cases[2].year.revenue,56.9772);
+  assert.equal(restoreProject(JSON.parse(JSON.stringify(project))).gcMax,17.85);
+  const edited={...project,bank:'Existing bank',items:project.items.map(i=>({...i,cost:i.cost+1}))};
+  assert.deepEqual(applyAkbsFinancing(edited).items,edited.items); assert.equal(applyAkbsFinancing(edited).bank,'Existing bank');
+ });

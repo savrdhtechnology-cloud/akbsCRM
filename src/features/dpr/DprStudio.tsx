@@ -143,25 +143,39 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
   } catch(error) {setNotice(message(error));}
  }
 
- async function save(copy = false) {
-  if (saving || !model) return;
+ async function save(copy = false, downloadAfterSave = false) {
+  if (saving || pdfBusy || !model || (downloadAfterSave&&model.workingCapital?.marketPriceRequired)) return;
   setSaving(true);
   const snapshot = structuredClone(project);
   try {
    const out = await request('save',{project:snapshot,...(!copy&&selected?selected:{})});
-   if(!out.project?.id)throw Error('Save was not confirmed.');
-   setSelected({id:out.project.id,version:out.project.version});
-   remember(out.project.id);
-   setSaved(JSON.stringify(snapshot));
-   setNotice('Saved version '+out.project.version+'.');
-   await reload().catch(()=>setNotice('Saved successfully. The project list could not refresh.'));
+   if(!out.project?.id||!Number.isInteger(out.project.version))throw Error('Save was not confirmed.');
+   let row:SavedProject=out.project;
+   if(!row.data){
+    const listed=await request('list');
+    const confirmed=(listed.projects??[]).find((entry:SavedProject)=>entry.id===row.id&&entry.version===row.version);
+    if(!confirmed?.data)throw Error('Save response could not be verified. Refresh projects before generating a report.');
+    row=confirmed;
+   }
+   const canonical=restoreProject(row.data);
+   setProject(current=>JSON.stringify(current)===JSON.stringify(snapshot)?canonical:current);
+   setSelected({id:row.id,version:row.version});
+   remember(row.id);
+   setSaved(JSON.stringify(canonical));
+   setProjects(previous=>[row,...previous.filter(entry=>entry.id!==row.id)]);
+   setNotice('Saved version '+row.version+'.');
+   if(downloadAfterSave)await pdf('download',{project:canonical,version:row.version});
   } catch(error) {setNotice(message(error));}
   finally {setSaving(false);}
  }
 
- async function pdf(action:'download'|'preview'|'print'|'dashboard'|'working'|'capital'|'finance'|'repayment'|'subsidy'|'assistance') {
-  if(!model || pdfBusy) return;
-  if(model.workingCapital?.marketPriceRequired){setNotice('Enter the live-bird sale price before generating the selected DPR.');return;}
+ async function pdf(action:'download'|'preview'|'print'|'dashboard'|'working'|'capital'|'finance'|'repayment'|'subsidy'|'assistance',confirmed?:{project:Dpr;version:number}) {
+  if(pdfBusy||(!confirmed&&saving))return;
+  const reportProject=structuredClone(confirmed?.project??project);
+  const reportModel=confirmed?calculate(reportProject):model;
+  const reportVersion=confirmed?String(confirmed.version):dirty||!selected?'Draft':String(selected.version);
+  if(!reportModel)return;
+  if(reportModel.workingCapital?.marketPriceRequired){setNotice('Enter the live-bird sale price before generating the selected DPR.');return;}
   const printWindow = action==='print'?window.open('','_blank'):null;
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
   setPdfBusy(true);
@@ -170,24 +184,24 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
    const executive=action==='dashboard'||(action==='print'&&tab==='Executive Dashboard');
    if(action==='dashboard'){
     const [{generateDashboard},{reportFilename}]=await Promise.all([import('./printDashboard'),import('./printDpr')]);
-    generateDashboard(project,model,date).save('Executive_Dashboard_'+reportFilename(project,date));
+    generateDashboard(reportProject,reportModel,date).save('Executive_Dashboard_'+reportFilename(reportProject,date));
     return;
    }
    const report=action==='working'||action==='capital'||action==='finance'||action==='repayment'||action==='subsidy'||action==='assistance'?action:undefined;
    const doc=executive
-    ? (await import('./printDashboard')).generateDashboard(project,model,date)
+    ? (await import('./printDashboard')).generateDashboard(reportProject,reportModel,date)
     : await (async()=>{
        const [{generateDpr},crossSection]=await Promise.all([
         import('./printDpr'),fetch('/images/akbs/dpr-cross-section.jpg'),
        ]);
-       return generateDpr(project,model,{
-        report,date,version:dirty||!selected?'Draft':String(selected.version),
+       return generateDpr(reportProject,reportModel,{
+        report,date,version:reportVersion,
         crossSection:crossSection.ok?new Uint8Array(await crossSection.arrayBuffer()):undefined,
        });
       })();
    if(action==='download'||report){
     const {reportFilename}=await import('./printDpr');
-    doc.save((report?report+'_':'')+reportFilename(project,date));
+    doc.save((report?report+'_':'')+reportFilename(reportProject,date));
    }
    else if(action==='print'&&printWindow) {
     doc.autoPrint();
@@ -266,12 +280,13 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       </select></label>}
 
       {tab!=='Executive Dashboard'&&<>
-      <button disabled={!model||pdfBusy||projectionsPending} onClick={()=>void pdf('preview')}><Eye size={16}/>Preview DPR</button>
-      <button disabled={!model||pdfBusy||projectionsPending} onClick={()=>void pdf(tab==='Farm Infrastructure'?infrastructureReport:'download')}><Download size={16}/>Download PDF</button>
+      <button disabled={!model||saving||pdfBusy||projectionsPending} onClick={()=>void pdf('preview')}><Eye size={16}/>Preview DPR</button>
+      <button disabled={!model||saving||pdfBusy||projectionsPending} onClick={()=>void pdf(tab==='Farm Infrastructure'?infrastructureReport:'download')}><Download size={16}/>Download PDF</button>
       </>}
-      <button disabled={!model||pdfBusy||projectionsPending} onClick={()=>void pdf('dashboard')}><Download size={16}/>Executive PDF</button>
-      <button disabled={!model||pdfBusy||projectionsPending} onClick={()=>void pdf('print')}><Printer size={16}/>{tab==='Executive Dashboard'?'Print Executive PDF':'Print'}</button>
-      <button className="dpr-primary" disabled={!model||saving} onClick={()=>void save()}><Save size={16}/>{saving?'Saving…':'Save DPR'}</button>
+      <button disabled={!model||saving||pdfBusy||projectionsPending} onClick={()=>void pdf('dashboard')}><Download size={16}/>Executive PDF</button>
+      <button disabled={!model||saving||pdfBusy||projectionsPending} onClick={()=>void pdf('print')}><Printer size={16}/>{tab==='Executive Dashboard'?'Print Executive PDF':'Print'}</button>
+      <button className="dpr-primary" disabled={!model||saving||pdfBusy} onClick={()=>void save()}><Save size={16}/>{saving?'Saving…':'Save DPR'}</button>
+      <button disabled={!model||saving||pdfBusy||projectionsPending} onClick={()=>void save(false,true)}><Download size={16}/>Save &amp; Download DPR</button>
      </div>
     </header>
     <div className="dpr-screen">
@@ -286,7 +301,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
      onApply={()=>{if(window.confirm('Apply the final costing template to this draft? Existing project identity, bank and promoter details will be retained.'))
       setProject(previous=>applyFinalBudget(previous));}}/>}
     {model&&(['Financial Projections','Debt & Repayment','Subsidy'] as const).some(name=>name===tab)&&
-     <div className="dpr-switch"><button disabled={pdfBusy||projectionsPending} onClick={()=>void pdf(tab==='Financial Projections'?'finance':tab==='Debt & Repayment'?'repayment':'subsidy')}>Download {tab==='Financial Projections'?'Five-Year Financial Projection':tab==='Debt & Repayment'?'Repayment and DSCR':'Subsidy Assessment'} PDF</button></div>}
+     <div className="dpr-switch"><button disabled={saving||pdfBusy||projectionsPending} onClick={()=>void pdf(tab==='Financial Projections'?'finance':tab==='Debt & Repayment'?'repayment':'subsidy')}>Download {tab==='Financial Projections'?'Five-Year Financial Projection':tab==='Debt & Repayment'?'Repayment and DSCR':'Subsidy Assessment'} PDF</button></div>}
     {tab==='Government Subsidy & Credit Guarantee'&&<PoultryAssistancePanel
      key={selected?.id??'draft'} data={project.poultryAssistance??newPoultryAssistance()} model={model}
      onChange={value=>update('poultryAssistance',value)} onDownload={()=>void pdf('assistance')}/>}
@@ -362,7 +377,15 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       {input('gcMax','Maximum gross GC (INR/kg)')}
       {input('rate','Annual interest (%)')}
      </div>}
-     {model&&<Rows rows={[[ 'Fixed farm cost',money(model.capex)],['Total promoter contribution (inclusive of working cash)',money(model.equity)],['Fixed capital promoter contribution',money(model.equity-model.selfFundedWorking)],['Working cash included in promoter margin',money(model.selfFundedWorking)],['Bank term loan',money(model.loan)],['Bank working capital facility',project.selfFundContractWorkingCash?'₹0 (not requested)':'Apply the preset to exclude WC from bank finance'],['Tenure / principal moratorium',project.tenure+' years / '+project.moratorium+' months']]}/>}
+     {model&&<div className="dpr-fields">
+      {input('margin','Promoter margin (% of total project cost)')}
+      <label>Total promoter contribution (INR lakh, includes working cash)<input type="number" min="0" max={model.cost} step=".01" value={Number((project.margin*model.marginBase/100).toFixed(4))}
+       onChange={e=>{if(model.marginBase)update('margin',Math.max(0,Math.min(100,Number(e.target.value)*100/model.marginBase)));}}/></label>
+      {input('tenure','Term loan tenure (years)')}
+      {input('moratorium','Principal moratorium (months)')}
+     </div>}
+     {model&&model.equity>project.margin*model.marginBase/100+0.00001&&<p role="status">The minimum promoter funding is higher than the selected percentage because existing land and promoter-only opening cash must be funded first.</p>}
+     {model&&<Rows rows={[[ 'Fixed farm cost',money(model.capex)],['Total project cost',money(model.cost)],['Effective promoter margin',model.cost?(100*model.equity/model.cost).toFixed(2)+'%':'—'],['Total promoter contribution (inclusive of working cash)',money(model.equity)],['Fixed capital promoter contribution',money(model.equity-model.selfFundedWorking)],['Working cash included in promoter margin',money(model.selfFundedWorking)],['Bank term loan',money(model.loan)],['Bank working capital facility',project.selfFundContractWorkingCash?'₹0 (not requested)':'Apply the preset to exclude WC from bank finance'],['Tenure / principal moratorium',project.tenure+' years / '+project.moratorium+' months']]}/>}
     </Panel>}
     {tab==='Debt & Repayment'&&<div className="dpr-switch" role="group" aria-label="Repayment schedule">
      <button aria-pressed={!monthly} onClick={()=>setMonthly(false)}>Annual Repayment</button>
@@ -398,8 +421,8 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
      {model&&<div className="dpr-grid dpr-pair">
       <Funding m={model}/>
       <section className="dpr-panel"><h3>Margin Adjustment &amp; Live Recalculation</h3><div className="dpr-fields">
-       {input('margin',model.selfFundedWorking?'Total project margin (%), inclusive of working cash':'Combined margin (%)')}
-       <label>Combined contribution (INR lakh)<input type="number" step="any" value={Number(model.equity.toFixed(4))}
+       {input('margin','Combined margin (%)')}
+       <label>Combined contribution (INR lakh)<input type="number" step="any" value={Number((project.margin*model.marginBase/100).toFixed(4))}
         onChange={e=>{if(model.marginBase)update('margin',Math.max(0,Math.min(100,Number(e.target.value)*100/model.marginBase)));}}/></label>
        <label>Promoter margin slider<input type="range" min="0" max="100" step=".25" value={project.margin} onChange={e=>update('margin',Number(e.target.value))}/></label>
       </div><Rows rows={[[ 'Term loan',money(model.loan)],['Promoter contribution',money(model.equity)],['Aggregate DSCR',model.aggregate?.toFixed(2)??'—']]}/></section>

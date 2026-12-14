@@ -66,7 +66,7 @@ test('changed margin updates all screens, survives save and reload, and generate
   fireEvent.click(screen.getByRole('button',{name:'Save & Download DPR'}));
   await screen.findByText('Saved version 13.');
   await waitFor(()=>expect(pdf.generate).toHaveBeenCalledWith(expect.objectContaining({margin:20,rate:8.55}),expect.objectContaining({cost:125,loan:100,equity:25,openingWorking:5,selfFundedWorking:5}),expect.objectContaining({version:'13',report:undefined})));
-  expect(pdf.save).toHaveBeenCalledWith('Latest_DPR.pdf');
+  expect(pdf.save).toHaveBeenCalledWith('Latest_DPR_v13.pdf');
   first.rerender(<DprStudio userId="margin-sync" tab="Executive Summary" onDirtyChange={noop}/>);
   expect(screen.getAllByText(/₹100\.00 L/).length).toBeGreaterThan(0);
   first.unmount();

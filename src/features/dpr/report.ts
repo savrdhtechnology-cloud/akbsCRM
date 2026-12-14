@@ -409,21 +409,8 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
  const chapter = (entry:Section, title:string) => ({...entry,title});
  const loan = sections.find(entry=>entry.title.endsWith('Loan Repayment'));
  const ratios = sections.find(entry=>entry.title.endsWith('Debt Service Coverage Ratio'));
- const money = (amount:number) => amount.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
  return [
-  {title:'Covering Letter',paragraphs:[
-   'Date: ____________________',
-   'To the Branch Manager, '+(project.bank||'____________________')+' | Branch: '+(project.branch||'____________________'),
-   'Subject: Term loan proposal for a '+project.capacity.toLocaleString('en-IN')+'-bird EC broiler farm',
-   'Dear Sir / Madam,',
-   project.company+' proposes an EC broiler farm at '+project.location+'. The total project investment is INR '+money(model.cost)+' lakh, including a proposed promoter contribution of INR '+money(model.equity)+' lakh.',
-   model.loan>0?'We request a term loan of INR '+money(model.loan)+' lakh with '+project.tenure+' years of tenure, including '+project.moratorium+' months of principal moratorium. The projected repayment and supporting financial statements are enclosed.':'The project is modeled with promoter funding. The projected financial statements are enclosed for review.',
-   'Yours faithfully,',
-   'For '+project.company+'  |  Authorised signatory: ____________________',
-  ],tables:[fields('Application summary',[
-   ['Project cost (INR lakh)',model.cost],['Promoter contribution (INR lakh)',model.equity],['Term loan requested (INR lakh)',model.loan],
-   ['Supporting schedules','Project cost and means of finance, projected statements, repayment and DSCR, and working capital assessment.'],
-  ])]}, 
+  {title:'Covering Letter'},
   chapter(get('Applicant Profile'),'1. Applicant and Project Profile'),
   chapter(get('Project Cost and Means of Finance'),'2. Project Cost, Means of Finance and Security'),
   chapter(get('Model Assumptions'),'3. Key Assumptions'),

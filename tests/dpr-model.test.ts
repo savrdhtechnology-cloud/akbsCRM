@@ -55,13 +55,13 @@ test('bank DPR retains the required financial statements and separates loan sche
  assert.ok(!bankReportSections(equityFunded,calculate(equityFunded)).some(section=>section.title.includes('Loan Repayment')));
 });
 
-test('bank DPR exports A4 landscape cover and appraisal schedules',async()=>{
+test('bank DPR uses portrait A4 for the branch letter and landscape for the appraisal',async()=>{
  const {generateDpr}=await import('../src/features/dpr/printDpr');
  const doc=generateDpr(defaults,calculate(defaults),{version:'Draft',date:'2026-12-13'});
  for(let page=1;page<=doc.getNumberOfPages();page++){
   doc.setPage(page);
-  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-297)<0.05);
-  assert.ok(Math.abs(doc.internal.pageSize.getHeight()-210)<0.05);
+  assert.ok(Math.abs(doc.internal.pageSize.getWidth()-(page===2?210:297))<0.05);
+  assert.ok(Math.abs(doc.internal.pageSize.getHeight()-(page===2?297:210))<0.05);
  }
  assert.ok(doc.getNumberOfPages()>1);
 });

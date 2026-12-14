@@ -53,6 +53,60 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
   y=rule+8;
  }
 
+ function branchLetter() {
+  doc.addPage('a4','portrait');
+  const width=doc.internal.pageSize.getWidth(), left=20, right=width-left;
+  const amount=(value:number)=>'INR '+value.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+' lakh';
+  let cursor=23;
+  function block(value:string,{size=10,bold=false,gap=0,maxLines=5}={}){
+   for(const line of wrapped(value,right-left,size,bold).slice(0,maxLines)){
+    write(line,left,cursor,size,bold);
+    cursor+=5;
+   }
+   cursor+=gap;
+  }
+  block(project.company,{size:17,bold:true,maxLines:2,gap:5});
+  if(project.cin.trim())block('CIN: '+project.cin,{size:8,maxLines:1});
+  doc.setDrawColor(gold).setLineWidth(.55).line(left,cursor,right,cursor);
+  cursor+=11;
+  const date=new Date(options.date+'T00:00:00Z');
+  const formatted=Number.isFinite(date.getTime())
+   ?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(date)
+   :options.date;
+  doc.setFont('helvetica','normal').setFontSize(10).setTextColor(ink);
+  doc.text('Date: '+formatted,right,cursor,{align:'right'});
+  cursor+=10;
+  block('To');
+  block('The Branch Manager',{bold:true});
+  block(project.bank.trim()||'[Bank name]',{maxLines:2});
+  block(project.branch.trim()?project.branch.trim()+ ' Branch':'[Branch name]',{maxLines:2});
+  if(project.bankAddress.trim())block(project.bankAddress,{maxLines:2});
+  cursor+=5;
+  block(model.loan>0?'Subject: Application for term loan of '+amount(model.loan)+' for an EC broiler farm':'Subject: Submission of EC broiler farm project report for appraisal',{size:11,bold:true,gap:6,maxLines:3});
+  block('Dear Sir / Madam,',{gap:4});
+  block('We submit the enclosed Detailed Project Report for our proposed '+project.capacity.toLocaleString('en-IN')+'-bird environment-controlled broiler farm at '+project.location+'.',{gap:4,maxLines:4});
+  if(model.loan>0)block('We request a term of '+project.tenure+' years, including '+project.moratorium+' months of principal moratorium, subject to the Bank’s appraisal and sanction terms.',{gap:5,maxLines:3});
+  const metrics:[string,number][]=[
+   ['Total project cost',model.cost],['Promoter contribution',model.equity],['Term loan requested',model.loan],
+  ];
+  if(model.subsidy.applied>0)metrics.splice(2,0,['Upfront capital subsidy',model.subsidy.applied]);
+  const cardWidth=(right-left)/metrics.length;
+  metrics.forEach(([label,value],i)=>{
+   const x=left+i*cardWidth;
+   doc.setFillColor('#edf3f7').roundedRect(x,cursor-4,cardWidth-2,16,1,1,'F');
+   write(label,x+3,cursor+1,8,true,navy);
+   write(amount(value),x+3,cursor+7,10,true,navy);
+  });
+  cursor+=22;
+  block('We request your consideration of the proposal and will provide any additional documents required for appraisal.',{gap:7,maxLines:2});
+  block('Yours faithfully,');
+  block('For '+project.company,{bold:true,maxLines:2,gap:8});
+  doc.setDrawColor('#8499aa').setLineWidth(.25).line(left,cursor,left+56,cursor);
+  cursor+=5;
+  block('Authorised Signatory',{bold:true,gap:4});
+  block('Enclosure: Detailed Project Report with financial projections, working capital assessment and repayment schedule.',{size:8,maxLines:2});
+ }
+
  function available(height: number) {
   if (y+height>bottom) newPage(true);
  }
@@ -193,6 +247,7 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
   options.report==='subsidy'?bank.filter(s=>s.title.includes('Subsidy and Interest Subvention')):bank;
  for (const section of selected) {
   sectionTitle=section.title;
+  if(sectionTitle==='Covering Letter'){branchLetter();y=Infinity;continue;}
   const first=section.tables?.[0];
   const firstLayout=first?layout(first):null;
   const paragraphsHeight=(section.paragraphs??[]).reduce((sum,line)=>sum+wrapped(line,pageWidth-2*margin,11).length*5.5+3,0);

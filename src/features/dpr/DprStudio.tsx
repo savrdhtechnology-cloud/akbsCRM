@@ -362,7 +362,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       {input('gcMax','Maximum gross GC (INR/kg)')}
       {input('rate','Annual interest (%)')}
      </div>}
-     {model&&<Rows rows={[[ 'Fixed farm cost',money(model.capex)],['Fixed capital promoter contribution',money(model.equity-model.selfFundedWorking)],['Promoter-funded working cash',money(model.selfFundedWorking)],['Bank term loan',money(model.loan)],['Bank working capital facility','₹0 (not requested)'],['Tenure / principal moratorium',project.tenure+' years / '+project.moratorium+' months']]}/>}
+     {model&&<Rows rows={[[ 'Fixed farm cost',money(model.capex)],['Fixed capital promoter contribution',money(model.equity-model.selfFundedWorking)],['Promoter-funded working cash',money(model.selfFundedWorking)],['Bank term loan',money(model.loan)],['Bank working capital facility',project.selfFundContractWorkingCash?'₹0 (not requested)':'Apply the preset to exclude WC from bank finance'],['Tenure / principal moratorium',project.tenure+' years / '+project.moratorium+' months']]}/>}
     </Panel>}
     {tab==='Debt & Repayment'&&<div className="dpr-switch" role="group" aria-label="Repayment schedule">
      <button aria-pressed={!monthly} onClick={()=>setMonthly(false)}>Annual Repayment</button>

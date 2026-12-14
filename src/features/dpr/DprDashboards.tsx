@@ -13,9 +13,9 @@ export function farmIllustration(p:Dpr) {
  return p.length===300&&p.width===45 ? '/images/akbs/dpr-infrastructure.jpg' : '/images/akbs/dpr-farm-concept.webp';
 }
 
-export function Metrics({values}:{values:[string,ReactNode][]}) {
+export function Metrics({values,columns}:{values:[string,ReactNode][];columns?:3}) {
  const icons=[Coins,ChartNoAxesCombined,TrendingUp,ShieldCheck,Landmark,Layers3];
- return <div className="dpr-metrics">{values.map(([label,value],i)=>{
+ return <div className="dpr-metrics" data-columns={columns}>{values.map(([label,value],i)=>{
   const Icon=icons[i%icons.length];
   return <div key={label}><Icon size={27}/><span><strong>{value}</strong><small>{label}</small></span></div>;
  })}</div>;
@@ -80,7 +80,7 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
    <Funding m={m}/>
   </div>
   <Metrics values={[[ 'Annual Revenue',money(first.revenue)],['Year 1 EBITDA',money(first.ebitda)],['Aggregate DSCR',ratio(m.aggregate)],['Minimum DSCR',ratio(m.minimum)]]}/>
-  {m.workingCapital&&<Metrics values={[
+  {m.workingCapital&&<Metrics columns={3} values={[
    ['Fixed Capital',money(m.capex)],['Gross Working Capital',money(m.workingCapital.grossProvision)],
    ['Net Working Capital',money(m.openingWorking)],['Integrator per Lot',money(m.workingCapital.base.integrator)],
    ['Annual Feed',whole(m.workingCapital.feedKg*p.lots)+' kg'],['Annual AKBS Operating Cost',money(first.expense)],

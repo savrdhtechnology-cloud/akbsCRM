@@ -93,7 +93,7 @@ export function workingCapitalSection(project:Dpr, model:Model):Section {
  }]};
  return {title:'Working Capital Assessment',paragraphs:[
   model.businessModel+' | '+project.lots+' batches per year. One-time reserves are excluded from annual recurring costs.',
-  'Goods supplied by the integrator represent third-party operating resources. Only the AKBS share enters the project funding and financial statements.',
+  model.excludesOpeningCash?'The integration resource assessment is indicative. No separate bank working-capital facility is requested. AKBS operating expenses and cash-cycle movements remain in the projections.':'Goods supplied by the integrator represent third-party operating resources. Only the AKBS share enters the project funding and financial statements.',
   'Cash-cycle provision assumes at least one batch and increases for overlapping exposure. Batch and supplier terms are planning assumptions.',
  ],tables:[
   {title:'Production and working capital provision',headers:['Particulars','Per lot / opening','Annual'],rows:[
@@ -102,9 +102,9 @@ export function workingCapitalSection(project:Dpr, model:Model):Section {
    ['Gross recurring expenses (INR lakh)',w.base.gross,w.base.gross*project.lots],
    ['Integrator inputs and expenses (INR lakh)',w.base.integrator,w.base.integrator*project.lots],
    ['AKBS recurring expenses (INR lakh)',w.base.akbs,w.base.expense],
-   ['Cash cycle (days)',w.cashCycleDays,null],['Reserve / buffer (INR lakh)',w.reserves,null],
+   ['Cash cycle (days)',w.cashCycleDays,null],...(model.excludesOpeningCash?[]:[['Reserve / buffer (INR lakh)',w.reserves,null]]),
    ['Gross resource provision (INR lakh)',w.grossProvision,null],
-   ['Net opening AKBS working capital (INR lakh)',w.net,null],
+   ...(model.excludesOpeningCash?[['Bank working capital facility requested (INR lakh)',0,null]]:[['Net opening AKBS working capital (INR lakh)',w.net,null]]),
   ]},
   {title:'Recurring batch cost and responsibility (INR lakh)',headers:['Particulars','Gross per lot','Integrator','AKBS','Gross annual','AKBS annual'],
    rows:[...w.base.rows.map(row=>[row.name,row.gross,row.integrator,row.akbs,row.gross*project.lots,row.akbs*project.lots]),['Total recurring cost',w.base.gross,w.base.integrator,w.base.akbs,w.base.gross*project.lots,w.base.expense]],rowKinds:{[w.base.rows.length]:'total'}},
@@ -194,10 +194,10 @@ export function reportSections(p: Dpr, m: Model): Section[] {
    {...table('Indicative capital BOQ by category',['Item','Cost (INR lakh)','Annual WDV depreciation (%)'],boqRows),rowKinds:boqKinds},
   ],paragraphs:['Vendor quotations, quantities, power demand, controller and sensor configuration, and backup capacity remain subject to approval.']},
   {title:'Project Cost',tables:[fields('Investment summary (INR lakh)',[
-   ['Fixed capital',m.capex],['Initial working cash',m.openingWorking],['Total investment',m.cost],
+   ['Fixed capital',m.capex],...(m.excludesOpeningCash?[]:[['Initial working cash',m.openingWorking]]),['Total investment',m.cost],
    ...(p.workingCapital?[['Land purchase',p.workingCapital.land],['Existing land contribution',p.workingCapital.existingLand],
     ['Construction-period interest',p.workingCapital.constructionInterest],['Capital GST',p.workingCapital.gst],
-    ['Other capital costs',p.workingCapital.otherCapital],['Gross project resources',m.capex+(m.workingCapital?.grossProvision??0)]]:[]),
+    [m.excludesOpeningCash?'Provisional capital allowance (quotation pending)':'Other capital costs',p.workingCapital.otherCapital],...(!m.excludesOpeningCash?[['Gross project resources',m.capex+(m.workingCapital?.grossProvision??0)]]:[])]:[]),
   ])]},
   {title:'Means of Finance',tables:[fields('Funding structure (INR lakh)',[
    ['Term loan',m.loan],...(m.selfFundedWorking?[['Promoter margin on fixed capital',m.equity-m.selfFundedWorking],['Promoter-funded opening working cash',m.selfFundedWorking]]:[]),['Promoter equity',m.equity],['Total funding',m.cost],['Promoter contribution allocated',m.equity-m.marginGap],['Contribution reconciliation gap',m.marginGap],['Upfront capital subsidy',m.subsidy.applied],
@@ -367,7 +367,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    ]},
   ]:[]),
   {title:'7. Projected Cash Flow',startPage:true,
-   paragraphs:['Year 1 opens with the working cash included in the project cost. This statement covers the operating period after initial project funding.'],
+   paragraphs:[model.excludesOpeningCash?'The operating projection starts with zero opening working cash. Operating expenses and net working capital movements remain included.':'Year 1 opens with the working cash included in the project cost. This statement covers the operating period after initial project funding.'],
    tables:[statement('Operating and debt service cash movements (INR lakh)',[
     ['Opening cash balance',y=>y.openingCash,'total'],
     ['Cash generated from operations',null,'group'],

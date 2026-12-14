@@ -387,9 +387,9 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
      {model&&<div className="dpr-grid dpr-pair">
       <Funding m={model}/>
       <section className="dpr-panel"><h3>Margin Adjustment &amp; Live Recalculation</h3><div className="dpr-fields">
-       {input('margin','Combined margin (%)')}
+       {input('margin',model.selfFundedWorking?'Fixed capital margin (%)':'Combined margin (%)')}
        <label>Combined contribution (INR lakh)<input type="number" step="any" value={Number(model.equity.toFixed(4))}
-        onChange={e=>{if(model.cost)update('margin',Number(e.target.value)*100/model.cost);}}/></label>
+        onChange={e=>{if(model.marginBase)update('margin',Math.max(0,Math.min(100,(Number(e.target.value)-model.selfFundedWorking)*100/model.marginBase)));}}/></label>
        <label>Promoter margin slider<input type="range" min="0" max="100" step=".25" value={project.margin} onChange={e=>update('margin',Number(e.target.value))}/></label>
       </div><Rows rows={[[ 'Term loan',money(model.loan)],['Promoter contribution',money(model.equity)],['Aggregate DSCR',model.aggregate?.toFixed(2)??'—']]}/></section>
      </div>}

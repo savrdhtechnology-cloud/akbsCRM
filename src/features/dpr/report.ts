@@ -200,7 +200,7 @@ export function reportSections(p: Dpr, m: Model): Section[] {
     ['Other capital costs',p.workingCapital.otherCapital],['Gross project resources',m.capex+(m.workingCapital?.grossProvision??0)]]:[]),
   ])]},
   {title:'Means of Finance',tables:[fields('Funding structure (INR lakh)',[
-   ['Term loan',m.loan],['Promoter equity',m.equity],['Total funding',m.cost],['Promoter contribution allocated',m.equity-m.marginGap],['Contribution reconciliation gap',m.marginGap],['Upfront capital subsidy',m.subsidy.applied],
+   ['Term loan',m.loan],...(m.selfFundedWorking?[['Promoter margin on fixed capital',m.equity-m.selfFundedWorking],['Promoter-funded opening working cash',m.selfFundedWorking]]:[]),['Promoter equity',m.equity],['Total funding',m.cost],['Promoter contribution allocated',m.equity-m.marginGap],['Contribution reconciliation gap',m.marginGap],['Upfront capital subsidy',m.subsidy.applied],
   ])]},
   {title:'Working Capital',landscape:true,tables:[series('Operating expenses and working capital (INR lakh)',[
    ['Operating expenses',y=>y.expense],['Receivables',y=>y.receivables],['Inventory',y=>y.inventory],['Trade payables',y=>y.payables],['Net working capital',y=>y.nwc],['Increase / release',y=>y.deltaNwc],
@@ -249,8 +249,8 @@ export function reportSections(p: Dpr, m: Model): Section[] {
    ['Return on closing capital employed (%)',y=>y.netWorth+y.closing>0?100*(y.ebitda-y.dep)/(y.netWorth+y.closing):null],
   ])]},
   {title:'Risk and Sensitivity',landscape:true,paragraphs:appraisalWarnings(p,m),tables:[
-   ...(m.workingCapital?[table('Editable operating scenarios',['Scenario','Revenue (lakh)','EBITDA (lakh)','AKBS WC (lakh)','Aggregate DSCR'],
-    workingScenarios(p).map(({label,year,working,aggregate})=>[label,year.revenue,year.ebitda,working,aggregate]))]:[]),
+   ...(m.workingCapital?[table('Editable operating scenarios',['Scenario','Revenue (lakh)','EBITDA (lakh)','AKBS WC (lakh)','Year 1 DSCR','Tenure DSCR','Tenure cash coverage'],
+    workingScenarios(p).map(({label,year,working,aggregate,cashCoverage})=>[label,year.revenue,year.ebitda,working,year.dscr,aggregate,cashCoverage]))]:[]),
    ...(!m.workingCapital?[table('Year 1 GC sensitivity',['GC (INR/kg)','Revenue (lakh)','EBITDA (lakh)','Cash (lakh)','Accounting DSCR','Cash coverage','Aggregate DSCR'],sensitivity(p).map(y=>[y.rate,y.revenue,y.ebitda,y.cash,y.dscr,y.cashCoverage,y.aggregate]))]:[]),
    table('Risk and mitigation',['Exposure','Mitigation'],[
     ['Placement interruptions','Confirm contractual scheduling and allow for downtime.'],
@@ -388,7 +388,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
     ['Cash available for debt service',y=>y.cfads],['Principal',y=>y.principal],['Interest',y=>y.interest],
     ['Total debt service',y=>y.service,'total'],['Accounting DSCR (x)',y=>y.dscr,'total'],
     ['Cash debt coverage (x)',y=>y.cashCoverage],
-   ]),fields('Tenure coverage summary',[['Aggregate accounting DSCR (x)',model.aggregate],['Minimum annual accounting DSCR (x)',model.minimum]]),
+   ]),fields('Tenure coverage summary',[['Aggregate accounting DSCR (x)',model.aggregate],['Minimum annual accounting DSCR (x)',model.minimum],['Aggregate cash coverage (x)',model.aggregateCashCoverage],['Minimum annual cash coverage (x)',model.minimumCashCoverage]]),
   ]}]:[]),
   {title:'10. Working Capital Assessment',paragraphs:section('Working Capital').paragraphs,tables:[
    statement('Projected working capital (INR lakh)',[

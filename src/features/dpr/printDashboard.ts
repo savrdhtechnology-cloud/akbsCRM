@@ -89,7 +89,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  const surplus=100-debtShare-costShare;
  page('Executive Summary',(project.bank||'Proposed term loan')+' | '+number(project.capacity)+'-bird EC broiler farm | '+project.location,1);
  tiles([
-  ['Project cost',money(model.cost),'Fixed investment and opening working cash'],
+  ['Project cost',money(model.cost),model.excludesOpeningCash?'Fixed capital investment':'Fixed investment and opening working cash'],
   ['Term loan sought',money(model.loan),project.tenure+' years | '+project.moratorium+' months principal moratorium'],
   ['Promoter funds',money(model.equity),model.selfFundedWorking?number(project.margin)+'% of fixed capital + opening cash':number(model.cost?100*model.equity/model.cost:0)+'% of total cost'],
   ['Aggregate accounting DSCR',ratio(model.aggregate),'Min '+ratio(model.minimum)+' | Tenure cash '+ratio(model.aggregateCashCoverage)],
@@ -105,7 +105,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   ['Lifting',number(model.kg)+' kg live weight annually'],['Income','INR '+number(model.workingCapital?.base.price??project.gc)+' per kg in Year 1'],
  ],88);
  ledger('Project cost',money(model.cost),[
-  ['Fixed investment',model.capex],['Opening AKBS cash',model.openingWorking],
+  ['Fixed investment',model.capex],...(model.excludesOpeningCash?[]:[['Opening AKBS cash',model.openingWorking] as [string,number]]),
  ],10);
  ledger('Means of finance',money(model.cost),[
   ['Term loan',model.loan],['Promoter margin',model.equity],['Upfront subsidy',model.subsidy.applied],

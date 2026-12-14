@@ -42,3 +42,14 @@ export function calculateSubsidy(input:SubsidyInput, fixedCost:number, grossLoan
  ]:[['Scheme','No subsidy selected'],['Capital subsidy applied to funding (INR lakh)',0]];
  return {active,capital,name,rate,eligibleBase,estimate,applied,rows};
 }
+
+// Show the promoter's requested appraisal scenarios independently of confirmed funding.
+export function poultrySupportScenarios(fixedInvestment:number,termLoan:number) {
+ return {
+  stateRate:25,
+  indicativeStateGrant:fixedInvestment*.25,
+  ahidfRate:3,
+  scGuaranteeRate:85,
+  indicativeGuarantee:termLoan*.85,
+ };
+}

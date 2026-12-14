@@ -3,10 +3,10 @@ import { newPoultryAssistance } from './assistance';
 import { PoultryAssistancePanel } from './PoultryAssistancePanel';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { secureRequest } from '../../lib/secureRequest';
-import { applyFinalBudget, calculate, newProject, restoreProject, type Dpr } from './model';
+import { applyFinalBudget, calculate, newProject, poultryCompanyName, restoreProject, type Dpr } from './model';
 import { noSubsidy, subsidySchemes, type SubsidyInput } from './subsidy';
 import { WorkingCapitalPanel } from './WorkingCapitalPanel';
-import { reportSections, type Table } from './report';
+import { poultrySupportTable, reportSections, type Table } from './report';
 import './studio.css';
 
 import { Download, Eye, Printer, Save } from 'lucide-react';
@@ -290,6 +290,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     {tab==='Government Subsidy & Credit Guarantee'&&<PoultryAssistancePanel
      key={selected?.id??'draft'} data={project.poultryAssistance??newPoultryAssistance()} model={model}
      onChange={value=>update('poultryAssistance',value)} onDownload={()=>void pdf('assistance')}/>}
+    {tab==='Subsidy'&&model&&project.company===poultryCompanyName&&<ReportTable table={poultrySupportTable(model)}/>}
     {tab==='Subsidy'&&<div className="dpr-grid dpr-pair">
      <Panel title="Scheme Details"><div className="dpr-fields">
       <label>Scheme<select value={project.subsidy.scheme} onChange={event=>{

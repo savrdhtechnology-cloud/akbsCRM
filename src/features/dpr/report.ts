@@ -1,6 +1,7 @@
+import { poultrySupportScenarios } from './subsidy';
 import { farmBudget, costItemLabel } from './farmBudget';
 import { kccDocuments, kccMilestones, newPoultryAssistance, poultryKccReference } from './assistance';
-import { appraisalWarnings, calculate, sensitivity, workingScenarios, type Dpr } from './model';
+import { appraisalWarnings, calculate, poultryCompanyName, sensitivity, workingScenarios, type Dpr } from './model';
 
 import { cashReturns } from './cashReturns';
 import { investmentReturns, returnNotes } from './investmentReturns';
@@ -72,6 +73,18 @@ export function poultryAssistanceSection(project:Dpr,model:Model):Section {
  ]};
 }
 
+export function poultrySupportTable(model:Model):Table {
+ const support=poultrySupportScenarios(model.capex,model.loan);
+ const amount=(n:number)=>'INR '+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+' lakh';
+ return {title:'Promoter category and assistance scenarios',headers:['Particulars','Position for appraisal'],rows:[
+  ['Promoter category','Scheduled Caste (SC), as stated by the applicant; documentary verification pending.'],
+  ['Madhya Pradesh capital subsidy scenario',support.stateRate+'% of '+amount(model.capex)+' illustrative fixed investment = '+amount(support.indicativeStateGrant)+'. Applicable state order, eligible expenditure, cap and sanction to be verified.'],
+  ['Animal Husbandry interest subvention (AHIDF)',support.ahidfRate+' percentage points p.a. under the cited guidelines for eligible activities. Activity and current sanction window to be verified; no interest saving included.'],
+  ['CGTMSE SC-category guarantee illustration',support.scGuaranteeRate+'% of '+amount(model.loan)+' modeled term loan = '+amount(support.indicativeGuarantee)+', if the full facility and SC ownership qualify. Confirm eligibility and cover with the member lender.'],
+  ['Capital subsidy applied to base funding',amount(model.subsidy.applied)],
+ ]};
+}
+
 export function workingCapitalSection(project:Dpr, model:Model):Section {
  const w=model.workingCapital;
  if(!w||!project.workingCapital)return {title:'Working Capital Assessment',tables:[{
@@ -94,7 +107,7 @@ export function workingCapitalSection(project:Dpr, model:Model):Section {
    ['Net opening AKBS working capital (INR lakh)',w.net,null],
   ]},
   {title:'Recurring batch cost and responsibility (INR lakh)',headers:['Particulars','Gross per lot','Integrator','AKBS','Gross annual','AKBS annual'],
-   rows:w.base.rows.map(row=>[row.name,row.gross,row.integrator,row.akbs,row.gross*project.lots,row.akbs*project.lots])},
+   rows:[...w.base.rows.map(row=>[row.name,row.gross,row.integrator,row.akbs,row.gross*project.lots,row.akbs*project.lots]),['Total recurring cost',w.base.gross,w.base.integrator,w.base.akbs,w.base.gross*project.lots,w.base.expense]],rowKinds:{[w.base.rows.length]:'total'}},
  ]};
 }
 
@@ -407,7 +420,10 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    model.loan>0?'We request a term loan of INR '+money(model.loan)+' lakh with '+project.tenure+' years of tenure, including '+project.moratorium+' months of principal moratorium. The projected repayment and supporting financial statements are enclosed.':'The project is modeled with promoter funding. The projected financial statements are enclosed for review.',
    'Yours faithfully,',
    'For '+project.company+'  |  Authorised signatory: ____________________',
-  ]},
+  ],tables:[fields('Application summary',[
+   ['Project cost (INR lakh)',model.cost],['Promoter contribution (INR lakh)',model.equity],['Term loan requested (INR lakh)',model.loan],
+   ['Supporting schedules','Project cost and means of finance, projected statements, repayment and DSCR, and working capital assessment.'],
+  ])]}, 
   chapter(get('Applicant Profile'),'1. Applicant and Project Profile'),
   chapter(get('Project Cost and Means of Finance'),'2. Project Cost, Means of Finance and Security'),
   chapter(get('Model Assumptions'),'3. Key Assumptions'),
@@ -420,10 +436,12 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    paragraphs:loan?[...(loan.paragraphs??[]),'Aggregate accounting DSCR: '+model.aggregate?.toFixed(2)+'x | Minimum annual accounting DSCR: '+model.minimum?.toFixed(2)+'x.']:undefined,
    tables:[...(loan?.tables??[]),...(ratios?.tables?.slice(0,1)??[]),...(!loan?get('Working Capital Assessment').tables??[]:[])]},
   ...(model.workingCapital?[workingCapitalSection(project,model)]:[]),
-  ...(project.poultryAssistance?[poultryAssistanceSection(project,model)]:[]),
+  ...(project.poultryAssistance&&(project.poultryAssistance.application||model.poultryAssistance.requested>0||model.poultryAssistance.sanctioned>0)?[poultryAssistanceSection(project,model)]:[]),
   chapter(get('Operating and Debt-Service Sensitivity'),'8. Sensitivity Analysis'),
   {title:'9. Subsidy and Interest Subvention',paragraphs:[model.subsidy.applied?'The confirmed upfront grant is modeled as a capital reserve and reduces the opening term loan.':'Projected loan and debt service exclude unconfirmed capital subsidy and interest subvention.'],tables:[
-   fields('Appraisal treatment',[...model.subsidy.rows,['Term loan in the projections (INR lakh)',model.loan]]),
+   ...(project.company===poultryCompanyName?[poultrySupportTable(model)]:[]),
+   ...(project.company!==poultryCompanyName||model.subsidy.applied>0||model.subsidy.active&&model.subsidy.estimate>0?[fields('Recorded subsidy assumption',model.subsidy.rows)]:[]),
+   fields('Base borrowing (INR lakh)',[['Term loan',model.loan]]),
   ]},
   chapter(section('Investment Returns'),'10. Projected Investment Returns'),
   chapter(get('Enclosures and Declaration'),'11. Enclosures and Declaration'),

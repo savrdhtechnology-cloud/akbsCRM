@@ -200,7 +200,7 @@ export function reportSections(p: Dpr, m: Model): Section[] {
     [m.excludesOpeningCash?'Provisional capital allowance (quotation pending)':'Other capital costs',p.workingCapital.otherCapital],...(!m.excludesOpeningCash?[['Gross project resources',m.capex+(m.workingCapital?.grossProvision??0)]]:[])]:[]),
   ])]},
   {title:'Means of Finance',tables:[fields('Funding structure (INR lakh)',[
-   ['Term loan',m.loan],...(m.selfFundedWorking?[['Promoter margin on fixed capital',m.equity-m.selfFundedWorking],['Promoter-funded opening working cash',m.selfFundedWorking]]:[]),['Promoter equity',m.equity],['Total funding',m.cost],['Promoter contribution allocated',m.equity-m.marginGap],['Contribution reconciliation gap',m.marginGap],['Upfront capital subsidy',m.subsidy.applied],
+   ['Term loan',m.loan],...(m.selfFundedWorking?[['Fixed capital portion of promoter contribution',m.equity-m.selfFundedWorking],['Opening working cash included in promoter contribution',m.selfFundedWorking],['Bank working capital facility (not requested)',0]]:[]),['Promoter equity',m.equity],['Total funding',m.cost],['Promoter contribution allocated',m.equity-m.marginGap],['Contribution reconciliation gap',m.marginGap],['Upfront capital subsidy',m.subsidy.applied],
   ])]},
   {title:'Working Capital',landscape:true,tables:[series('Operating expenses and working capital (INR lakh)',[
    ['Operating expenses',y=>y.expense],['Receivables',y=>y.receivables],['Inventory',y=>y.inventory],['Trade payables',y=>y.payables],['Net working capital',y=>y.nwc],['Increase / release',y=>y.deltaNwc],
@@ -336,7 +336,8 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
   ]},
   {title:'3. Project Cost and Means of Finance',tables:[
    fields('Sources and uses (INR lakh)',[
-    ...detailRows('Project Cost'),['Proposed term loan',model.loan],['Promoter contribution',model.equity],
+    ...detailRows('Project Cost'),['Proposed term loan',model.loan],['Total promoter contribution',model.equity],
+     ...(model.selfFundedWorking?[['Promoter margin (% of total project cost)',100*model.equity/model.cost],['Fixed capital portion of promoter margin',model.equity-model.selfFundedWorking],['Working cash included in promoter margin',model.selfFundedWorking],['Bank working capital facility (not requested)',0]]:[]),
     ...(model.subsidy.active?[['Upfront capital subsidy',model.subsidy.applied]]:[]),
     ...(Math.abs(model.marginGap)>0.005?[['Promoter contribution allocation variance',model.marginGap]]:[]),
     ['Security and guarantees','Subject to lender appraisal. '+project.scheme],

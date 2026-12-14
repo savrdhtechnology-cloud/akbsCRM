@@ -1,5 +1,7 @@
+import { poultrySupportScenarios } from './subsidy';
+
 import { jsPDF } from 'jspdf';
-import { calculate, workingScenarios, type Dpr } from './model';
+import { calculate, poultryCompanyName, workingScenarios, type Dpr } from './model';
 import { investmentReturns } from './investmentReturns';
 import type { Model } from './report';
 
@@ -203,7 +205,13 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  panel(10,144,137,48);
  panel(150,144,137,48);
  label('Subsidy and interest subvention',14,153,12,true);
- if(model.subsidy.active){
+ if(project.company===poultryCompanyName){
+  const aid=poultrySupportScenarios(model.capex,model.loan);
+  label('MP capital subsidy: 25% illustration | '+money(aid.indicativeStateGrant),14,161,8,false,navy,125);
+  label('AHIDF: 3 percentage points p.a. for eligible activities',14,168,8,false,navy,125);
+  label('SC CGTMSE: 85% illustration | '+money(aid.indicativeGuarantee),14,175,8,false,navy,125);
+  label('Eligibility and sanction pending. Base grant applied: '+money(model.subsidy.applied),14,182,8,false,navy,125);
+ }else if(model.subsidy.active){
   label(model.subsidy.name,14,161,9,true,navy,125);
   label(number(model.subsidy.rate)+'%'+(model.subsidy.capital?'':' annually')+' | Estimated benefit '+money(model.subsidy.estimate),14,171,9,false,navy,125);
   label(model.subsidy.applied?'Upfront funding applied: '+money(model.subsidy.applied):'Shown separately from base projections',14,180,9,false,navy,125);

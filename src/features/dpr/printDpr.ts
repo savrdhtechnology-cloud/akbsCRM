@@ -164,7 +164,7 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
 
  doc.setFillColor(gold).rect(margin,22,44,.7,'F');
  write(coverTitle,margin,32,22,true,navy);
- wrapped(project.bank?'Submitted to '+project.bank:'Proposed lender to be confirmed',pageWidth-2*margin,11)
+ wrapped(project.bank?'Prepared for '+project.bank:'Proposed lender to be confirmed',pageWidth-2*margin,11)
   .slice(0,2).forEach((line,i)=>write(line,margin,40+5*i,11));
  wrapped(project.company,pageWidth-2*margin,16,true)
   .slice(0,2).forEach((line,i)=>write(line,margin,56+6*i,16,true,navy));
@@ -183,6 +183,8 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
   .forEach(line=>{available(5);write(line,margin,y,9);y+=5;});
 
  const bank=bankReportSections(project,model);
+ const openingSections=['1. Applicant and Project Profile','2. Project Cost, Means of Finance and Security','3. Key Assumptions'];
+
  const standard=reportSections(project,model);
  const selected=options.report==='assistance'?[poultryAssistanceSection(project,model)]:options.report==='working'?[workingCapitalSection(project,model)]:
   options.report==='capital'?bank.filter(s=>s.title.includes('Project Cost, Means of Finance')):
@@ -191,8 +193,17 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
   options.report==='subsidy'?bank.filter(s=>s.title.includes('Subsidy and Interest Subvention')):bank;
  for (const section of selected) {
   sectionTitle=section.title;
-  newPage();
-  section.paragraphs?.forEach(paragraph);
+  const first=section.tables?.[0];
+  const firstLayout=first?layout(first):null;
+  const paragraphsHeight=(section.paragraphs??[]).reduce((sum,line)=>sum+wrapped(line,pageWidth-2*margin,11).length*5.5+3,0);
+  const firstTableHeight=firstLayout?firstLayout.headerHeight+firstLayout.rowHeight+5:0;
+  if(!options.report&&openingSections.includes(sectionTitle)&&y+paragraphsHeight+firstTableHeight+18<=bottom){
+   y+=3;
+   write(sectionTitle,margin,y,14,true,navy);
+   doc.setDrawColor(gold).setLineWidth(.35).line(margin,y+2,pageWidth-margin,y+2);
+   y+=10;
+  }else newPage();
+  section.paragraphs?.forEach(line=>paragraph(line.startsWith('Date: ___')?'Date: '+options.date:line));
   if(sectionTitle.startsWith('Annexure A.'))planDiagram();
   section.tables?.forEach(grid);
  }

@@ -121,8 +121,8 @@ test('projected subsidies export separately until an upfront capital grant is co
  assert.equal(revised.loan+revised.equity+revised.subsidy.applied,revised.cost);
  assert.ok(revised.years.every(year=>Math.abs(year.check)<1e-8));
  const section=bankReportSections(project,revised).find(item=>item.title.includes('Subsidy and Interest Subvention'));
- assert.ok(section?.tables?.[0].rows.some(([label,value])=>label==='Scheme'&&value==='Example capital grant'));
- assert.ok(section?.tables?.[0].rows.some(([label,value])=>label==='Term loan in the projections (INR lakh)'&&value===80));
+ assert.ok(section?.tables?.flatMap(table=>table.rows).some(([label,value])=>label==='Scheme'&&value==='Example capital grant'));
+ assert.ok(section?.tables?.flatMap(table=>table.rows).some(([label,value])=>label==='Term loan'&&value===80));
  const interest=calculate({...project,subsidy:{...project.subsidy,scheme:'ahidf',rate:3}});
  assert.equal(interest.subsidy.estimate,2.4);
  assert.equal(interest.loan,100);

@@ -354,7 +354,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
      </div>)}
     </>}
     {(tab==='Debt & Repayment'||tab==='Configuration')&&(!project.workingCapital||project.workingCapital.model==='contract')&&<Panel title="AKBS term-loan & GC configuration">
-     <p>Planning GC range, seven-year tenure including six months of principal moratorium, 25% fixed-capital margin and fully promoter-funded working capital. No bank WC facility.</p>
+     <p>Planning GC range, seven-year tenure including six months of principal moratorium, 25% of total project cost, inclusive of fully promoter-funded working capital. No bank WC facility.</p>
      <button disabled={saving} onClick={()=>{if(window.confirm('Apply the AKBS financing preset to this draft? Existing cost items, bank and promoter identities are retained. Review and Save DPR.'))setProject(previous=>applyAkbsFinancing(previous));}}>Apply AKBS financing preset</button>
      {project.gcMin!==undefined&&project.gcMax!==undefined&&<div className="dpr-fields">
       {input('gcMin','Minimum gross GC (INR/kg)')}
@@ -362,7 +362,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       {input('gcMax','Maximum gross GC (INR/kg)')}
       {input('rate','Annual interest (%)')}
      </div>}
-     {model&&<Rows rows={[[ 'Fixed farm cost',money(model.capex)],['Fixed capital promoter contribution',money(model.equity-model.selfFundedWorking)],['Promoter-funded working cash',money(model.selfFundedWorking)],['Bank term loan',money(model.loan)],['Bank working capital facility',project.selfFundContractWorkingCash?'₹0 (not requested)':'Apply the preset to exclude WC from bank finance'],['Tenure / principal moratorium',project.tenure+' years / '+project.moratorium+' months']]}/>}
+     {model&&<Rows rows={[[ 'Fixed farm cost',money(model.capex)],['Total promoter contribution (inclusive of working cash)',money(model.equity)],['Fixed capital promoter contribution',money(model.equity-model.selfFundedWorking)],['Working cash included in promoter margin',money(model.selfFundedWorking)],['Bank term loan',money(model.loan)],['Bank working capital facility',project.selfFundContractWorkingCash?'₹0 (not requested)':'Apply the preset to exclude WC from bank finance'],['Tenure / principal moratorium',project.tenure+' years / '+project.moratorium+' months']]}/>}
     </Panel>}
     {tab==='Debt & Repayment'&&<div className="dpr-switch" role="group" aria-label="Repayment schedule">
      <button aria-pressed={!monthly} onClick={()=>setMonthly(false)}>Annual Repayment</button>
@@ -398,9 +398,9 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
      {model&&<div className="dpr-grid dpr-pair">
       <Funding m={model}/>
       <section className="dpr-panel"><h3>Margin Adjustment &amp; Live Recalculation</h3><div className="dpr-fields">
-       {input('margin',model.selfFundedWorking?'Fixed capital margin (%)':'Combined margin (%)')}
+       {input('margin',model.selfFundedWorking?'Total project margin (%), inclusive of working cash':'Combined margin (%)')}
        <label>Combined contribution (INR lakh)<input type="number" step="any" value={Number(model.equity.toFixed(4))}
-        onChange={e=>{if(model.marginBase)update('margin',Math.max(0,Math.min(100,(Number(e.target.value)-model.selfFundedWorking)*100/model.marginBase)));}}/></label>
+        onChange={e=>{if(model.marginBase)update('margin',Math.max(0,Math.min(100,Number(e.target.value)*100/model.marginBase)));}}/></label>
        <label>Promoter margin slider<input type="range" min="0" max="100" step=".25" value={project.margin} onChange={e=>update('margin',Number(e.target.value))}/></label>
       </div><Rows rows={[[ 'Term loan',money(model.loan)],['Promoter contribution',money(model.equity)],['Aggregate DSCR',model.aggregate?.toFixed(2)??'—']]}/></section>
      </div>}
@@ -414,7 +414,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       }}/></label>
       <button disabled={saving} onClick={()=>{
        if (!window.confirm('Create an unsaved copy using the standard AKBS technical and financial assumptions?')) return;
-       setProject({...newProject(),...Object.fromEntries(basicFields.map(([key])=>[key,project[key]])),directors:structuredClone(project.directors),margin:project.margin});
+       setProject({...newProject(),...Object.fromEntries(basicFields.map(([key])=>[key,project[key]])),directors:structuredClone(project.directors)});
        setSelected(null);setSaved('');setNotice('Standard template applied to a new unsaved copy.');
       }}>Apply standard template to copy</button>
      </div></section>

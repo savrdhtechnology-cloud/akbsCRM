@@ -160,3 +160,9 @@
 
 .dpr-approved .dpr-table tr[data-kind="group"] > * {background:#e6efe9;font-weight:700}
 .dpr-approved .dpr-table tr[data-kind="total"] > * {background:#d5eadc;font-weight:700}
+
+.dpr-approved .dpr-header-field{display:grid;align-content:center;gap:3px;font-size:11px;font-weight:650;color:#174238}
+.dpr-approved .dpr-header-field :is(select,input){max-width:100%;min-width:0;width:auto}
+.dpr-approved .dpr-head-actions{align-items:end}
+.dpr-approved .dpr-infra-table tbody .dpr-cost-category>*{background:#dcece1!important;font-weight:750}
+.dpr-approved .dpr-infra-table .dpr-cost-item th{padding-inline-start:1.2rem}

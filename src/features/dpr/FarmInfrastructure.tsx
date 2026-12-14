@@ -3,7 +3,7 @@ import { Building2, Calculator, MapPin, Ruler, Settings2, ShieldCheck } from 'lu
 import { Metrics, farmIllustration } from './DprDashboards';
 import { Funding, Panel, Rows, money, f } from './ExecutiveSummary';
 import { EquipmentShowcase, ShedTopView, SitePlan } from './FarmVisuals';
-import { farmBudget } from './farmBudget';
+import { costItemLabel, farmBudget, projectCostGroups } from './farmBudget';
 import type { Dpr } from './model';
 import type { Model } from './report';
 
@@ -32,6 +32,24 @@ function CostTable({title,items,total,projectTotal=total}:{title:string;items:{n
    <tfoot><tr><th scope="row">Total</th><td>{f(total)}</td><td>{projectTotal?f(100*total/projectTotal)+'%':'—'}</td></tr></tfoot>
   </table>
  </div>{items.length===0&&<p>No matching budget lines in the saved configuration.</p>}</Panel>;
+}
+
+function GroupedProjectCosts({groups,total}:{groups:ReturnType<typeof projectCostGroups>;total:number}) {
+ const share=(cost:number)=>total?f(100*cost/total)+'%':'—';
+ return <Panel title="Item-wise Project Cost">
+  <div className="dpr-table dpr-infra-table" role="region" aria-label="Project cost by category" tabIndex={0}>
+   <table>
+    <thead><tr><th scope="col">Category / item</th><th scope="col">₹ lakh</th><th scope="col">Project share</th></tr></thead>
+    {groups.map(group=><tbody key={group.label}>
+     <tr className="dpr-cost-category"><th scope="rowgroup">{group.label} subtotal</th><td>{f(group.total)}</td><td>{share(group.total)}</td></tr>
+     {group.items.map(({name,cost},index)=><tr key={index} className="dpr-cost-item">
+      <th scope="row">{name}</th><td>{f(cost)}</td><td>{share(cost)}</td>
+     </tr>)}
+    </tbody>)}
+    <tfoot><tr><th scope="row">Total project cost</th><td>{f(total)}</td><td>{share(total)}</td></tr></tfoot>
+   </table>
+  </div>
+ </Panel>;
 }
 
 function CostBreakdown({title,items}:{title:string;items:{name:string;cost:number}[]}) {
@@ -75,13 +93,15 @@ export function FarmInfrastructure({p,m}:{p:Dpr;m:Model|null}) {
  const [active,setActive]=useState<typeof tabs[number][0]>('Farm Overview');
  const panelId=useId();
  const standard=p.length===300&&p.width===45;
- const area=p.length*p.width;
+ const sheds=p.workingCapital?.sheds??1;
+ const area=p.length*p.width*sheds;
  const budget=farmBudget(p);
+ const groups=m?projectCostGroups(p,m.openingWorking):[];
  const image=(name:string,alt:string)=><img className="dpr-infra-image" src={art(name)} alt={alt}/>;
  const exterior=(name:string,alt:string)=>standard?image(name,alt):<img className="dpr-infra-image" src={farmIllustration(p)} alt="Generic illustrative EC broiler shed"/>;
  const specifications=(structural=false)=><Panel title={structural?'Structural Design at a Glance':'Project Specifications'}><Rows rows={[
   ['Project type','Environment-controlled broiler shed'],['Batch capacity',whole(p.capacity)+' birds'],
-  ['Shed dimensions',p.length+' × '+p.width+' ft'],['Covered area',whole(area)+' sq. ft.'],
+  ['Sheds',whole(sheds)],['Dimensions per shed',p.length+' × '+p.width+' ft'],['Covered area',whole(area)+' sq. ft.'],
   ...(structural?[['Proposed frame','Steel frame; system selection pending'],['Roofing','Proposed insulated roof'],['Floor','Proposed washable concrete floor']] as [string,string][]:[]),
   ['Ventilation','Tunnel fans and evaporative cooling pads'],
  ]}/></Panel>;
@@ -131,8 +151,8 @@ export function FarmInfrastructure({p,m}:{p:Dpr;m:Model|null}) {
     {image('interior','Conceptual shed interior with tunnel fans, cooling pads, automatic feeders, nipple drinkers and climate controller')}
     {metrics}
     <div className="dpr-infra-main"><EquipmentShowcase/><div className="dpr-infra-stack">
-     <CostTable title="Equipment and Automation Budget" items={budget.equipment.items} total={budget.equipment.total}/>
-     <CostBreakdown title="Equipment Cost Breakdown" items={budget.equipment.items}/>
+     <CostTable title="Equipment and Automation Budget" items={budget.equipment.items.map(item=>({...item,name:costItemLabel(item.name)}))} total={budget.equipment.total}/>
+     <CostBreakdown title="Equipment Cost Breakdown" items={budget.equipment.items.map(item=>({...item,name:costItemLabel(item.name)}))}/>
     </div></div>
     <ShedTopView p={p}/>
    </>}
@@ -151,13 +171,12 @@ export function FarmInfrastructure({p,m}:{p:Dpr;m:Model|null}) {
    {active==='Construction Cost'&&<>
     <div className="dpr-infra-main">{exterior('structure','Illustrative EC shed exterior for the construction estimate')}{specifications()}</div>
     {m?<><Metrics values={[[ 'Total project cost',money(m.cost)],['Fixed investment',money(m.capex)],['Opening working cash',money(m.openingWorking)],['Proposed term loan',money(m.loan)],['Promoter contribution',money(m.equity)]]}/>
-     <div className="dpr-infra-cost-grid">
-      <CostTable title="Item-wise Project Cost" items={[...p.items,...(m.workingCapital?.additionalCapital?[{name:'Additional capital costs',cost:m.workingCapital.additionalCapital}]:[]),{name:'Opening working cash',cost:m.openingWorking}]} total={m.cost}/>
-      <div className="dpr-infra-stack"><div className="dpr-grid dpr-pair">
-       <CostBreakdown title="Project Cost Breakdown" items={[...Object.values(budget).map(bucket=>({name:bucket.label,cost:bucket.total})),...(m.workingCapital?.additionalCapital?[{name:'Additional capital costs',cost:m.workingCapital.additionalCapital}]:[]),{name:'Opening working cash',cost:m.openingWorking}]}/>
-       <Funding m={m}/>
-      </div><Schedule/></div>
-     </div></>:<p>Check the project inputs to view the funding and cost totals.</p>}
+     <div className="dpr-grid dpr-pair">
+      <CostBreakdown title="Project Cost Breakdown" items={groups.map(group=>({name:group.label,cost:group.total}))}/>
+      <Funding m={m}/>
+     </div>
+     <GroupedProjectCosts groups={groups} total={m.cost}/>
+     <Schedule/></>:<p>Check the project inputs to view the funding and cost totals.</p>}
    </>}
    <p className="dpr-infra-note">Conceptual for DPR and bank appraisal. Final dimensions, specifications, quantities and costs require site survey, engineering approval and vendor quotations.</p>
   </div>

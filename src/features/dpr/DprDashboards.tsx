@@ -75,7 +75,7 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
     ['Project type','Fully automatic EC broiler poultry farm'],['Capacity',whole(p.capacity)+' birds per batch'],
     ['Shed area',whole(m.workingCapital?.area??p.length*p.width)+' sq.ft.'],
     ['Production cycles',p.lots+' lots annually'],['Proposed integrator',p.integrator],
-    ['Growing charge','₹'+f(p.gc)+' per kg (assumed)'],['Location',p.location],
+    ['Base realization','₹'+f(m.workingCapital?.base.price??p.gc)+' per kg (assumed)'],['Location',p.location],
    ]}/></Panel>
    <Funding m={m}/>
   </div>
@@ -196,7 +196,7 @@ export function FinancialInsights({p,m,statement,notes}:{
  return <aside className="dpr-financial-insights">
   <Panel title="Key Highlights"><Rows rows={points[statement]}/></Panel>
   <Panel title="Projection Basis">
-   <p>{whole(p.capacity)} birds per batch · {p.lots} lots/year · ₹{f(p.gc)}/kg growing charge. Figures are projected using the current project inputs.</p>
+   <p>{whole(p.capacity)} birds per batch · {p.lots} lots/year · ₹{f(m.workingCapital?.base.price??p.gc)}/kg realization. Figures are projected using the current project inputs.</p>
    {notes?.map(note=><p key={note}>{note}</p>)}
   </Panel>
  </aside>;

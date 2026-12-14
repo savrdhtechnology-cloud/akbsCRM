@@ -27,7 +27,7 @@ test('executive screen shows saved data as native cards and generates the execut
   await waitFor(()=>expect(replace).toHaveBeenCalledWith('blob:dpr-executive'));
   expect(report.autoPrint).toHaveBeenCalledOnce();
   expect(report.generate).toHaveBeenCalledWith(expect.objectContaining({bank:'Saved Project Bank'}),expect.any(Object),expect.any(String));
-  fireEvent.click(screen.getByRole('button',{name:'Executive PDF',exact:true}));
+  fireEvent.click(screen.getByRole('button',{name:/^Executive PDF$/}));
   await waitFor(()=>expect(report.save).toHaveBeenCalledWith(expect.stringMatching(/^Executive_Dashboard_.*\.pdf$/)));
  } finally {
   page.unmount();

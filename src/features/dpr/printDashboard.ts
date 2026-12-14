@@ -167,7 +167,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   });
  }
  const series=(name:string,key:keyof Pick<Model['years'][number],'revenue'|'ebitda'|'cfads'|'service'|'profit'|'closing'|'dscr'>,color=blue):Series=>({name,color,values:years.map(y=>y[key])});
- page('Financial Trends',number(project.lots)+' lots per year | INR '+number(project.gc)+' / kg base growing charge | '+number(project.escalation)+'% annual escalation',2);
+ page('Financial Trends',number(project.lots)+' lots per year | INR '+number(model.workingCapital?.base.price??project.gc)+' / kg base realization | '+number(project.escalation)+'% annual escalation',2);
  chart('Revenue and EBITDA (INR lakh)',[series('Revenue','revenue'),series('EBITDA','ebitda',orange)],10,34,137,55);
  chart('Cash available vs loan dues (INR lakh)',[series('Cash available','cfads'),series('Principal and interest','service',orange)],150,34,137,55);
  chart('Profit after tax (INR lakh)',[series('Profit after tax','profit')],10,92,137,55);

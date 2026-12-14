@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { workingScenarios, type Dpr } from './model';
-import { businessModels, type WorkingInputs } from './workingCapital';
+import { type WorkingInputs } from './workingCapital';
 import type { Model } from './report';
 import { f, money, Panel, Rows } from './ExecutiveSummary';
 
@@ -31,6 +31,7 @@ export function WorkingCapitalPanel({project,model,onChange,onApply,onDownload}:
  if(!w)return <Panel title="Working Capital Analysis"><p>This saved project uses its original assumptions.</p>
   <button onClick={onApply}>Apply final AKBS costing</button></Panel>;
  const result=model?.workingCapital;
+ const pending=Boolean(result?.marketPriceRequired);
  const factor=period==='lot'?1:project.lots/(period==='monthly'?12:period==='quarterly'?4:1);
  const figures=period==='five'?[0,1,2,3,4].map(index=>result?.year(index)):null;
  return <>
@@ -42,10 +43,10 @@ export function WorkingCapitalPanel({project,model,onChange,onApply,onDownload}:
      ['Net AKBS working capital',money(result.net)],['Net AKBS project cost',money(model.cost)],
      ['Gross project resource requirement',money(model.capex+result.grossProvision)],
      ['Cash cycle',f(result.cashCycleDays)+' days'],['Stocking density',f(result.density)+' kg/m²'],
-     ['Projected annual operating surplus',money(model.years[0].ebitda)],
-     ['Operating margin',model.years[0].revenue?f(100*model.years[0].ebitda/model.years[0].revenue)+'%':'—'],
-     ['Operating return on capital',model.cost?f(100*model.years[0].ebitda/model.cost)+'%':'—'],
-     ['Simple operating payback',model.years[0].ebitda>0?f(model.cost/model.years[0].ebitda)+' years':'—'],
+     ['Projected annual operating surplus',pending?'Sale price pending':money(model.years[0].ebitda)],
+     ['Operating margin',!pending&&model.years[0].revenue?f(100*model.years[0].ebitda/model.years[0].revenue)+'%':'—'],
+     ['Operating return on capital',!pending&&model.cost?f(100*model.years[0].ebitda/model.cost)+'%':'—'],
+     ['Simple operating payback',!pending&&model.years[0].ebitda>0?f(model.cost/model.years[0].ebitda)+' years':'—'],
      ['AKBS cost per placed chick','₹'+f(result.base.akbs*100000/project.capacity)],
      ['Gross production cost per live kg',result.liveKg?'₹'+f(result.base.gross*100000/result.liveKg):'—'],
      ['Operating break-even realization',result.liveKg?'₹'+f(result.base.akbs*100000/result.liveKg)+'/kg':'—'],
@@ -53,14 +54,13 @@ export function WorkingCapitalPanel({project,model,onChange,onApply,onDownload}:
     <p>Operating metrics are before interest, depreciation and tax.</p>
     <p>Proposed bird capacity and density require integrator and engineering validation.</p>
     {result?.marketPriceRequired&&<p role="status">Enter a market price for the proposed live-bird sales.</p>}
-    <button disabled={!model} onClick={onDownload}>Working Capital Assessment PDF</button>
+    <button disabled={!model||pending} onClick={onDownload}>Working Capital Assessment PDF</button>
    </Panel>
    <Panel title="Production, Cash Cycle and Planning Inputs">
     <div className="dpr-fields">
-     <label>Business model<select value={w.model} onChange={event=>onChange({...w,model:event.target.value as WorkingInputs['model']})}>
-      {Object.entries(businessModels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-     </select></label>
-     {inputs.map(([key,label])=><label key={key}>{label}<input type="number" min="0" step="any" value={w[key]}
+     {inputs.filter(([key])=>key!=='marketPrice'&&
+      (w.model==='hybrid'||!['marketShare','chickShare','feedShare','medicineShare'].includes(key))&&
+      (w.model==='independent'||key!=='buffer')).map(([key,label])=><label key={key}>{label}<input type="number" min="0" step="any" value={w[key]}
       onChange={event=>onChange({...w,[key]:Number(event.target.value)})}/></label>)}
     </div>
    </Panel>
@@ -90,7 +90,7 @@ export function WorkingCapitalPanel({project,model,onChange,onApply,onDownload}:
     </tbody>
    </table></div>
   </Panel>}
-  {result&&<Panel title="Working Capital Sensitivity">
+  {result&&!pending&&<Panel title="Working Capital Sensitivity">
    <div className="dpr-table" tabIndex={0}><table><thead><tr><th>Scenario</th><th>Annual revenue</th><th>Operating surplus</th><th>AKBS working capital</th><th>Aggregate DSCR</th></tr></thead>
     <tbody>{workingScenarios(project).map(({label,year,working,aggregate})=><tr key={label}>
      <th scope="row">{label}</th><td>{money(year.revenue)}</td><td>{money(year.ebitda)}</td><td>{money(working)}</td><td>{f(aggregate)}</td>

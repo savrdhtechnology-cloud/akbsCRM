@@ -1,3 +1,4 @@
+import { farmBudget, costItemLabel } from './farmBudget';
 import { kccDocuments, kccMilestones, newPoultryAssistance, poultryKccReference } from './assistance';
 import { appraisalWarnings, calculate, sensitivity, workingScenarios, type Dpr } from './model';
 
@@ -120,6 +121,16 @@ export function reportSections(p: Dpr, m: Model): Section[] {
  const year = years[0];
  const series = (title: string, rows: [string,(y: typeof year)=>number|null][]) =>
   table(title,['Particulars', ...years.map(y=>'Year '+y.year)],rows.map(([label, get])=>[label,...years.map(get)]));
+ const boqRows:Cell[][]=[];
+ const boqKinds:NonNullable<Table['rowKinds']>={};
+ for(const group of Object.values(farmBudget(p))){
+  if(!group.items.length)continue;
+  boqKinds[boqRows.length]='group';
+  boqRows.push([group.label,null,null]);
+  boqRows.push(...group.items.map(item=>[costItemLabel(item.name),item.cost,100/item.life]));
+  boqKinds[boqRows.length]='total';
+  boqRows.push([group.label+' subtotal',group.total,null]);
+ }
  const amount = (value: number) => value.toFixed(2);
  const returns=investmentReturns(m);
  const cash=cashReturns(p,m);
@@ -144,8 +155,8 @@ export function reportSections(p: Dpr, m: Model): Section[] {
    table('Promoter profiles',['Name','Role','Profile','Contribution (INR lakh)'],p.directors.map(d=>[d.name,d.role,d.profile,d.margin])),
   ]},
   {title:'Project Overview',paragraphs:['The project proposes an automated EC broiler farm under '+m.businessModel+'. Any existing land contributed is included only when entered as a project assumption.'],tables:[fields('Technical assumptions',[
-   ['Shed footprint',p.length+' × '+p.width+' ft'],['Covered area (sq.ft.)',p.length*p.width],['Capacity per lot',p.capacity],
-   ['Annual cycles',p.lots],['Mortality assumption (%)',p.mortality],['Average live weight (kg)',p.weight],['Growing charge (INR/kg)',p.gc],['Annual live weight (kg)',m.kg],
+   ['Shed footprint',p.length+' × '+p.width+' ft'],['Shed count',p.workingCapital?.sheds??1],['Covered area (sq.ft.)',m.workingCapital?.area??p.length*p.width],['Capacity per lot',p.capacity],
+   ['Annual cycles',p.lots],['Mortality assumption (%)',p.mortality],['Average live weight (kg)',p.weight],['Base realization (INR/kg)',m.workingCapital?.base.price??p.gc],['Annual live weight (kg)',m.kg],
   ])]},
   {title:'Business Model',tables:[
    table('Production economics',['Operating measure','Per lot','Year 1'],[
@@ -167,7 +178,7 @@ export function reportSections(p: Dpr, m: Model): Section[] {
   {title:'Dimensioned Farm Layout',landscape:true,paragraphs:['Conceptual floor plan. Equipment placement and quantities require qualified engineering and integrator approval.']},
   {title:'Cross-Section and Equipment Systems',paragraphs:['The proposed section includes insulated roofing and closed sidewalls, suspended feeding and drinking lines, and a concrete floor with litter.']},
   {title:'Machinery and Equipment',landscape:true,tables:[
-   table('Indicative equipment and civil BOQ',['Item','Cost (INR lakh)','Annual WDV depreciation (%)'],p.items.map(i=>[i.name,i.cost,100/i.life])),
+   {...table('Indicative capital BOQ by category',['Item','Cost (INR lakh)','Annual WDV depreciation (%)'],boqRows),rowKinds:boqKinds},
   ],paragraphs:['Vendor quotations, quantities, power demand, controller and sensor configuration, and backup capacity remain subject to approval.']},
   {title:'Project Cost',tables:[fields('Investment summary (INR lakh)',[
    ['Fixed capital',m.capex],['Initial working cash',m.openingWorking],['Total investment',m.cost],
@@ -303,7 +314,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
     ['Project location',project.location],['Proposed integrator',project.integrator],
     ['Capacity (birds per batch)',project.capacity],['Annual batches',project.lots],
     ['Mortality (%)',project.mortality],['Average live weight (kg)',project.weight],
-    ['Base growing charge (INR/kg)',project.gc],['Growing charge escalation (%)',project.escalation],
+    ['Base realization (INR/kg)',model.workingCapital?.base.price??project.gc],['Realization escalation (%)',project.escalation],
     ['Business model',model.businessModel],['Year 1 operating cost (INR lakh)',model.years[0].expense],['Operating cost escalation (%)',project.inflation],
     ['Model tax provision (%)',project.tax],['Receivable / inventory / payable days',project.workingCapital?[project.workingCapital.delayDays,project.workingCapital.cycleDays,project.workingCapital.creditDays].join(' / '):'15 / 7 / 15'],
     ['Term interest (%)',project.rate],['Tenure / principal moratorium (months)',project.tenure*12+' / '+project.moratorium],

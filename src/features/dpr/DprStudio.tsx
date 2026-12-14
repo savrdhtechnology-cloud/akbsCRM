@@ -1,3 +1,4 @@
+import { businessModels, type WorkingInputs } from './workingCapital';
 import { newPoultryAssistance } from './assistance';
 import { PoultryAssistancePanel } from './PoultryAssistancePanel';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -74,6 +75,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
  const [search,setSearch] = useState('');
  const [notice,setNotice] = useState('');
  const [saving,setSaving] = useState(false);
+ const [infrastructureReport,setInfrastructureReport] = useState<'download'|'capital'>('download');
  const [pdfBusy,setPdfBusy] = useState(false);
  const [preview,setPreview] = useState('');
  const [loading,setLoading] = useState(true);
@@ -159,6 +161,7 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
 
  async function pdf(action:'download'|'preview'|'print'|'dashboard'|'working'|'capital'|'finance'|'repayment'|'subsidy'|'assistance') {
   if(!model || pdfBusy) return;
+  if(model.workingCapital?.marketPriceRequired){setNotice('Enter the live-bird sale price before generating the selected DPR.');return;}
   const printWindow = action==='print'?window.open('','_blank'):null;
   if(action==='print'&&!printWindow) { setNotice('Allow pop-ups to open the print dialog.');return; }
   setPdfBusy(true);
@@ -166,8 +169,8 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
    const date = reportDate();
    const executive=action==='dashboard'||(action==='print'&&tab==='Executive Dashboard');
    if(action==='dashboard'){
-    const {generateDashboard}=await import('./printDashboard');
-    generateDashboard(project,model,date).save('Executive_Dashboard_'+date+'.pdf');
+    const [{generateDashboard},{reportFilename}]=await Promise.all([import('./printDashboard'),import('./printDpr')]);
+    generateDashboard(project,model,date).save('Executive_Dashboard_'+reportFilename(project,date));
     return;
    }
    const report=action==='working'||action==='capital'||action==='finance'||action==='repayment'||action==='subsidy'||action==='assistance'?action:undefined;
@@ -226,10 +229,11 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
   } catch(error) {setNotice(message(error));}
  }
 
+ const projectionsPending=Boolean(model?.workingCapital?.marketPriceRequired);
  const visible = sections.filter(section=>
   (tab==='Financial Projections'&&section.title===financial[statement][1]) ||
   (tab==='Debt & Repayment'&&section.title===(monthly?'Monthly Repayment Annexure':'Loan Repayment')) ||
-  (tab==='Business Model'&&section.title==='Business Model') ||
+  (tab==='Business Model'&&!projectionsPending&&section.title==='Business Model') ||
   (tab==='Company & Promoters'&&documents&&['Documents and Annexures','Implementation Timeline','Project Overview'].includes(section.title)));
  const Icon = dprNavigation.find(([name])=>name===tab)![1];
  const matching = projects.filter(row=>row.id===selected?.id||[row.data.company,row.data.bank,row.data.branch]
@@ -243,12 +247,30 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     <header className="dpr-masthead">
      <div><small>DPR STUDIO › {tab.toUpperCase()}</small><h1>{project.company}</h1><p>EC Broiler Farm · {format(project.capacity)} birds · Detailed Project Report &amp; Bank Appraisal</p></div>
      <div className="dpr-head-actions">
+      <label className="dpr-header-field">DPR type<select value={project.workingCapital?.model??'contract'} onChange={event=>{
+       const type=event.target.value as WorkingInputs['model'];
+       if(!project.workingCapital&&!window.confirm('Apply the final AKBS costing template to enable DPR type switching in this legacy draft?'))return;
+       setProject(previous=>{
+        const next=previous.workingCapital?previous:applyFinalBudget(previous);
+        return {...next,workingCapital:{...next.workingCapital!,model:type}};
+       });
+      }}>
+       {Object.entries(businessModels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+      </select></label>
+      {project.workingCapital&&(project.workingCapital.model==='independent'||(project.workingCapital.model==='hybrid'&&project.workingCapital.marketShare>0))&&
+       <label className="dpr-header-field">Live-bird sale price (INR/kg)<input type="number" min="0" step="any" value={project.workingCapital.marketPrice||''} placeholder="Enter sale price"
+        onChange={event=>update('workingCapital',{...project.workingCapital!,marketPrice:Number(event.target.value)})}/></label>}
+      {tab==='Farm Infrastructure'&&<label className="dpr-header-field">PDF report<select value={infrastructureReport}
+       onChange={event=>setInfrastructureReport(event.target.value as 'download'|'capital')}>
+       <option value="download">Complete DPR</option><option value="capital">Capital expenditure</option>
+      </select></label>}
+
       {tab!=='Executive Dashboard'&&<>
-      <button disabled={!model||pdfBusy} onClick={()=>void pdf('preview')}><Eye size={16}/>Preview DPR</button>
-      <button disabled={!model||pdfBusy} onClick={()=>void pdf('download')}><Download size={16}/>Download PDF</button>
+      <button disabled={!model||pdfBusy||projectionsPending} onClick={()=>void pdf('preview')}><Eye size={16}/>Preview DPR</button>
+      <button disabled={!model||pdfBusy||projectionsPending} onClick={()=>void pdf(tab==='Farm Infrastructure'?infrastructureReport:'download')}><Download size={16}/>Download PDF</button>
       </>}
-      <button disabled={!model||pdfBusy} onClick={()=>void pdf('dashboard')}><Download size={16}/>Executive PDF</button>
-      <button disabled={!model||pdfBusy} onClick={()=>void pdf('print')}><Printer size={16}/>{tab==='Executive Dashboard'?'Print Executive PDF':'Print'}</button>
+      <button disabled={!model||pdfBusy||projectionsPending} onClick={()=>void pdf('dashboard')}><Download size={16}/>Executive PDF</button>
+      <button disabled={!model||pdfBusy||projectionsPending} onClick={()=>void pdf('print')}><Printer size={16}/>{tab==='Executive Dashboard'?'Print Executive PDF':'Print'}</button>
       <button className="dpr-primary" disabled={!model||saving} onClick={()=>void save()}><Save size={16}/>{saving?'Saving…':'Save DPR'}</button>
      </div>
     </header>
@@ -258,12 +280,13 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     </div>
     {(notice||dirty)&&<p className="dpr-status" role="status">{[notice,dirty?'Unsaved changes':''].filter(Boolean).join(' · ')}</p>}
     {error&&<p role="alert">{error}</p>}
+    {model?.workingCapital?.marketPriceRequired&&<p className="dpr-status">Enter the live-bird sale price to complete the revenue projection for this DPR type.</p>}
     {tab==='Working Capital Analysis'&&<WorkingCapitalPanel project={project} model={model}
      onChange={value=>update('workingCapital',value)} onDownload={()=>void pdf('working')}
      onApply={()=>{if(window.confirm('Apply the final costing template to this draft? Existing project identity, bank and promoter details will be retained.'))
       setProject(previous=>applyFinalBudget(previous));}}/>}
-    {model&&(['Farm Infrastructure','Financial Projections','Debt & Repayment','Subsidy'] as const).some(name=>name===tab)&&
-     <div className="dpr-switch"><button disabled={pdfBusy} onClick={()=>void pdf(tab==='Farm Infrastructure'?'capital':tab==='Financial Projections'?'finance':tab==='Debt & Repayment'?'repayment':'subsidy')}>Download {tab==='Farm Infrastructure'?'Capital Expenditure':tab==='Financial Projections'?'Five-Year Financial Projection':tab==='Debt & Repayment'?'Repayment and DSCR':'Subsidy Assessment'} PDF</button></div>}
+    {model&&(['Financial Projections','Debt & Repayment','Subsidy'] as const).some(name=>name===tab)&&
+     <div className="dpr-switch"><button disabled={pdfBusy||projectionsPending} onClick={()=>void pdf(tab==='Financial Projections'?'finance':tab==='Debt & Repayment'?'repayment':'subsidy')}>Download {tab==='Financial Projections'?'Five-Year Financial Projection':tab==='Debt & Repayment'?'Repayment and DSCR':'Subsidy Assessment'} PDF</button></div>}
     {tab==='Government Subsidy & Credit Guarantee'&&<PoultryAssistancePanel
      key={selected?.id??'draft'} data={project.poultryAssistance??newPoultryAssistance()} model={model}
      onChange={value=>update('poultryAssistance',value)} onDownload={()=>void pdf('assistance')}/>}
@@ -316,8 +339,8 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
     <button disabled={saving} onClick={()=>void reload().catch(error=>setNotice(message(error)))}>Refresh projects</button>
    </div>
     </section>}
-    {model&&<Dashboard tab={tab} p={project} m={model}/>}
-    {tab==='Financial Projections'&&model&&<>
+    {model&&(!projectionsPending||!['Executive Summary','Executive Dashboard','Financial Projections','Debt & Repayment','Risk & Sensitivity'].includes(tab))&&<Dashboard tab={tab} p={project} m={model}/>}
+    {tab==='Financial Projections'&&model&&!projectionsPending&&<>
      <div className="dpr-switch dpr-financial-switch" role="group" aria-label="Financial statements">
       {financial.map(([label],i)=><button key={label} aria-pressed={statement===i} onClick={()=>setStatement(i)}>{label}</button>)}
      </div>

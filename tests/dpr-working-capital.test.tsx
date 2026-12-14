@@ -17,7 +17,14 @@ test('switches farming models, saves project assumptions and reloads them into w
  const first=render(<DprStudio userId="wc-test" tab="Working Capital Analysis" onDirtyChange={noop}/>);
  await screen.findByRole('heading',{name:'Working Capital Executive Dashboard'});
  expect(screen.getByText('₹124.50 L')).toBeTruthy();
- fireEvent.change(screen.getByLabelText('Business model'),{target:{value:'independent'}});
+ fireEvent.change(screen.getByLabelText('DPR type'),{target:{value:'hybrid'}});
+ expect(screen.getByText('Sale price pending')).toBeTruthy();
+ expect((screen.getByRole('button',{name:/^Download PDF$/}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.change(screen.getByLabelText('Live-bird sale price (INR/kg)'),{target:{value:'1'}});
+ expect(screen.queryByText('Sale price pending')).toBeNull();
+ fireEvent.change(screen.getByLabelText('DPR type'),{target:{value:'contract'}});
+ expect(screen.getByText('₹124.50 L')).toBeTruthy();
+ fireEvent.change(screen.getByLabelText('DPR type'),{target:{value:'independent'}});
  fireEvent.change(screen.getByLabelText('Live-bird sale price (INR/kg)'),{target:{value:'100'}});
  expect(screen.getAllByText('₹166.50 L')[0]).toBeTruthy();
  fireEvent.click(screen.getByRole('button',{name:'Save DPR'}));
@@ -25,7 +32,7 @@ test('switches farming models, saves project assumptions and reloads them into w
  first.unmount();
  const second=render(<DprStudio userId="wc-test" tab="Working Capital Analysis" onDirtyChange={noop}/>);
  await screen.findByRole('heading',{name:'Working Capital Executive Dashboard'});
- expect((screen.getByLabelText('Business model') as HTMLSelectElement).value).toBe('independent');
+ expect((screen.getByLabelText('DPR type') as HTMLSelectElement).value).toBe('independent');
  expect((screen.getByLabelText('Live-bird sale price (INR/kg)') as HTMLInputElement).value).toBe('100');
  expect(screen.getAllByText('₹166.50 L')[0]).toBeTruthy();
  second.unmount();

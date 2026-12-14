@@ -1,3 +1,4 @@
+import { businessModels } from './workingCapital';
 import { jsPDF } from 'jspdf';
 import type { Dpr } from './model';
 import { bankReportSections, reportSections, workingCapitalSection, poultryAssistanceSection, type Cell, type Model, type Table } from './report';
@@ -17,7 +18,7 @@ function clean(value: Cell) {
 
 export function reportFilename(project: Dpr, date: string) {
  const slug = (value: string) => value.trim().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'').slice(0,70);
- return `${slug(project.company)||'AKBS'}_${slug(project.bank)||'Bank-Pending'}_DPR_${date}.pdf`;
+ return `${slug(project.company)||'AKBS'}_${slug(project.bank)||'Bank-Pending'}_${slug(businessModels[project.workingCapital?.model??'contract'])}_DPR_${date}.pdf`;
 }
 
 export function generateDpr(project: Dpr, model: Model, options: { version: string; date: string; crossSection?: Uint8Array; report?:'working'|'capital'|'finance'|'repayment'|'subsidy'|'assistance' }) {

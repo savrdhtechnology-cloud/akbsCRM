@@ -5,15 +5,23 @@ import { calculateSubsidy, noSubsidy } from './subsidy';
 export const poultryCompanyName='AKBS Poultry Farming Private Limited';
 
 export const defaults={company:poultryCompanyName,constitution:'Legal constitution pending verification',cin:'',registration:'',contact:'9893345906',companyWebsite:'https://www.akbspoultry.com/',ifsc:'',bankAddress:'',location:'Kundali, Bamhori, Silwani, Raisen, Madhya Pradesh – 464671',bank:'',branch:'',scheme:'CGTMSE eligibility pending',prepared:'Savrdh Financial Services Private Limited',preparerAddress:'01, Gaur Yamuna City, Greater Noida, Uttar Pradesh (address to verify)',website:'https://www.savrdhfinancialservices.com/',integrator:'IB Group (proposed)',directors:[{name:'Balram Singh Ahirwar',role:'',margin:0,profile:''},{name:'Kirti',role:'',margin:0,profile:''}],capacity:20000,length:300,width:45,lots:7,mortality:5,weight:2.4,gc:13.5,margin:20,rate:10.5,tenure:8,moratorium:9,tax:25,inflation:5,escalation:0,working:5,items:[{name:'EC shed structure and civil works',cost:52,life:10},{name:'Site development and ancillary rooms',cost:10,life:10},{name:'Automatic pan feeding',cost:9,life:1/0.15},{name:'Nipple drinking',cost:7,life:1/0.15},{name:'Tunnel ventilation',cost:8,life:1/0.15},{name:'Evaporative cooling',cost:6,life:1/0.15},{name:'Climate automation',cost:4,life:1/0.15},{name:'Electrical distribution',cost:3,life:1/0.15},{name:'Power backup',cost:8,life:1/0.15},{name:'Brooding',cost:3,life:1/0.15},{name:'Water equipment',cost:2,life:1/0.15},{name:'External utility connections',cost:8,life:1/0.15}],expenses:14,subsidy:{...noSubsidy}};
-export type Dpr=typeof defaults & {workingCapital?:WorkingInputs; selfFundContractWorkingCash?:boolean; excludeContractOpeningCash?:boolean; poultryAssistance?:PoultryAssistance};
+export type Dpr=typeof defaults & {workingCapital?:WorkingInputs; gcMin?:number; gcMax?:number; selfFundContractWorkingCash?:boolean; excludeContractOpeningCash?:boolean; poultryAssistance?:PoultryAssistance};
+// User-selected planning assumptions; these are not contractual payout guarantees.
+export function applyAkbsFinancing(project:Dpr):Dpr {
+ return {...project,gc:14.85,gcMin:14.85,gcMax:17.85,margin:25,tenure:7,moratorium:6,
+  selfFundContractWorkingCash:true,excludeContractOpeningCash:false,
+  workingCapital:{...structuredClone(workingDefaults),...project.workingCapital,model:'contract'}};
+}
 export function applyFinalBudget(project:Dpr):Dpr {
- return {...project,capacity:20000,length:300,width:45,lots:7,mortality:5,weight:2.4,gc:15,
-  items:structuredClone(finalCapitalItems),workingCapital:structuredClone(workingDefaults)};
+ return applyAkbsFinancing({...project,capacity:20000,length:300,width:45,lots:7,mortality:5,weight:2.4,
+  items:structuredClone(finalCapitalItems),workingCapital:structuredClone(workingDefaults)});
 }
 export const newProject = () => applyFinalBudget(structuredClone(defaults));
 export function calculate(p:Dpr){
  const nums=[p.capacity,p.length,p.width,p.lots,p.mortality,p.weight,p.gc,p.margin,p.rate,p.tenure,p.moratorium,p.tax,p.inflation,p.escalation,p.working,p.expenses,...p.items.flatMap(i=>[i.cost,i.life]),...p.directors.map(d=>d.margin)];
  if(nums.some(n=>!Number.isFinite(n)||n<0)||!Number.isInteger(p.capacity)||!Number.isInteger(p.lots)||p.lots<=0||p.capacity<=0||p.length<=0||p.width<=0||p.weight<=0||p.mortality>100||p.margin>100||p.tax>100||!Number.isInteger(p.tenure)||p.tenure<1||p.tenure>30||!Number.isInteger(p.moratorium)||p.moratorium>=p.tenure*12||p.items.some(i=>i.life<1))throw Error('Check numeric inputs, percentages and loan tenure.');
+ if((p.gcMin!==undefined||p.gcMax!==undefined)&&
+    (!Number.isFinite(p.gcMin)||!Number.isFinite(p.gcMax)||p.gcMin!<0||p.gcMax!<p.gcMin!))throw Error('Check minimum and maximum growing-charge assumptions.');
  const workingCapital=p.workingCapital?calculateWorkingCapital(p,p.workingCapital):null;
  const excludesOpeningCash=Boolean(p.excludeContractOpeningCash&&p.workingCapital?.model==='contract');
  const openingWorking=excludesOpeningCash?0:workingCapital?.net??p.working;
@@ -59,6 +67,14 @@ export function sensitivity(project: Dpr) {
 export function workingScenarios(project:Dpr) {
  const w=project.workingCapital;
  if(!w)return [];
+ if(w.model==='contract'&&project.gcMin!==undefined&&project.gcMax!==undefined){
+  const rates=[...new Set([project.gcMin,project.gc,(project.gcMin+project.gcMax)/2,project.gcMax])].sort((a,b)=>a-b);
+  return rates.map(rate=>{
+   const model=calculate({...project,gc:rate});
+   const label=(rate===project.gc?'Base Case':rate===project.gcMin?'Minimum GC':rate===project.gcMax?'Maximum GC':'Mid-range GC')+' (₹'+rate.toFixed(2)+'/kg)';
+   return {label,year:model.years[0],aggregate:model.aggregate,minimum:model.minimum,cashCoverage:model.aggregateCashCoverage,working:model.openingWorking};
+  });
+ }
  return ([
   ['Base Case',1,1],['Optimistic Case',1+w.optimisticRevenue/100,1-w.optimisticCost/100],
   ['Conservative Case',1-w.conservativeRevenue/100,1+w.conservativeCost/100],
@@ -78,6 +94,8 @@ export function appraisalWarnings(project: Dpr, model: ReturnType<typeof calcula
   if(project.workingCapital.cycleDays*project.lots>365)warnings.push('Planned lots exceed the annual days available at the configured cycle length.');
   if(project.workingCapital.densityLimit>0&&model.workingCapital.density>project.workingCapital.densityLimit)warnings.push('Projected marketed live-weight density exceeds the entered design limit.');
  }
+ if (project.workingCapital?.model==='contract'&&project.tenure>5) warnings.push('The reference IB contract term is five years; obtain a renewal or extension covering the entire loan tenure. Growing-charge assumptions and batch placement are not guaranteed.');
+ if (project.workingCapital?.model==='contract'&&project.gcMin!==undefined) warnings.push('GC projections are gross growing charges; medicine recovery, technology/handling deductions and TDS must be assessed separately from the quoted rate.');
  if (project.margin < 20) warnings.push('Margin is below the standard template assumption of 20%. Confirm lender requirements.');
  if (Math.abs(model.marginGap) > 0.005) warnings.push('Individual contributions do not reconcile to the combined promoter margin.');
  if (model.minimum !== null && model.minimum < 1) warnings.push('Projected accounting debt coverage falls below 1.00x.');

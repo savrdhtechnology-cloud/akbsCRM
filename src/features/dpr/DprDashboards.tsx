@@ -126,7 +126,7 @@ export function Dashboard({tab,p,m}:{tab:DprTab;p:Dpr;m:Model}) {
   </div>
  </>;
  if(tab==='Risk & Sensitivity') {
-  const cases=p.workingCapital?workingScenarios(p).map(s=>({...s,base:s.label==='Base Case',minimum:s.minimum})):
+  const cases=p.workingCapital?workingScenarios(p).map(s=>({...s,base:s.label.startsWith('Base Case'),minimum:s.minimum})):
    [...new Set([12,13,p.gc,14])].sort((a,b)=>a-b).map(gc=>{
     const scenario=calculate({...p,gc});
     return {label:'₹'+f(gc)+'/kg',base:gc===p.gc,year:scenario.years[0],aggregate:scenario.aggregate,minimum:scenario.minimum};

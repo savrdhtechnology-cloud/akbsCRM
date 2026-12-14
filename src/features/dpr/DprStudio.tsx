@@ -3,7 +3,7 @@ import { newPoultryAssistance } from './assistance';
 import { PoultryAssistancePanel } from './PoultryAssistancePanel';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { secureRequest } from '../../lib/secureRequest';
-import { applyFinalBudget, calculate, newProject, poultryCompanyName, restoreProject, type Dpr } from './model';
+import { applyAkbsFinancing, applyFinalBudget, calculate, newProject, poultryCompanyName, restoreProject, type Dpr } from './model';
 import { noSubsidy, subsidySchemes, type SubsidyInput } from './subsidy';
 import { WorkingCapitalPanel } from './WorkingCapitalPanel';
 import { poultrySupportTable, reportSections, type Table } from './report';
@@ -353,6 +353,17 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
       <FinancialInsights p={project} m={model} statement={financial[statement][1]} notes={section.paragraphs}/>
      </div>)}
     </>}
+    {(tab==='Debt & Repayment'||tab==='Configuration')&&(!project.workingCapital||project.workingCapital.model==='contract')&&<Panel title="AKBS term-loan & GC configuration">
+     <p>Planning GC range, seven-year tenure including six months of principal moratorium, 25% fixed-capital margin and fully promoter-funded working capital. No bank WC facility.</p>
+     <button disabled={saving} onClick={()=>{if(window.confirm('Apply the AKBS financing preset to this draft? Existing cost items, bank and promoter identities are retained. Review and Save DPR.'))setProject(previous=>applyAkbsFinancing(previous));}}>Apply AKBS financing preset</button>
+     {project.gcMin!==undefined&&project.gcMax!==undefined&&<div className="dpr-fields">
+      {input('gcMin','Minimum gross GC (INR/kg)')}
+      {input('gc','Base gross GC (INR/kg)')}
+      {input('gcMax','Maximum gross GC (INR/kg)')}
+      {input('rate','Annual interest (%)')}
+     </div>}
+     {model&&<Rows rows={[[ 'Fixed farm cost',money(model.capex)],['Fixed capital promoter contribution',money(model.equity-model.selfFundedWorking)],['Promoter-funded working cash',money(model.selfFundedWorking)],['Bank term loan',money(model.loan)],['Bank working capital facility',project.selfFundContractWorkingCash?'₹0 (not requested)':'Apply the preset to exclude WC from bank finance'],['Tenure / principal moratorium',project.tenure+' years / '+project.moratorium+' months']]}/>}
+    </Panel>}
     {tab==='Debt & Repayment'&&<div className="dpr-switch" role="group" aria-label="Repayment schedule">
      <button aria-pressed={!monthly} onClick={()=>setMonthly(false)}>Annual Repayment</button>
      <button aria-pressed={monthly} onClick={()=>setMonthly(true)}>Monthly Repayment</button>

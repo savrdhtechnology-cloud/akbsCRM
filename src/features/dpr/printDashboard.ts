@@ -91,7 +91,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  tiles([
   ['Project cost',money(model.cost),model.excludesOpeningCash?'Fixed capital investment':'Fixed investment and opening working cash'],
   ['Term loan sought',money(model.loan),project.tenure+' years | '+project.moratorium+' months principal moratorium'],
-  ['Promoter funds',money(model.equity),model.selfFundedWorking?number(project.margin)+'% of fixed capital + opening cash':number(model.cost?100*model.equity/model.cost:0)+'% of total cost'],
+  ['Promoter funds',money(model.equity),number(model.cost?100*model.equity/model.cost:0)+'% of total cost'+(model.selfFundedWorking?' incl. opening working cash':'')],
   ['Aggregate accounting DSCR',ratio(model.aggregate),'Min '+ratio(model.minimum)+' | Tenure cash '+ratio(model.aggregateCashCoverage)],
  ],34);
  tiles([

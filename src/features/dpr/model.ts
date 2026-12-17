@@ -8,7 +8,7 @@ export const defaults={company:poultryCompanyName,constitution:'Legal constituti
 export type Dpr=typeof defaults & {workingCapital?:WorkingInputs; gcMin?:number; gcMax?:number; selfFundContractWorkingCash?:boolean; excludeContractOpeningCash?:boolean; poultryAssistance?:PoultryAssistance};
 // User-selected planning assumptions; these are not contractual payout guarantees.
 export function applyAkbsFinancing(project:Dpr):Dpr {
- return {...project,gc:14.85,gcMin:14.85,gcMax:17.85,margin:25,tenure:7,moratorium:6,
+ return {...project,gc:14.85,gcMin:14.85,gcMax:17.85,margin:20,tenure:7,moratorium:6,
   selfFundContractWorkingCash:true,excludeContractOpeningCash:false,
   workingCapital:{...structuredClone(workingDefaults),...project.workingCapital,model:'contract'}};
 }
@@ -27,7 +27,7 @@ export function calculate(p:Dpr){
  const openingWorking=excludesOpeningCash?0:workingCapital?.net??p.working;
  const capex=p.items.reduce((s,i)=>s+i.cost,0)+(workingCapital?.additionalCapital??0);
  const cost=capex+openingWorking;
- const selfFundedWorking=p.selfFundContractWorkingCash&&p.workingCapital?.model==='contract'?openingWorking:0;
+ const selfFundedWorking=p.workingCapital?.model==='contract'?openingWorking:0;
  // The selected margin is inclusive of opening working cash. Protect the self-funded
  // cash and existing land contribution from being financed by the term loan.
  const marginBase=cost;

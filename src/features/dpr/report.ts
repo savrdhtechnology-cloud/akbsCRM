@@ -194,10 +194,10 @@ export function reportSections(p: Dpr, m: Model): Section[] {
    {...table('Indicative capital BOQ by category',['Item','Cost (INR lakh)','Annual WDV depreciation (%)'],boqRows),rowKinds:boqKinds},
   ],paragraphs:['Vendor quotations, quantities, power demand, controller and sensor configuration, and backup capacity remain subject to approval.']},
   {title:'Project Cost',tables:[fields('Investment summary (INR lakh)',[
-   ['Fixed capital',m.capex],...(m.excludesOpeningCash?[]:[['Initial working cash',m.openingWorking]]),['Total investment',m.cost],
+   ['Fixed capital',m.capex],...(m.excludesOpeningCash?[]:[['Initial working cash (included in project cost and promoter margin)',m.openingWorking]]),['Total investment',m.cost],
    ...(p.workingCapital?[['Land purchase',p.workingCapital.land],['Existing land contribution',p.workingCapital.existingLand],
     ['Construction-period interest',p.workingCapital.constructionInterest],['Capital GST',p.workingCapital.gst],
-    [m.excludesOpeningCash?'Provisional capital allowance (quotation pending)':'Other capital costs',p.workingCapital.otherCapital],...(!m.excludesOpeningCash?[['Gross project resources',m.capex+(m.workingCapital?.grossProvision??0)]]:[])]:[]),
+    [m.excludesOpeningCash?'Provisional capital allowance (quotation pending)':'Other capital costs (itemized quotations pending)',p.workingCapital.otherCapital],...(!m.excludesOpeningCash?[['Third-party integrator operating resources (excluded from project cost)',(m.workingCapital?.grossProvision??0)-(m.workingCapital?.net??0)]]:[])]:[]),
   ])]},
   {title:'Means of Finance',tables:[fields('Funding structure (INR lakh)',[
    ['Term loan',m.loan],...(m.selfFundedWorking?[['Fixed capital portion of promoter contribution',m.equity-m.selfFundedWorking],['Opening working cash included in promoter contribution',m.selfFundedWorking],['Bank working capital facility (not requested)',0]]:[]),['Promoter equity',m.equity],['Total funding',m.cost],['Promoter contribution allocated',m.equity-m.marginGap],['Contribution reconciliation gap',m.marginGap],['Upfront capital subsidy',m.subsidy.applied],

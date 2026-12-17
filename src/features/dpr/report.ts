@@ -421,7 +421,7 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
   {...chapter(get('Projected Cash Flow'),'6. Projected Cash Flow'),
    tables:[...(get('Projected Cash Flow').tables??[]),...(loan?get('Working Capital Assessment').tables??[]:[])]},
   {...chapter(loan??get('Working Capital Assessment'),'7. '+(loan?'Loan Repayment, DSCR and Key Ratios':'Working Capital Assessment')),
-   paragraphs:loan?[...(loan.paragraphs??[]),'Aggregate accounting DSCR: '+model.aggregate?.toFixed(2)+'x | Minimum annual accounting DSCR: '+model.minimum?.toFixed(2)+'x.']:undefined,
+   paragraphs:loan?[...(loan.paragraphs??[]),'Aggregate accounting DSCR: '+model.aggregate?.toFixed(2)+'x | Minimum annual accounting DSCR: '+model.minimum?.toFixed(2)+'x. Aggregate cash debt coverage: '+model.aggregateCashCoverage?.toFixed(2)+'x | Minimum annual cash debt coverage: '+model.minimumCashCoverage?.toFixed(2)+'x. Ratios use total scheduled principal and interest; aggregate ratios are debt-service weighted.']:undefined,
    tables:[...(loan?.tables??[]),...(ratios?.tables?.slice(0,1)??[]),...(!loan?get('Working Capital Assessment').tables??[]:[])]},
   ...(model.workingCapital?[workingCapitalSection(project,model)]:[]),
   ...(project.poultryAssistance&&(project.poultryAssistance.application||model.poultryAssistance.requested>0||model.poultryAssistance.sanctioned>0)?[poultryAssistanceSection(project,model)]:[]),

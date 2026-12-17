@@ -1,0 +1,69 @@
+name: DPR PDF export verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/features/dpr/**'
+      - 'tests/dpr-model.test.ts'
+      - '.github/workflows/dpr-pdf-export.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --import tsx --test tests/dpr-model.test.ts
+      - run: npm run build
+      - name: Generate both PDFs using bank appraisal fixture
+        run: |
+          mkdir -p pdf-verification
+          node --import tsx --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+          import { newProject, calculate } from './src/features/dpr/model.ts';
+          import { generateDpr } from './src/features/dpr/printDpr.ts';
+          import { generateDashboard } from './src/features/dpr/printDashboard.ts';
+          const base = newProject();
+          const project = {...base, bank:'Central Bank of India', branch:'Silwani', rate:8.55, tax:25.168, margin:20,
+            items:base.items.map(i=>i.name.includes('Capital contingency')?{...i,cost:0}:i),
+            workingCapital:{...base.workingCapital,otherCapital:5.5}};
+          const model=calculate(project);
+          const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7);
+          near(model.cost,125); near(model.equity,25); near(model.loan,100); near(model.openingWorking,5);
+          near(model.years[0].revenue,47.4012);
+          assert.equal(model.monthly.length,84);
+          near(model.monthly.at(-1).closing,0);
+          const dpr=generateDpr(project,model,{version:'CI test fixture',date:'2026-12-17'});
+          const dash=generateDashboard(project,model,'2026-12-17');
+          assert.ok(dpr.getNumberOfPages()>10);
+          assert.equal(dash.getNumberOfPages(),3);
+          for(const [name,doc] of [['DPR',dpr],['Dashboard',dash]]){
+            const bytes=Buffer.from(doc.output('arraybuffer'));
+            assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
+            writeFileSync('pdf-verification/'+name+'.pdf',bytes);
+          }
+          JS
+      - name: Validate PDF text and render pages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y poppler-utils
+          for file in pdf-verification/*.pdf; do
+            pdfinfo "$file"
+            pdftotext -layout "$file" "${file%.pdf}.txt"
+            pdftoppm -r 90 -png "$file" "${file%.pdf}"
+          done
+          grep -q 'Central Bank of India' pdf-verification/DPR.txt
+          grep -q 'Equity IRR' pdf-verification/DPR.txt
+          grep -qi 'cash debt coverage' pdf-verification/DPR.txt
+          grep -qi 'Cash coverage' pdf-verification/Dashboard.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dpr-pdf-verification
+          path: pdf-verification/

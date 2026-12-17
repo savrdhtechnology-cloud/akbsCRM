@@ -95,15 +95,37 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   ['Aggregate accounting DSCR',ratio(model.aggregate),'Min '+ratio(model.minimum)+' | Cash '+ratio(model.aggregateCashCoverage)+' / '+ratio(model.minimumCashCoverage)],
  ],34);
  tiles([
-  ['Annual revenue',money(first.revenue),project.consultancy?.enabled?'Farm '+money(first.farmRevenue)+' + fees '+money(first.consultancyRevenue):'Year 1 growing charges'],
+  ['Annual revenue',money(first.revenue),project.consultancy?.enabled?'Combined farm and professional fees':'Year 1 operating revenue'],
   ['EBITDA',money(first.ebitda),first.revenue?number(100*first.ebitda/first.revenue)+'% of revenue':'Year 1'],
   ['Birds placed',number(placements),number(project.lots)+' lots per year'],
   ['Live weight lifted',number(model.kg/1000)+' t',number(project.mortality)+'% mortality assumed'],
  ],59);
- flow('How the business earns',[
-  ['Business model',project.consultancy?.enabled?'Farming + consultancy':model.businessModel],['EC farm',number(project.capacity)+' birds per batch'],
-  ['Lifting',number(model.kg)+' kg live weight annually'],project.consultancy?.enabled?['Consultancy (projected)',money(first.consultancyRevenue)+' fees / year']:['Income','INR '+number(model.workingCapital?.base.price??project.gc)+' per kg in Year 1'],
- ],88);
+ // Revenue streams are separate from financing and never count client capex as AKBS turnover.
+ panel(10,86,277,33);
+ label('Revenue sources | Year 1 projected',14,91,10,true);
+ const farmShare=first.revenue>0?100*first.farmRevenue/first.revenue:0;
+ const feeShare=first.revenue>0?100*first.consultancyRevenue/first.revenue:0;
+ const revenueCards=project.consultancy?.enabled?[
+  {name:'01  '+model.businessModel+' poultry',amount:money(first.farmRevenue),share:farmShare,color:blue,
+   basis:number(model.kg)+' kg x INR '+number(model.workingCapital?.base.price??project.gc)+'/kg | '+number(project.lots)+' lots'},
+  {name:'02  Farm development & consultancy',amount:money(first.consultancyRevenue),share:feeShare,color:green,
+   basis:number(project.consultancy.projects)+' projects x '+money(project.consultancy.averageValue)+' x '+number(project.consultancy.feePct)+'% fee'},
+ ]:[
+  {name:model.businessModel,amount:money(first.farmRevenue),share:farmShare,color:blue,
+   basis:number(model.kg)+' kg x INR '+number(model.workingCapital?.base.price??project.gc)+'/kg | '+number(project.lots)+' lots'},
+ ];
+ const revenueWidth=268/revenueCards.length;
+ revenueCards.forEach((item,i)=>{
+  const x=14+i*revenueWidth;
+  panel(x,94,revenueWidth-3,18,'#eaf1f9');
+  doc.setFillColor(item.color).roundedRect(x,94,1.4,18,.5,.5,'F');
+  label(item.name,x+4,98.5,8.5,true,navy,revenueWidth-12,1);
+  label(item.amount,x+4,104,12,true,item.color,revenueWidth-12,1);
+  doc.setFont('helvetica','bold').setFontSize(9).setTextColor(item.color);
+  doc.text(number(item.share)+'% of revenue',x+revenueWidth-8,104,{align:'right'});
+  label(item.basis,x+4,109,7,false,navy,revenueWidth-12,1);
+ });
+ label(project.consultancy?.enabled?'Consultancy fees are projected, not guaranteed; client mandates and collections subject to verification.':'Farm income is projected and subject to production and realization assumptions.',14,116.3,7,false,navy,267,1);
  ledger('Project cost',money(model.cost),[
   ['Fixed investment',model.capex],...(model.excludesOpeningCash?[]:[['Opening AKBS cash',model.openingWorking] as [string,number]]),
  ],10);

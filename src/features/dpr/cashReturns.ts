@@ -5,18 +5,25 @@ function npv(flows:number[],rate:number) {
  return flows.reduce((sum,flow,year)=>sum+flow/(1+rate)**year,0);
 }
 
-function irr(flows:number[]) {
- const signs=flows.filter(value=>value!==0).map(Math.sign);
- if(signs[0]!==-1||signs.filter((sign,i)=>i>0&&sign!==signs[i-1]).length!==1)return null;
- let low=-.999,high=1;
- while(high<1024&&npv(flows,high)>0)high*=2;
- if(npv(flows,low)<0||npv(flows,high)>0)return null;
- for(let i=0;i<70;i++){
-  const middle=(low+high)/2;
-  if(npv(flows,middle)>0)low=middle;
-  else high=middle;
+// Search for real roots over a logarithmic discount-factor grid.
+ // Return null if no root or multiple distinct roots are detected.
+export function irr(flows:number[]) {
+ if(flows.some(v=>!Number.isFinite(v))||!flows.some(v=>v<0)||!flows.some(v=>v>0))return null;
+ const roots:number[]=[];
+ const add=(r:number)=>{if(!roots.some(x=>Math.abs(x-r)<1e-7))roots.push(r);};
+ let left=-.9999,fl=npv(flows,left);
+ for(let i=1;i<=4096;i++){
+  const right=Math.exp(Math.log(.0001)+(Math.log(1025)-Math.log(.0001))*i/4096)-1;
+  const fr=npv(flows,right);
+  if(fr===0)add(right);
+  if(Number.isFinite(fl)&&Number.isFinite(fr)&&Math.sign(fl)!==Math.sign(fr)&&fl!==0&&fr!==0){
+   let a=left,b=right,fa=fl;
+   for(let j=0;j<70;j++){const m=(a+b)/2,fm=npv(flows,m);if(Math.sign(fm)===Math.sign(fa)){a=m;fa=fm;}else b=m;}
+   add((a+b)/2);
+  }
+  left=right;fl=fr;
  }
- return 100*(low+high)/2;
+ return roots.length===1?100*roots[0]:null;
 }
 
 export function cashReturns(project:Dpr,model:Model) {

@@ -296,3 +296,20 @@ test('optional consultancy fees reconcile through financial statements and both 
  assert.equal(generateDashboard(project,combined,'2026-12-17').getNumberOfPages(),3);
  assert.throws(()=>calculate({...project,consultancy:{...project.consultancy!,feePct:6}}));
 });
+
+test('approved signature renders on covering letter and declaration only',async()=>{
+ const {newProject,restoreProject}=await import('../src/features/dpr/model');
+ const {generateDpr}=await import('../src/features/dpr/printDpr');
+ // Synthetic 1x1 PNG fixture, never an actual personal signature.
+ const image='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1sAAAAASUVORK5CYII=';
+ const project=restoreProject({...newProject(),signature:{name:'Test authorised signer',designation:'Director',image,enabled:true}});
+ const doc=generateDpr(project,calculate(project),{version:'Test',date:'2026-12-17'});
+ const pages=(doc.internal as unknown as {pages:string[][]}).pages;
+ const drawn=pages.map((commands,index)=>({index,commands:commands?.join('\n')??''})).filter(p=>p.commands.includes('Test authorised signer'));
+ assert.equal(drawn.length,2);
+ assert.equal(drawn[0].index,2);
+ assert.ok(drawn.every(p=>/\/I\d+ Do/.test(p.commands)));
+ const unsigned={...project,signature:{...project.signature!,enabled:false}};
+ const blank=generateDpr(unsigned,calculate(unsigned),{version:'Test',date:'2026-12-17'});
+ assert.ok(!(blank.internal as unknown as {pages:string[][]}).pages.some(commands=>commands?.join('\n').includes('Test authorised signer')));
+});

@@ -408,6 +408,32 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
      ]}/></Panel>
     </div>}
     {tab==='Configuration'&&<>
+     <Panel title="Authorised Signatory — DPR PDF">
+      <p>Upload only a signature you are authorised to use. Save settings to retain it with this project. Enable only after the signatory approves the report.</p>
+      <div className="dpr-fields">
+       <label>Signatory name<input value={project.signature?.name??''} maxLength={100} onChange={e=>update('signature',{designation:'',image:'',enabled:false,...project.signature,name:e.target.value})}/></label>
+       <label>Designation<input value={project.signature?.designation??''} maxLength={100} onChange={e=>update('signature',{name:'',image:'',enabled:false,...project.signature,designation:e.target.value})}/></label>
+       <label>Upload / replace signature (PNG, JPG, WEBP)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async e=>{
+        const file=e.currentTarget.files?.[0];e.currentTarget.value='';
+        if(!file)return;
+        if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>5*1024*1024){setNotice('Choose a PNG, JPG or WEBP image up to 5 MB.');return;}
+        const url=URL.createObjectURL(file);
+        try{
+         const image=new Image();image.src=url;await image.decode();
+         const scale=Math.min(1,600/image.width,240/image.height);
+         const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+         const ctx=canvas.getContext('2d');if(!ctx)throw Error('Image processing unavailable.');
+         ctx.drawImage(image,0,0,canvas.width,canvas.height);
+         const data=canvas.toDataURL('image/png');if(data.length>200000)throw Error('Signature image is too detailed. Use a smaller cropped image.');
+         setProject(previous=>({...previous,signature:{name:'',designation:'',...previous.signature,image:data,enabled:false}}));
+         setNotice('Signature uploaded. Review and enable before saving.');
+        }catch(error){setNotice(message(error));}finally{URL.revokeObjectURL(url);}
+       }}/></label>
+       <label><input type="checkbox" checked={project.signature?.enabled??false} disabled={!project.signature?.image||!project.signature?.name.trim()} onChange={e=>update('signature',{...project.signature!,enabled:e.target.checked})}/> Signatory has approved inclusion in this DPR</label>
+      </div>
+      {project.signature?.image&&<div><img src={project.signature.image} alt="Uploaded signature preview" style={{maxWidth:220,maxHeight:80,objectFit:'contain',background:'#fff'}}/><button type="button" onClick={()=>update('signature',{...project.signature!,image:'',enabled:false})}>Remove signature</button></div>}
+      <p>Placement: bank covering letter and Enclosures and Declaration section. Disabled or removed signatures leave blank signing lines.</p>
+     </Panel>
      <Panel title="Poultry Farm Development & Consultancy">
       <label><input type="checkbox" checked={project.consultancy?.enabled??false} onChange={e=>update('consultancy',{...consultancyDefaults,...project.consultancy,enabled:e.target.checked})}/> Include projected consultancy fees in combined financials</label>
       <p>Uncontracted planning assumptions; verify customer mandates and permitted activities. Poultry-only coverage remains separately disclosed.</p>

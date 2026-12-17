@@ -95,14 +95,14 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   ['Aggregate accounting DSCR',ratio(model.aggregate),'Min '+ratio(model.minimum)+' | Cash '+ratio(model.aggregateCashCoverage)+' / '+ratio(model.minimumCashCoverage)],
  ],34);
  tiles([
-  ['Annual revenue',money(first.revenue),'Year 1 growing charges'],
+  ['Annual revenue',money(first.revenue),project.consultancy?.enabled?'Farm '+money(first.farmRevenue)+' + fees '+money(first.consultancyRevenue):'Year 1 growing charges'],
   ['EBITDA',money(first.ebitda),first.revenue?number(100*first.ebitda/first.revenue)+'% of revenue':'Year 1'],
   ['Birds placed',number(placements),number(project.lots)+' lots per year'],
   ['Live weight lifted',number(model.kg/1000)+' t',number(project.mortality)+'% mortality assumed'],
  ],59);
  flow('How the business earns',[
-  ['Business model',model.businessModel],['EC farm',number(project.capacity)+' birds per batch'],
-  ['Lifting',number(model.kg)+' kg live weight annually'],['Income','INR '+number(model.workingCapital?.base.price??project.gc)+' per kg in Year 1'],
+  ['Business model',project.consultancy?.enabled?'Farming + consultancy':model.businessModel],['EC farm',number(project.capacity)+' birds per batch'],
+  ['Lifting',number(model.kg)+' kg live weight annually'],project.consultancy?.enabled?['Consultancy (projected)',money(first.consultancyRevenue)+' fees / year']:['Income','INR '+number(model.workingCapital?.base.price??project.gc)+' per kg in Year 1'],
  ],88);
  ledger('Project cost',money(model.cost),[
   ['Fixed investment',model.capex],...(model.excludesOpeningCash?[]:[['Opening AKBS cash',model.openingWorking] as [string,number]]),
@@ -176,7 +176,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
  chart('Loan balance at year-end (INR lakh)',[series('Outstanding loan','closing')],150,92,137,55);
  chart('Debt coverage (x) | Dashed line at 1.00',[series('Accounting DSCR','dscr'),series('Cash coverage','cashCoverage','#d97706')],10,150,277,47,true);
 
- page('Risk and Readiness',project.workingCapital?'Full-tenure coverage across all scheduled repayment years':'Stress test uses the lowest accounting DSCR in any repayment year',3);
+ page('Risk and Readiness',project.consultancy?.enabled?'Consultancy fees are projected, not contracted; verify client mandates and collections.':project.workingCapital?'Full-tenure coverage across all scheduled repayment years':'Stress test uses the lowest accounting DSCR in any repayment year',3);
  panel(10,34,277,72);
  label(project.workingCapital?'Stress test: aggregate accounting DSCR':'Stress test: minimum DSCR',14,41,11,true);
  const downside=Math.max(1,project.lots-1);
@@ -188,6 +188,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   ['Growing charge -10%',calculate({...project,gc:project.gc*.9}).minimum],
   ['Growing charge -10%, operating costs +10%',calculate({...project,gc:project.gc*.9,expenses:project.expenses*1.1}).minimum],
  ];
+ if(project.consultancy?.enabled){const farm=calculate({...project,consultancy:{...project.consultancy,enabled:false}});stress.unshift(['Poultry only (no fees)',project.workingCapital?farm.aggregate:farm.minimum]);}
  const scale=160/Math.max(1.15,...stress.map(([,value])=>value??0));
  stress.forEach(([name,value],i)=>{
   const y=48+i*9;

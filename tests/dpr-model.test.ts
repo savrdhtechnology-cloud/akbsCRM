@@ -273,3 +273,26 @@ test('IRR accepts a unique root despite an intervening negative cash year',async
  assert.ok(value!==null&&Math.abs(value-10.11081)<.001);
  assert.equal(irr([-100,230,-132]),null);
 });
+
+test('optional consultancy fees reconcile through financial statements and both PDF exporters',async()=>{
+ const {newProject,consultancyDefaults,restoreProject}=await import('../src/features/dpr/model');
+ const {generateDpr}=await import('../src/features/dpr/printDpr');
+ const {generateDashboard}=await import('../src/features/dpr/printDashboard');
+ const {bankReportSections}=await import('../src/features/dpr/report');
+ const base={...newProject(),rate:8.55,tax:25.168,bank:'Central Bank of India',branch:'Silwani'};
+ const farm=calculate(base);
+ const project=restoreProject({...base,consultancy:{...consultancyDefaults,enabled:true}});
+ const combined=calculate(project);
+ const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-7);
+ near(combined.years[0].consultancyRevenue,25);
+ near(combined.years[0].consultancyExpense,7.5);
+ near(combined.years[0].revenue-farm.years[0].revenue,25);
+ near(combined.years[0].receivables-farm.years[0].receivables,25*30/365);
+ near(combined.loan,farm.loan);
+ assert.ok(combined.aggregate!>farm.aggregate!);
+ assert.ok(combined.years.every(y=>Math.abs(y.check)<1e-7));
+ assert.ok(bankReportSections(project,combined).some(s=>s.tables?.some(t=>t.title.includes('Development & Consultancy'))));
+ assert.ok(generateDpr(project,combined,{version:'Test',date:'2026-12-17'}).getNumberOfPages()>10);
+ assert.equal(generateDashboard(project,combined,'2026-12-17').getNumberOfPages(),3);
+ assert.throws(()=>calculate({...project,consultancy:{...project.consultancy!,feePct:6}}));
+});

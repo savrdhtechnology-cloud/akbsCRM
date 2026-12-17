@@ -92,7 +92,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   ['Project cost',money(model.cost),model.excludesOpeningCash?'Fixed capital investment':'Fixed investment and opening working cash'],
   ['Term loan sought',money(model.loan),project.tenure+' years | '+project.moratorium+' months principal moratorium'],
   ['Promoter funds',money(model.equity),number(model.cost?100*model.equity/model.cost:0)+'% of total cost'+(model.selfFundedWorking?' incl. opening working cash':'')],
-  ['Aggregate accounting DSCR',ratio(model.aggregate),'Min '+ratio(model.minimum)+' | Tenure cash '+ratio(model.aggregateCashCoverage)],
+  ['Aggregate accounting DSCR',ratio(model.aggregate),'Min '+ratio(model.minimum)+' | Cash '+ratio(model.aggregateCashCoverage)+' / '+ratio(model.minimumCashCoverage)],
  ],34);
  tiles([
   ['Annual revenue',money(first.revenue),'Year 1 growing charges'],
@@ -111,7 +111,7 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
   ['Term loan',model.loan],['Promoter margin',model.equity],['Upfront subsidy',model.subsidy.applied],
  ],103);
  if(first.revenue>0 && surplus>=0)ledger('Out of every INR 100 earned','INR '+number(surplus),[
-  ['Loan dues',debtShare],['Running costs',costShare],['Balance before tax / WC',surplus],
+  ['Loan dues',debtShare],['Running costs',costShare],['Before tax and WC',surplus],
  ],196,value=>'INR '+number(value));
  else {
   panel(196,123,91,45);
@@ -168,13 +168,13 @@ export function generateDashboard(project:Dpr, model:Model, date:string) {
    });
   });
  }
- const series=(name:string,key:keyof Pick<Model['years'][number],'revenue'|'ebitda'|'cfads'|'service'|'profit'|'closing'|'dscr'>,color=blue):Series=>({name,color,values:years.map(y=>y[key])});
+ const series=(name:string,key:keyof Pick<Model['years'][number],'revenue'|'ebitda'|'cfads'|'service'|'profit'|'closing'|'dscr'|'cashCoverage'>,color=blue):Series=>({name,color,values:years.map(y=>y[key])});
  page('Financial Trends',number(project.lots)+' lots per year | INR '+number(model.workingCapital?.base.price??project.gc)+' / kg base realization | '+number(project.escalation)+'% annual escalation',2);
  chart('Revenue and EBITDA (INR lakh)',[series('Revenue','revenue'),series('EBITDA','ebitda',orange)],10,34,137,55);
  chart('Cash available vs loan dues (INR lakh)',[series('Cash available','cfads'),series('Principal and interest','service',orange)],150,34,137,55);
  chart('Profit after tax (INR lakh)',[series('Profit after tax','profit')],10,92,137,55);
  chart('Loan balance at year-end (INR lakh)',[series('Outstanding loan','closing')],150,92,137,55);
- chart('Accounting DSCR trend (x) | Dashed line at 1.00',[series('Accounting DSCR','dscr')],10,150,277,47,true);
+ chart('Debt coverage (x) | Dashed line at 1.00',[series('Accounting DSCR','dscr'),series('Cash coverage','cashCoverage','#d97706')],10,150,277,47,true);
 
  page('Risk and Readiness',project.workingCapital?'Full-tenure coverage across all scheduled repayment years':'Stress test uses the lowest accounting DSCR in any repayment year',3);
  panel(10,34,277,72);

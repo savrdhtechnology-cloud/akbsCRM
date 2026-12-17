@@ -175,9 +175,8 @@ export function reportSections(p: Dpr, m: Model): Section[] {
    table('Production economics',['Operating measure','Per lot','Year 1'],[
     ['Chicks placed',p.capacity,p.capacity*p.lots],['Expected birds lifted',p.capacity*(1-p.mortality/100),p.capacity*p.lots*(1-p.mortality/100)],
     ['Live weight (kg)',m.kg/p.lots,m.kg],['Blended realization (INR/kg)',m.workingCapital?.base.price??p.gc,m.workingCapital?.base.price??p.gc],
-    ['Gross receipts (INR lakh)',year.revenue/p.lots,year.revenue],['Operating expense (INR lakh)',year.expense/p.lots,year.expense],
-    ['EBITDA (INR lakh)',year.ebitda/p.lots,year.ebitda],['Debt service reserve (INR lakh)',year.service/p.lots,year.service],
-    ['Cash after debt service (INR lakh)',(year.cfads-year.service)/p.lots,year.cfads-year.service],
+    ['Gross receipts (INR lakh)',year.farmRevenue/p.lots,year.farmRevenue],['Operating expense (INR lakh)',year.farmExpense/p.lots,year.farmExpense],
+    ['Farm EBITDA (INR lakh)',(year.farmRevenue-year.farmExpense)/p.lots,year.farmRevenue-year.farmExpense],
    ]),
    ...(!p.workingCapital||p.workingCapital.model==='contract'?[table('Responsibility matrix',['Integrator duties (proposed)','AKBS duties'],[
     ['Supply day-old chicks and feed','Provide infrastructure, equipment and trained staff'],
@@ -347,14 +346,16 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
    'Growing charges are earned on live weight lifted under the proposed contract-growing terms.',
   ],tables:[statement('Projected operating drivers',[
    ['Annual batches',()=>project.lots],['Annual placements (birds)',()=>project.capacity*project.lots],
-   ['Annual live weight lifted (kg)',()=>model.kg],['Growing charge (INR/kg)',y=>model.kg?y.revenue*100000/model.kg:null],
-   ['Operating revenue (INR lakh)',y=>y.revenue,'total'],['Operating expense (INR lakh)',y=>y.expense],
-   ['EBITDA (INR lakh)',y=>y.ebitda,'total'],
+   ['Annual live weight lifted (kg)',()=>model.kg],['Growing charge (INR/kg)',y=>model.kg?y.farmRevenue*100000/model.kg:null],
+   ['Farm revenue (INR lakh)',y=>y.farmRevenue,'total'],['Farm expense (INR lakh)',y=>y.farmExpense],
+   ['Farm EBITDA (INR lakh)',y=>y.farmRevenue-y.farmExpense,'total'],
   ]),tables('Business Model')[1]]},
   {title:'5. Projected Profit and Loss',startPage:true,paragraphs:section('Five-Year Profit and Loss').paragraphs,tables:[
    statement('Projected income statement (INR lakh unless noted)',[
     ['Operating performance',null,'group'],
-    ['Growing charges and operating revenue',y=>y.revenue],['Less: operating expenses',y=>y.expense],
+    ['Poultry operating revenue',y=>y.farmRevenue],...(project.consultancy?.enabled?[
+     ['Consultancy professional fees',y=>y.consultancyRevenue],['Total operating revenue',y=>y.revenue,'total'],['Less: poultry expenses',y=>y.farmExpense],['Less: consultancy expenses',y=>y.consultancyExpense]
+    ] as typeof repaymentRows:[['Less: operating expenses',y=>y.expense] ] as typeof repaymentRows),
     ['EBITDA',y=>y.ebitda,'total'],['EBITDA margin (%)',y=>y.revenue?100*y.ebitda/y.revenue:null],
     ['Depreciation, finance costs and tax',null,'group'],
     ['Less: depreciation (WDV)',y=>y.dep],['Profit before interest and tax',y=>y.ebitda-y.dep,'total'],
@@ -416,7 +417,8 @@ export function bankReportSections(project: Dpr, model: Model): Section[] {
   chapter(get('Project Cost and Means of Finance'),'2. Project Cost, Means of Finance and Security'),
   chapter(get('Model Assumptions'),'3. Key Assumptions'),
   {...chapter(get('Projected Profit and Loss'),'4. Operating Statement and Projected Profit and Loss'),
-   tables:[...(get('Projected Profit and Loss').tables??[]),get('Broiler Farming').tables![0]]},
+   tables:[...(get('Projected Profit and Loss').tables??[]),get('Broiler Farming').tables![0],...(project.consultancy?.enabled?[fields('Poultry Farm Development & Consultancy – projected, uncontracted fees',[
+    ['Services','Planning, design coordination, procurement and commissioning advisory'],['Client projects per year',project.consultancy.projects],['Average client project value (INR lakh)',project.consultancy.averageValue],['Professional fee (%)',project.consultancy.feePct],['Operating expense (% of fees)',project.consultancy.expensePct],['Collection days',project.consultancy.collectionDays],['Annual fee revenue growth (%)',project.consultancy.growthPct],['Year 1 fee revenue (INR lakh)',model.years[0].consultancyRevenue],['Year 1 consultancy EBITDA (INR lakh)',model.years[0].consultancyRevenue-model.years[0].consultancyExpense],['Poultry-only aggregate accounting DSCR (x)',calculate({...project,consultancy:{...project.consultancy,enabled:false}}).aggregate],['Poultry-only aggregate cash coverage (x)',calculate({...project,consultancy:{...project.consultancy,enabled:false}}).aggregateCashCoverage],['Evidence required','Client mandates, fee agreements, permitted activity and collection evidence']])]:[])]},
   chapter(get('Projected Balance Sheet'),'5. Projected Balance Sheet'),
   {...chapter(get('Projected Cash Flow'),'6. Projected Cash Flow'),
    tables:[...(get('Projected Cash Flow').tables??[]),...(loan?get('Working Capital Assessment').tables??[]:[])]},

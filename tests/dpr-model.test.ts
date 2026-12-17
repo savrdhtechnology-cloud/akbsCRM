@@ -227,11 +227,11 @@ test('poultry KCC assessment caps the indicative split without changing base cas
   const {newProject,applyAkbsFinancing,workingScenarios,restoreProject}=await import('../src/features/dpr/model');
   const project=newProject(), model=calculate(project);
   const close=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
-  assert.equal(project.gc,14.85); assert.equal(project.gcMax,17.85); assert.equal(project.margin,25);
+  assert.equal(project.gc,14.85); assert.equal(project.gcMax,17.85); assert.equal(project.margin,20);
   assert.equal(project.tenure,7); assert.equal(project.moratorium,6);
   close(model.capex,119.5); close(model.openingWorking,5); close(model.selfFundedWorking,5);
-  close(model.marginBase,124.5); close(model.loan,93.375); close(model.equity,31.125);
-  close(model.equity-model.selfFundedWorking,26.125);
+  close(model.marginBase,124.5); close(model.loan,99.6); close(model.equity,24.9);
+  close(model.equity-model.selfFundedWorking,19.9);
   assert.equal(model.monthly.length,84); assert.ok(model.monthly.slice(0,6).every(row=>row.principal===0&&row.interest>0));
   close(model.monthly[83].closing,0); close(model.monthly.reduce((s,row)=>s+row.principal,0),model.loan);
   const cases=workingScenarios(project); assert.equal(cases.length,3);
@@ -252,3 +252,24 @@ test('poultry KCC assessment caps the indicative split without changing base cas
    assert.ok(model.years.every(y=>Math.abs(y.check)<1e-8));
   }
  });
+
+test('coverage ratios reconcile to annual and aggregate cash flows',async()=>{
+ const {newProject}=await import('../src/features/dpr/model');
+ const m=calculate({...newProject(),rate:8.55,margin:20});
+ const debt=m.years.filter(y=>y.service>0);
+ const near=(a:number,b:number)=>assert.ok(Math.abs(a-b)<1e-8);
+ for(const y of debt){
+  near(y.dscr!, (y.profit+y.dep+y.interest)/y.service);
+  near(y.cashCoverage!, (y.profit+y.dep+y.interest-y.deltaNwc)/y.service);
+ }
+ const total=debt.reduce((a,y)=>a+y.service,0);
+ near(m.aggregate!,debt.reduce((a,y)=>a+y.profit+y.dep+y.interest,0)/total);
+ near(m.aggregateCashCoverage!,debt.reduce((a,y)=>a+y.cfads,0)/total);
+ near(m.minimumCashCoverage!,Math.min(...debt.map(y=>y.cashCoverage!)));
+});
+test('IRR accepts a unique root despite an intervening negative cash year',async()=>{
+ const {irr}=await import('../src/features/dpr/cashReturns');
+ const value=irr([-25,6.62,1.02,.80,.58,.37,.14,-.10,14.57,13.29,11.97]);
+ assert.ok(value!==null&&Math.abs(value-10.11081)<.001);
+ assert.equal(irr([-100,230,-132]),null);
+});

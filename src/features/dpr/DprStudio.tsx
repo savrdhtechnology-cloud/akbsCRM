@@ -3,7 +3,7 @@ import { newPoultryAssistance } from './assistance';
 import { PoultryAssistancePanel } from './PoultryAssistancePanel';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { secureRequest } from '../../lib/secureRequest';
-import { applyAkbsFinancing, applyFinalBudget, calculate, newProject, poultryCompanyName, restoreProject, type Dpr } from './model';
+import { consultancyDefaults, applyAkbsFinancing, applyFinalBudget, calculate, newProject, poultryCompanyName, restoreProject, type Dpr } from './model';
 import { noSubsidy, subsidySchemes, type SubsidyInput } from './subsidy';
 import { WorkingCapitalPanel } from './WorkingCapitalPanel';
 import { poultrySupportTable, reportSections, type Table } from './report';
@@ -408,6 +408,14 @@ export function DprStudio({tab,userId,onDirtyChange}:{tab:DprTab;userId:string;o
      ]}/></Panel>
     </div>}
     {tab==='Configuration'&&<>
+     <Panel title="Poultry Farm Development & Consultancy">
+      <label><input type="checkbox" checked={project.consultancy?.enabled??false} onChange={e=>update('consultancy',{...consultancyDefaults,...project.consultancy,enabled:e.target.checked})}/> Include projected consultancy fees in combined financials</label>
+      <p>Uncontracted planning assumptions; verify customer mandates and permitted activities. Poultry-only coverage remains separately disclosed.</p>
+      <div className="dpr-fields">
+       {([['projects','Client projects per year',0,1000,1],['averageValue','Average client project value (INR lakh)',0,100000,.01],['feePct','Professional fee (%)',0,5,.1],['expensePct','Operating cost (% of fees)',0,100,1],['collectionDays','Collection period (days)',0,365,1],['growthPct','Annual fee revenue growth (%)',0,100,1]] as const).map(([key,label,min,max,step])=><label key={key}>{label}<input type="number" min={min} max={max} step={step} value={project.consultancy?.[key]??consultancyDefaults[key]} onChange={e=>update('consultancy',{...consultancyDefaults,...project.consultancy,[key]:Math.max(min,Math.min(max,Number(e.target.value)))})}/></label>)}
+      </div>
+      {model&&<Rows rows={[[ 'Poultry revenue',money(model.years[0].farmRevenue)],['Projected consultancy fees',money(model.years[0].consultancyRevenue)],['Consultancy expenses',money(model.years[0].consultancyExpense)],['Combined revenue',money(model.years[0].revenue)],['Combined accounting DSCR',model.aggregate?.toFixed(2)??'—'],['Combined cash coverage',model.aggregateCashCoverage?.toFixed(2)??'—']]}/>}
+     </Panel>
      <div className="dpr-grid dpr-pair"><section className="dpr-panel"><h3>Company &amp; Bank Details</h3><div className="dpr-fields">{basicFields.map(([key,label])=>input(key,label))}</div></section>
      <section className="dpr-panel"><h3>Directors / Promoters</h3>
      {project.directors.map((director,i)=><div className="dpr-fields" key={i}>

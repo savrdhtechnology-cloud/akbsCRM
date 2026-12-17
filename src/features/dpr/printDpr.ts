@@ -53,6 +53,13 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
   y=rule+8;
  }
 
+ const signature=project.signature?.enabled&&project.signature.image&&project.signature.name.trim()?project.signature:null;
+ function drawSignature(x:number,top:number,maxWidth:number,maxHeight:number) {
+  if(!signature)return;
+  const props=doc.getImageProperties(signature.image);
+  const scale=Math.min(maxWidth/props.width,maxHeight/props.height);
+  doc.addImage(signature.image,'PNG',x,top,props.width*scale,props.height*scale);
+ }
  function branchLetter() {
   doc.addPage('a4','portrait');
   const width=doc.internal.pageSize.getWidth(), left=20, right=width-left;
@@ -100,10 +107,12 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
   cursor+=22;
   block('We request your consideration of the proposal and will provide any additional documents required for appraisal.',{gap:7,maxLines:2});
   block('Yours faithfully,');
-  block('For '+project.company,{bold:true,maxLines:2,gap:8});
+  block('For '+project.company,{bold:true,maxLines:2,gap:2});
+  if(signature){drawSignature(left,cursor-2,56,12);cursor+=12;}else cursor+=6;
   doc.setDrawColor('#8499aa').setLineWidth(.25).line(left,cursor,left+56,cursor);
   cursor+=5;
-  block('Authorised Signatory',{bold:true,gap:4});
+  block('Authorised Signatory',{bold:true,gap:signature?0:4});
+  if(signature)block([signature.name,signature.designation].filter(Boolean).join(' | '),{size:9,gap:3,maxLines:2});
   block('Enclosure: Detailed Project Report with financial projections, working capital assessment and repayment schedule.',{size:8,maxLines:2});
  }
 
@@ -258,7 +267,17 @@ export function generateDpr(project: Dpr, model: Model, options: { version: stri
    doc.setDrawColor(gold).setLineWidth(.35).line(margin,y+2,pageWidth-margin,y+2);
    y+=10;
   }else newPage();
-  section.paragraphs?.forEach(line=>paragraph(line.startsWith('Date: ___')?'Date: '+options.date:line));
+  section.paragraphs?.forEach(line=>{if(!sectionTitle.includes('Enclosures and Declaration')||!line.includes('Authorised signatory:'))paragraph(line.startsWith('Date: ___')?'Date: '+options.date:line);});
+  if(sectionTitle.includes('Enclosures and Declaration')){
+   available(38);
+   write('For '+project.company,margin,y,10,true);y+=5;
+   if(signature)drawSignature(margin,y,56,12);
+   y+=14;
+   doc.setDrawColor('#8499aa').setLineWidth(.25).line(margin,y,margin+56,y);
+   write('Date: '+(signature?options.date:'____________________'),margin+100,y,9);
+   y+=5;write('Authorised Signatory',margin,y,10,true);y+=5;
+   if(signature){paragraph([signature.name,signature.designation].filter(Boolean).join(' | '));}else y+=3;
+  }
   if(sectionTitle.startsWith('Annexure A.'))planDiagram();
   section.tables?.forEach(grid);
  }

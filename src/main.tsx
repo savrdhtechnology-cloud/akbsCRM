@@ -28,11 +28,11 @@ const publicAcceptance = /^\/soft-quotations\/accept\/[^/]+\/?$/.test(path);
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {isCustomerRegistration ? (
-      <div className="akbs-self-service"><CustomerRegistrationPortal /></div>
+      <CustomerRegistrationPortal />
     ) : isPartnerRegistration ? (
-      <div className="akbs-self-service"><PartnerRegistrationPortal /></div>
+      <PartnerRegistrationPortal />
     ) : isPartnerPortal ? (
-      <div className="akbs-self-service"><PartnerBusinessPortal /></div>
+      <PartnerBusinessPortal />
     ) : publicAcceptance ? (
       <SoftQuotationAcceptancePage />
     ) : (

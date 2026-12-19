@@ -17,3 +17,15 @@ async function otp(){fireEvent.change(await screen.findByLabelText('Email addres
 test.each(['customer','partner'] as const)('%s stays locked without a server session',async kind=>{sessionStorage.setItem('akbs.portal.custom.emailotp.v1',JSON.stringify({token:'forged',kind}));render(<PortalAccess kind={kind}><Private/></PortalAccess>);await screen.findByRole('heading',{name:'Welcome back'});expect(screen.queryByText('PRIVATE APPLICATION')).toBeNull();});
 test('OTP login restores cookie session and logout locks portal',async()=>{const v=render(<PortalAccess kind="customer"><Private/></PortalAccess>);await otp();await screen.findByText('PRIVATE APPLICATION');expect(sessionStorage.length).toBe(0);v.unmount();render(<PortalAccess kind="customer"><Private/></PortalAccess>);await screen.findByText('PRIVATE APPLICATION');fireEvent.click(screen.getByText('Sign out'));await screen.findByRole('heading',{name:'Welcome back'});expect(authenticated).toBe(false);});
 test('verified email cannot open form until signup succeeds',async()=>{enrolled=false;failEnrollment=true;render(<PortalAccess kind="partner"><Private/></PortalAccess>);await otp();fireEvent.change(await screen.findByLabelText('Full name'),{target:{value:'Test Farmer'}});fireEvent.click(screen.getByRole('checkbox'));fireEvent.click(screen.getByRole('button',{name:'Complete signup & continue'}));await screen.findByText('Enrollment unavailable');expect(screen.queryByText('PRIVATE APPLICATION')).toBeNull();failEnrollment=false;fireEvent.click(screen.getByRole('button',{name:'Complete signup & continue'}));await screen.findByText('PRIVATE APPLICATION');});
+
+test.each(['customer','partner'] as const)('%s access does not inherit authenticated theme selectors',async kind=>{
+ const {container}=render(<PortalAccess kind={kind}><Private/></PortalAccess>);
+ await screen.findByRole('heading',{name:'Welcome back'});
+ expect(container.querySelector('.akbs-portal-access')).not.toBeNull();
+ expect(container.querySelector('.akbs-self-service')).toBeNull();
+ expect(screen.getByRole('button',{name:kind==='customer'?'Existing Customer':'Existing Partner'}).getAttribute('aria-pressed')).toBe('true');
+ await otp();
+ await screen.findByText('PRIVATE APPLICATION');
+ expect(container.querySelector('.akbs-portal-access')).toBeNull();
+ expect(container.querySelector('.akbs-self-service')).not.toBeNull();
+});

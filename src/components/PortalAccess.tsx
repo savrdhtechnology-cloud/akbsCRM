@@ -2,7 +2,6 @@ import { secureRequest } from '../lib/secureRequest';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Handshake, LockKeyhole, Mail, ShieldCheck, Sprout } from 'lucide-react';
 import { AkbsLogo } from './AkbsLogo';
-import farmImage from '../assets/images/poultry_farm_chickens_1790243201914.jpg';
 
 const URL = import.meta.env.VITE_SUPABASE_URL || 'https://ldffgetuzoeupuhoaubn.supabase.co';
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_KzdI4K0qLXgi3MhA5GXPhg_6f5vB8By';
@@ -317,57 +316,71 @@ export function PortalAccess({ kind, children }: { kind: 'customer' | 'partner';
   const enroll = mode === 'enroll' && !!sessionToken;
 
   return (
-    <div className="akbs-portal-access min-h-screen flex flex-col">
-      <header className="akbs-access-header px-5 sm:px-10 py-5 flex items-center justify-between gap-3 border-b">
-        <div className="akbs-access-logo"><AkbsLogo theme="light" size="md" showTagline={false} /></div>
-        <a href="https://akbspoultry.com" className="akbs-access-link inline-flex items-center gap-2 text-sm font-semibold"><ArrowLeft size={14}/> Back to website</a>
+    <div className="akbs-portal-access akbs-access-modern min-h-screen flex flex-col">
+      <header className="akbs-access-top">
+        <a href="https://www.akbspoultry.com/" className="akbs-access-logo" aria-label="AKBS Poultry Farming website"><AkbsLogo theme="light" size="sm" showTagline={false} /></a>
+        <a href="https://www.akbspoultry.com/" className="akbs-access-link akbs-access-back"><ArrowLeft size={16}/> Back to website</a>
       </header>
 
-      <main className="flex-1 grid lg:grid-cols-2 max-w-7xl w-full mx-auto p-5 sm:p-10 gap-8 lg:gap-16 items-center">
-        <section className="akbs-access-hero relative overflow-hidden rounded-[2rem] bg-[#0b3824] text-white p-7 sm:p-10 min-h-[280px] lg:min-h-[600px] flex flex-col justify-between">
-          <img src={farmImage} alt="AKBS poultry farming" className="absolute inset-0 w-full h-full object-cover opacity-25"/>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#082e20] via-[#082e20]/60 to-[#082e20]/20"/>
-          <div className="relative">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/25 px-3 py-2 text-xs text-emerald-100">{partner ? <Handshake size={16}/> : <Sprout size={16}/>} AKBS {title} Portal</div>
-            <h1 className="mt-8 text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight tracking-tight">{partner ? <>Build stronger<br/>partnerships.</> : <>Your poultry project.<br/>A better beginning.</>}</h1>
-            <p className="mt-5 text-sm sm:text-base text-emerald-50/80 max-w-sm leading-relaxed">{partner ? 'Verify your email first, then manage your partnership application securely.' : 'Verify your email first, then apply online and track your poultry project securely.'}</p>
-          </div>
-          <div className="relative mt-9 space-y-3 text-sm text-emerald-50">
-            {['Separate AKBS email OTP verification','Applications sent directly to AKBS','FieldSure SMTP remains untouched'].map(x => <p className="flex gap-3 items-center" key={x}><CheckCircle2 size={17} className="text-emerald-300"/>{x}</p>)}
+      <main className="akbs-access-layout">
+        <section className="akbs-access-hero akbs-access-visual">
+          <img src="/images/akbs/farm-sunset.webp" alt="AKBS poultry farm" className="akbs-access-photo"/>
+          <div className="akbs-access-shade"/>
+          <div className="akbs-access-story">
+            <div className="akbs-access-story-label">{partner ? <Handshake size={18}/> : <Sprout size={18}/>} AKBS {title} Portal</div>
+            <h1>{partner ? 'Grow your business with AKBS.' : 'Your poultry project starts here.'}</h1>
+            <p>{partner ? 'Submit your partnership application and follow its progress in one secure place.' : 'Apply for your poultry project, submit documents and track your application in one secure place.'}</p>
+            <div className="akbs-access-features">
+              <span><CheckCircle2 size={17}/> {partner ? 'Partner registration' : 'Project application'}</span>
+              <span><CheckCircle2 size={17}/> Application tracking</span>
+              <span><ShieldCheck size={17}/> Secure email access</span>
+            </div>
           </div>
         </section>
 
-        <section className="akbs-access-panel w-full max-w-lg mx-auto p-5 sm:p-8 rounded-3xl border">
-          <div className="akbs-access-icon w-12 h-12 rounded-2xl grid place-items-center">{enroll ? <ShieldCheck size={22}/> : <LockKeyhole size={22}/>}</div>
-          <p className="akbs-access-accent mt-6 text-xs font-bold tracking-widest uppercase">{title} secure access</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight">{enroll ? `Complete ${title.toLowerCase()} signup` : otpSent ? 'Verify your email' : mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2>
-          <p className="akbs-access-muted mt-3 text-sm leading-relaxed">{enroll ? 'Your email is verified. Complete your profile to enter the portal.' : otpSent ? `Enter the 6-digit OTP sent to ${email}.` : 'A valid AKBS email OTP is required before the portal can open.'}</p>
+        <section className="akbs-access-panel akbs-access-formside" aria-label={title + ' account access'}>
+          <div className="akbs-access-forminner">
+          <div className="akbs-access-step" aria-label="Email verification progress">
+            <span data-current={!otpSent && !enroll}><span className="akbs-access-step-number">{otpSent || enroll ? <CheckCircle2 size={15}/> : '1'}</span> Email</span>
+            <span className="akbs-access-step-line" aria-hidden="true"/>
+            <span data-current={otpSent && !enroll}><span className="akbs-access-step-number">{enroll ? <CheckCircle2 size={15}/> : '2'}</span> Verify</span>
+            <span className="akbs-access-step-line" aria-hidden="true"/>
+            <span data-current={enroll}><span className="akbs-access-step-number">3</span> Access</span>
+          </div>
+          <div className="akbs-access-heading">
+            <div className="akbs-access-icon w-11 h-11 rounded-xl grid place-items-center">{enroll ? <ShieldCheck size={21}/> : <LockKeyhole size={21}/>}</div>
+            <div>
+              <p className="akbs-access-accent text-xs font-bold tracking-widest uppercase">{title} portal</p>
+              <h2 className="text-3xl font-bold tracking-tight">{enroll ? `Complete ${title.toLowerCase()} signup` : otpSent ? 'Verify your email' : mode === 'signup' ? 'Create your account' : 'Welcome back'}</h2>
+            </div>
+          </div>
+          <p className="akbs-access-muted mt-3 text-sm leading-relaxed">{enroll ? 'Your email is verified. Enter your name to finish setting up your account.' : otpSent ? `Enter the 6-digit OTP sent to ${email}.` : mode === 'signup' ? 'Verify your email to create your AKBS account.' : 'Enter your registered email to sign in with a one-time code.'}</p>
 
           {!enroll && !otpSent && (
-            <div className="akbs-access-tabs flex p-1 rounded-xl mt-6" role="group" aria-label="Account type">
+            <div className="akbs-access-tabs flex p-1 rounded-xl mt-5" role="group" aria-label="Account type">
               <button type="button" onClick={() => { setMode('login'); setError(''); setNotice(''); }} aria-pressed={mode==='login'} className="flex-1 py-2.5 rounded-lg text-sm font-semibold">Existing {title}</button>
               <button type="button" onClick={() => { setMode('signup'); setError(''); setNotice(''); }} aria-pressed={mode==='signup'} className="flex-1 py-2.5 rounded-lg text-sm font-semibold">New {title}</button>
             </div>
           )}
 
           {enroll ? (
-            <form onSubmit={enrollPortal} className="space-y-4 mt-6">
+            <form onSubmit={enrollPortal} className="space-y-4 mt-5">
               <label className="block text-sm font-medium">Verified email<input readOnly value={email} className="mt-2 w-full rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-900"/></label>
-              <label className="block text-sm font-medium">Full name<input required minLength={2} maxLength={200} value={name} onChange={e=>setName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none focus:ring-2 focus:ring-emerald-600" placeholder="Your full name"/></label>
+              <label className="block text-sm font-medium">Full name<input required minLength={2} maxLength={200} value={name} onChange={e=>setName(e.target.value)} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 outline-none " placeholder="Your full name"/></label>
               <label className="akbs-access-muted flex items-start gap-2 text-xs"><input type="checkbox" required checked={consent} onChange={e=>setConsent(e.target.checked)} className="mt-1 accent-emerald-800"/>I agree to create an AKBS {kind} account and allow AKBS to manage my applications.</label>
               {error && <p role="alert" className="akbs-access-error border p-3 rounded-xl text-sm">{error}</p>}
               <button disabled={busy} className="akbs-access-submit w-full font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2">{busy?'Please wait…':'Complete signup & continue'}<ArrowRight size={17}/></button>
             </form>
           ) : !otpSent ? (
-            <form onSubmit={sendOtp} className="space-y-4 mt-6">
-              <label className="block text-sm font-medium">Email address<div className="relative mt-2"><Mail size={17} className="akbs-access-muted absolute left-4 top-1/2 -translate-y-1/2"/><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white pl-11 pr-4 py-3 outline-none focus:ring-2 focus:ring-emerald-600" placeholder="you@example.com"/></div></label>
+            <form onSubmit={sendOtp} className="space-y-4 mt-5">
+              <label className="block text-sm font-medium">Email address<div className="relative mt-2"><Mail size={17} className="akbs-access-muted absolute left-4 top-1/2 -translate-y-1/2"/><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white pl-11 pr-4 py-3 outline-none " placeholder="you@example.com"/></div></label>
               {error && <p role="alert" className="akbs-access-error border p-3 rounded-xl text-sm">{error}</p>}
               {notice && <p role="status" className="akbs-access-notice p-3 rounded-xl text-sm">{notice}</p>}
               <button disabled={busy} className="akbs-access-submit w-full font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2">{busy?'Sending OTP…':'Send email OTP'}<ArrowRight size={17}/></button>
             </form>
           ) : (
-            <form onSubmit={verifyOtp} className="space-y-4 mt-6">
-              <label className="block text-sm font-medium">6-digit OTP<input inputMode="numeric" required maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-xl tracking-[0.4em] font-mono outline-none focus:ring-2 focus:ring-emerald-600" placeholder="••••••"/></label>
+            <form onSubmit={verifyOtp} className="space-y-4 mt-5">
+              <label className="block text-sm font-medium">6-digit OTP<input inputMode="numeric" required maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-xl tracking-[0.4em] font-mono outline-none " placeholder="••••••"/></label>
               {error && <p role="alert" className="akbs-access-error border p-3 rounded-xl text-sm">{error}</p>}
               {notice && <p role="status" className="akbs-access-notice p-3 rounded-xl text-sm">{notice}</p>}
               <button disabled={busy || otp.length!==6} className="akbs-access-submit w-full font-semibold py-3.5 rounded-xl flex items-center justify-center gap-2">{busy?'Verifying…':'Verify OTP & continue'}<ArrowRight size={17}/></button>
@@ -378,7 +391,9 @@ export function PortalAccess({ kind, children }: { kind: 'customer' | 'partner';
             </form>
           )}
 
-          <p className="akbs-access-footer mt-8 pt-6 border-t flex gap-2 justify-center text-xs"><ShieldCheck size={15}/> Portal pages remain locked until AKBS email OTP verification succeeds.</p>
+          <p className="akbs-access-footer mt-6 pt-4 border-t flex gap-2 justify-center text-xs"><ShieldCheck size={16}/> Your account is protected by email verification.</p>
+          {!enroll && !otpSent && <p className="akbs-access-help akbs-access-muted text-sm text-center">Just have a question? <a href="https://www.akbspoultry.com/#contact" className="akbs-access-link font-semibold">Send an inquiry</a></p>}
+          </div>
         </section>
       </main>
     </div>

@@ -29,3 +29,10 @@ test.each(['customer','partner'] as const)('%s access does not inherit authentic
  expect(container.querySelector('.akbs-portal-access')).toBeNull();
  expect(container.querySelector('.akbs-self-service')).not.toBeNull();
 });
+
+test.each(['customer','partner'] as const)('%s uses canonical public website navigation',async kind=>{
+ render(<PortalAccess kind={kind}><Private/></PortalAccess>);
+ await screen.findByRole('heading',{name:'Welcome back'});
+ expect(screen.getByRole('link',{name:'Back to website'}).getAttribute('href')).toBe('https://www.akbspoultry.com/');
+ expect(screen.getByRole('link',{name:'Send an inquiry'}).getAttribute('href')).toBe('https://www.akbspoultry.com/#contact');
+});

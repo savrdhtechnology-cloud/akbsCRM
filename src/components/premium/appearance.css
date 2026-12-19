@@ -37,3 +37,45 @@ html[data-akbs-motion="off"] :is(.akbs-premium-shell,.akbs-self-service) *,html[
 .akbs-theme-option{border:1px solid var(--akbs-line);background:var(--akbs-surface);color:var(--akbs-text);border-radius:12px;padding:10px;display:grid;gap:7px;text-align:left;min-width:0}
 .akbs-theme-option[aria-pressed=true]{outline:2px solid var(--akbs-gold);outline-offset:1px}.akbs-theme-option>span{font-size:11px;color:var(--akbs-muted)}
 .akbs-theme-demo{display:grid;grid-template-columns:26% 1fr;border:1px solid;border-radius:8px;overflow:hidden;min-height:105px}.akbs-theme-demo aside{padding:8px;display:grid;align-content:start;gap:8px}.akbs-theme-demo aside i{height:5px;background:currentColor;opacity:.6;border-radius:4px}.akbs-theme-demo>div{padding:8px;min-width:0;font-size:10px}.akbs-theme-demo-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin:7px 0}.akbs-theme-demo-cards>div{padding:4px;border:1px solid;border-radius:4px;overflow:hidden}.akbs-theme-demo-cards small{font-size:7px;display:block;overflow:hidden;text-overflow:ellipsis}.akbs-theme-demo-cards b{font-size:13px}.akbs-theme-demo svg{width:100%;height:30px}.akbs-theme-swatches{display:flex;gap:4px}.akbs-theme-swatches i{width:18px;height:18px;border-radius:50%;border:1px solid var(--akbs-line)}.akbs-appearance-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Public OTP/access screens are separate from authenticated legacy utility recoloring.
+   Use paired palette tokens for surface, ink, controls and accent on every appearance. */
+.akbs-portal-access{
+  --access-bg:var(--goat-surface,#f6f8f5);
+  --access-panel:var(--goat-panel,#fff);
+  --access-raised:var(--goat-raised,#e5eee8);
+  --access-line:var(--goat-line,#879d90);
+  --access-text:var(--goat-text,#142b20);
+  --access-muted:var(--goat-muted,#455d50);
+  --access-accent:var(--goat-accent,#126448);
+  --access-primary:var(--goat-primary,#0b5940);
+  --access-primary-ink:#fff;
+  color-scheme:dark;background:var(--access-bg);color:var(--access-text);min-height:100dvh;
+}
+html:not([data-akbs-theme]) .akbs-portal-access,html:is([data-akbs-theme="cloud"],[data-akbs-theme="aurora"]) .akbs-portal-access{color-scheme:light}
+html[data-akbs-theme="cyan"] .akbs-portal-access{--access-primary-ink:#04151b}
+.akbs-portal-access .akbs-access-header,.akbs-portal-access .akbs-access-panel{background:var(--access-panel);border-color:var(--access-line);color:var(--access-text)}
+.akbs-portal-access .akbs-access-logo{background:#fff;color-scheme:light;border-radius:12px;padding:6px 10px;max-width:65%}
+.akbs-portal-access .akbs-access-panel h2{color:var(--access-text)}
+.akbs-portal-access .akbs-access-muted,.akbs-portal-access .akbs-access-footer{color:var(--access-muted)}
+.akbs-portal-access .akbs-access-footer{border-color:var(--access-line)}
+.akbs-portal-access :is(.akbs-access-accent,.akbs-access-link){color:var(--access-accent)}
+.akbs-portal-access .akbs-access-link:hover{text-decoration:underline}
+.akbs-portal-access .akbs-access-icon{background:var(--access-raised);color:var(--access-accent)}
+.akbs-portal-access .akbs-access-hero{background:#0b3824;color:#fff}
+.akbs-portal-access .akbs-access-hero h1{color:#fff}
+.akbs-portal-access .akbs-access-tabs{background:var(--access-raised);border:1px solid var(--access-line);gap:4px}
+.akbs-portal-access .akbs-access-tabs button{color:var(--access-text);min-height:44px}
+.akbs-portal-access .akbs-access-tabs button[aria-pressed=true]{background:var(--access-panel);color:var(--access-text);box-shadow:inset 0 0 0 2px var(--access-accent)}
+.akbs-portal-access input:not([type=checkbox]){background:var(--access-bg);color:var(--access-text);border-color:var(--access-line);min-height:46px;caret-color:var(--access-text)}
+.akbs-portal-access input::placeholder{color:var(--access-muted);opacity:1}
+.akbs-portal-access input[readonly]{background:var(--access-raised);color:var(--access-text)}
+.akbs-portal-access input[type=checkbox]{accent-color:var(--access-primary)}
+.akbs-portal-access .akbs-access-submit{background:var(--access-primary);color:var(--access-primary-ink);min-height:46px}
+.akbs-portal-access button:disabled{opacity:.65;cursor:not-allowed}
+.akbs-portal-access :is(button,a,input):focus-visible{outline:2px solid var(--access-accent);outline-offset:3px}
+.akbs-portal-access .akbs-access-error{background:#fff1f2;color:#9f1239;border-color:#fda4af}
+.akbs-portal-access .akbs-access-notice{background:#ecfdf5;color:#065f46}
+@media(max-width:640px){.akbs-portal-access .akbs-access-header{padding-block:12px}.akbs-portal-access .akbs-access-panel{max-width:100%;min-width:0}}
+/* Existing Cyan primary controls also need dark ink on bright cyan. */
+html[data-akbs-theme="cyan"] :is(.akbs-premium-shell,.akbs-self-service){--akbs-primary-ink:#04151b}

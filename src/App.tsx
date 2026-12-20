@@ -6,6 +6,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { WorkforceOperations } from './components/WorkforceOperations';
 import { AiWorkforceView } from './components/AiWorkforceView';
 import { Sidebar } from './components/Sidebar';
+import NetworkProspects from './components/NetworkProspects';
 import { Header } from './components/Header';
 import { PremiumDashboardView, PremiumLeadsView, PremiumLeadPopup } from './components/premium/PremiumViews';
 import WebsiteManagement from './components/WebsiteManagement';
@@ -423,6 +424,7 @@ export default function App() {
             />
           )}
 
+          {currentSection === 'leads' && crm.user.role==='ADMIN' && <NetworkProspects/>}
           {currentSection === 'leads' && (
             <PremiumLeadsView
               onClearSelection={()=>setSelectedLeadId('')}

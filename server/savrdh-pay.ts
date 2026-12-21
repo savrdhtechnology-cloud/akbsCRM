@@ -6,7 +6,7 @@ export function checkoutConfig(env = process.env) {
  const gst = rate && /^\d+(\.\d+)?$/.test(rate) ? Number(rate) : NaN;
  const plan = (env.AKBS_SAVRDH_PAY_PLAN_CODE || '').trim().toUpperCase();
  const key = (env.AKBS_SAVRDH_PAY_API_KEY || '').trim();
- if (env.AKBS_SAVRDH_PAY_ENABLED !== 'true' || !key.startsWith('sp_live_') || !/^AKBS_[A-Z0-9_]+$/.test(plan) || !Number.isFinite(gst) || gst > 100) return null;
+ if (env.AKBS_SAVRDH_PAY_ENABLED !== 'true' || env.AKBS_SAVRDH_PAY_MERCHANT_ROUTING_VERIFIED !== 'true' || !key.startsWith('sp_live_') || !/^AKBS_[A-Z0-9_]+$/.test(plan) || !Number.isFinite(gst) || gst > 100) return null;
  return {gst, plan, key};
 }
 export function ownedPayableApplication(snapshot: any, appId: string) {

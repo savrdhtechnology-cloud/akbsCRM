@@ -9,8 +9,8 @@ const cfg={key:'sp_live_test',plan,gst:0};
 afterEach(()=>vi.unstubAllGlobals());
 test('requires explicit enablement, merchant key, AKBS plan and GST configuration',()=>{
  expect(checkoutConfig({})).toBeNull();
- expect(checkoutConfig({AKBS_SAVRDH_PAY_ENABLED:'true',AKBS_SAVRDH_PAY_API_KEY:'sp_live_test',AKBS_SAVRDH_PAY_PLAN_CODE:plan,AKBS_SAVRDH_PAY_GST_PERCENT:'0'})).toEqual(cfg);
- expect(checkoutConfig({AKBS_SAVRDH_PAY_ENABLED:'true',AKBS_SAVRDH_PAY_API_KEY:'sp_live_test',AKBS_SAVRDH_PAY_PLAN_CODE:'ARTHIQ_PERSONAL',AKBS_SAVRDH_PAY_GST_PERCENT:'0'})).toBeNull();
+ expect(checkoutConfig({AKBS_SAVRDH_PAY_ENABLED:'true',AKBS_SAVRDH_PAY_MERCHANT_ROUTING_VERIFIED:'true',AKBS_SAVRDH_PAY_API_KEY:'sp_live_test',AKBS_SAVRDH_PAY_PLAN_CODE:plan,AKBS_SAVRDH_PAY_GST_PERCENT:'0'})).toEqual(cfg);
+ expect(checkoutConfig({AKBS_SAVRDH_PAY_ENABLED:'true',AKBS_SAVRDH_PAY_MERCHANT_ROUTING_VERIFIED:'true',AKBS_SAVRDH_PAY_API_KEY:'sp_live_test',AKBS_SAVRDH_PAY_PLAN_CODE:'ARTHIQ_PERSONAL',AKBS_SAVRDH_PAY_GST_PERCENT:'0'})).toBeNull();
 });
 test('only a submitted application owned by the enrolled account can checkout',()=>{
  const snap={enrolled:true,applications:[{appId:app,formData:{}}]};

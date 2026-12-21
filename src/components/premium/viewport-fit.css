@@ -1,0 +1,92 @@
+/* Workspace sizing follows available width, not the physical display or browser zoom. */
+@media screen {
+.akbs-premium-shell.crm-shell{width:100%;max-width:100%;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden}
+.akbs-premium-shell>.akbs-workspace{flex:1 1 0%;width:0;min-width:0;min-height:0;max-height:100%;display:flex;flex-direction:column;container:crm-workspace / inline-size;overflow:hidden}
+.akbs-premium-shell .pc-main{flex:1 1 0%;min-height:0;min-width:0;width:100%;max-width:100%;overflow:auto;container-name:crm-content;scrollbar-gutter:stable;--crm-gutter:clamp(10px,1.5vw,18px);padding:var(--crm-gutter) var(--crm-gutter) 24px}
+.akbs-premium-shell .pc-main .pc-hero{margin-inline:calc(-1 * var(--crm-gutter));margin-top:calc(-1 * var(--crm-gutter));padding-inline:var(--crm-gutter)}
+.akbs-premium-shell .crm-sidebar{height:100dvh;max-height:100dvh;min-width:0;overflow:hidden;flex-shrink:0;transition:width .22s ease,transform .22s ease,flex-basis .22s ease}
+.akbs-premium-shell .crm-sidebar .crm-sidebar-panel{height:100%;min-height:0;width:100%!important;max-width:100%;flex-basis:auto!important}
+.akbs-premium-shell .crm-sidebar .premium-sidebar-scroll{min-height:0;overscroll-behavior:contain}
+.akbs-premium-shell .crm-sidebar[data-open="false"]{pointer-events:none;visibility:hidden}
+@media(min-width:1024px){
+ .akbs-premium-shell .crm-sidebar[data-open="true"]{width:clamp(200px,18vw,248px)!important;flex:0 0 clamp(200px,18vw,248px)!important}
+ .akbs-premium-shell .crm-sidebar[data-open="false"]{width:0!important;flex:0 0 0!important}
+}
+@media(max-width:1023px){
+ .akbs-premium-shell .crm-sidebar{width:min(86vw,288px)!important;flex:0 0 auto!important}
+}
+.akbs-premium-shell .crm-header{flex:0 0 auto;min-height:50px;height:auto;width:100%;max-width:100%;padding:6px 12px;gap:8px;flex-wrap:wrap;align-items:center}
+.akbs-premium-shell .crm-header-search-row{flex:1 1 220px;max-width:560px;min-width:0}
+.akbs-premium-shell .crm-header-search{max-width:none;min-width:0}
+.akbs-premium-shell .crm-header-actions{flex:0 1 auto;min-width:0;max-width:100%;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.akbs-premium-shell .crm-header-actions>div{min-width:0}
+.akbs-premium-shell .crm-header-actions>div:last-child>button>div:nth-child(2){max-width:130px;overflow-wrap:anywhere}
+.akbs-premium-shell .crm-header-actions>div>.absolute{max-width:calc(100cqi - 24px);max-height:min(75dvh,480px);overflow-y:auto;overscroll-behavior:contain}
+.akbs-premium-shell .crm-header-search>.absolute{max-height:min(60dvh,24rem);overflow-y:auto}
+@container crm-workspace (max-width:760px){
+ .akbs-premium-shell .crm-header-search-row{flex:1 1 100%;max-width:none}
+ .akbs-premium-shell .crm-header-actions{flex:1 1 100%;position:relative;justify-content:flex-end}
+ .akbs-premium-shell .crm-header-actions>div.relative{position:static}
+ .akbs-premium-shell .crm-header-actions>div>.absolute{right:0;left:auto;top:100%}
+}
+@container crm-workspace (max-width:450px){
+ .akbs-premium-shell .crm-header{padding:6px 8px;gap:4px}
+ .akbs-premium-shell .crm-header-actions{justify-content:space-between;gap:3px}
+ .akbs-premium-shell .crm-header-actions>div:last-child>button>div:nth-child(2),.akbs-premium-shell .crm-header-actions>div:last-child>button>svg{display:none}
+ .akbs-premium-shell .crm-header-actions>div>.absolute{max-width:100%}
+ .akbs-premium-shell .crm-header-actions button{padding-inline:6px}
+}
+/* Reflow cards by actual workspace width (including the open sidebar). */
+.akbs-premium-shell .pc-main :is(.pc-page,.pc-card,.pc-legacy-content,.pc-leads,.pc-kpi,.pc-hero-head,.dpr-panel,.goat-panel){min-width:0;max-width:100%}
+.akbs-premium-shell .pc-main :is(.pc-hero-head,.pc-card-head){flex-wrap:wrap}
+.akbs-premium-shell .pc-main .pc-kpi-label{white-space:normal;overflow-wrap:anywhere}
+.akbs-premium-shell .pc-main .pc-kpi-value{font-size:clamp(19px,2.5cqi,28px);overflow-wrap:anywhere}
+.akbs-premium-shell .pc-main :is(.pc-grid-2,.pc-grid-3,.pc-grid-3.charts)>*{min-width:0}
+.akbs-premium-shell .pc-main :is(.pc-table-wrap,.crm-table-scroll,.dpr-table,.goat-table,.overflow-x-auto,.overflow-auto){max-width:100%;min-width:0;overscroll-behavior-inline:contain}
+.akbs-premium-shell .pc-main :is(.pc-table-wrap,.crm-table-scroll,.dpr-table,.goat-table){overflow-x:auto}
+.akbs-premium-shell .pc-main .pc-legacy-content>:not(.fixed):not(.akbs-paper-surface){width:100%;max-width:100%;min-width:0}
+.akbs-premium-shell .pc-main .pc-legacy-content :is(.grid,.flex)>:not(.akbs-paper-surface){min-width:0}
+@container crm-content (max-width:1200px){
+ .akbs-premium-shell .pc-main :is(.pc-kpis,.pc-kpis.compact){grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+ .akbs-premium-shell .pc-main .pc-grid-3.charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .akbs-premium-shell .pc-main .pc-grid-3.charts>:first-child{grid-column:1/-1}
+ .akbs-premium-shell .pc-main .pc-legacy-content :is([class~="xl:grid-cols-6"],[class~="2xl:grid-cols-6"]):not(.akbs-paper-surface *){grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+ .akbs-premium-shell .pc-main .dpr-approved .dpr-four{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container crm-content (max-width:950px){
+ .akbs-premium-shell .pc-main .pc-legacy-content :is([class~="lg:grid-cols-4"],[class~="xl:grid-cols-4"],[class~="md:grid-cols-5"]):not(.akbs-paper-surface *){grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+ .akbs-premium-shell .pc-main .pc-legacy-content :is([class~="lg:grid-cols-3"],[class~="xl:grid-cols-3"]):not(.akbs-paper-surface *){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .akbs-premium-shell .pc-main .pc-legacy-content .grid:is([class*="lg:grid-cols-["],[class*="xl:grid-cols-["]):not(.akbs-paper-surface *){grid-template-columns:minmax(0,1fr)}
+ .akbs-premium-shell .pc-main .dpr-approved .dpr-operating-steps{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .akbs-premium-shell .pc-main .dpr-studio .dx-workspace{grid-template-columns:minmax(0,1fr)}
+ .akbs-premium-shell .pc-main .goat-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .akbs-premium-shell .pc-main .goat-grid,.akbs-premium-shell .pc-main .goat-bottom{grid-template-columns:minmax(0,1fr)}
+}
+@container crm-content (max-width:700px){
+ .akbs-premium-shell .pc-main :is(.pc-grid-2,.pc-grid-3,.pc-grid-3.charts){grid-template-columns:minmax(0,1fr)}
+ .akbs-premium-shell .pc-main .pc-legacy-content :is([class~="lg:grid-cols-2"],[class~="lg:grid-cols-3"],[class~="xl:grid-cols-3"],[class~="md:grid-cols-3"],[class~="md:grid-cols-4"]):not(.akbs-paper-surface *){grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}
+ .akbs-premium-shell .pc-main .dpr-approved :is(.dpr-overview,.dpr-three,.dpr-risk,.dpr-pair,.dpr-financial-details,.farm-visuals:not(.dpr-business)){grid-template-columns:minmax(0,1fr)}
+ .akbs-premium-shell .pc-main .dpr-studio :is(.dx-grid,.dx-grid.dx-pair,.dx-grid.dx-bottom){grid-template-columns:minmax(0,1fr)}
+ .akbs-premium-shell .pc-main .pc-hero-head{align-items:flex-start}
+ .akbs-premium-shell .pc-main .pc-donut-wrap{flex-wrap:wrap}
+}
+@container crm-content (max-width:430px){
+ .akbs-premium-shell .pc-main :is(.pc-kpis,.pc-kpis.compact){grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:8px}
+ .akbs-premium-shell .pc-main .pc-kpi{grid-template-columns:minmax(0,1fr);gap:4px;min-height:0;padding:10px}
+ .akbs-premium-shell .pc-main :is(.pc-kpi-icon,.pc-kpi-body){grid-row:auto}
+ .akbs-premium-shell .pc-main .pc-kpi-icon{width:32px;height:32px}
+ .akbs-premium-shell .pc-main .pc-spark{display:none}
+ .akbs-premium-shell .pc-main .dpr-approved :is(.dpr-four,.dpr-fields){grid-template-columns:minmax(0,1fr)}
+ .akbs-premium-shell .pc-main .goat-kpis{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:480px){
+ .akbs-premium-shell .crm-modal-panel .grid.grid-cols-2{grid-template-columns:minmax(0,1fr)}
+ .akbs-premium-shell .crm-modal-panel :is(input,select,textarea){min-width:0;max-width:100%}
+ .akbs-premium-shell .pc-detail-top{flex-wrap:wrap}
+}
+@media(max-height:520px){
+ .akbs-premium-shell .crm-header{min-height:0;padding-block:4px}
+ .akbs-premium-shell .crm-header-actions>div>.absolute{max-height:55dvh}
+ .akbs-premium-shell .pc-table-wrap{max-height:60dvh}
+}
+}

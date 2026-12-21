@@ -83,6 +83,7 @@ export const ApplicationProgressTimeline: React.FC<Props> = ({
               <div className="text-xl font-black text-emerald-800 leading-none mt-1">{overall}%</div>
             </div>
           </div>
+          {compactOnMobile && <div className="akbs-registration-overall-track" role="progressbar" aria-label="Overall application progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={overall}><div style={{width: `${overall}%`}} /></div>}
         </div>
 
         <div className="akbs-progress-stage-list p-3">

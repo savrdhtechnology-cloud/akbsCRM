@@ -477,11 +477,11 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
   };
 
   const scrollToRegistrationStep = () => {
-    const behavior = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
-    if (window.matchMedia?.('(max-width: 1023px)')?.matches) {
+    const behavior = document.documentElement.dataset.akbsMotion === 'off' || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
+    if (window.matchMedia?.('(max-width: 1279px)')?.matches) {
       requestAnimationFrame(() => registrationFormRef.current?.scrollIntoView?.({ block: 'start', behavior }));
     } else {
-      window.scrollTo({ top: 120, behavior });
+      registrationFormRef.current?.scrollIntoView?.({ block: 'nearest', behavior });
     }
   };
 
@@ -997,7 +997,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
               <LogOut className="w-3.5 h-3.5" />
               Logout
             </button>
-            <div className="hidden xl:grid grid-cols-4 gap-3 text-center">
+            <div className="akbs-registration-header-extra hidden xl:grid grid-cols-4 gap-3 text-center">
               <div className="flex flex-col items-center">
                 <div className="w-6 h-6 rounded-full border border-emerald-400 flex items-center justify-center text-emerald-300 mb-0.5">
                   <Check className="w-3.5 h-3.5" />
@@ -1033,7 +1033,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
             </div>
 
             {/* Golden script text */}
-            <div className="hidden lg:block pl-2 border-l border-emerald-700/50">
+            <div className="akbs-registration-header-extra hidden lg:block pl-2 border-l border-emerald-700/50">
               <div className="font-serif italic text-amber-300 text-lg leading-tight drop-shadow font-normal text-right">
                 Grow Poultry
               </div>
@@ -1789,7 +1789,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
             {/* Left Context-Sensitive Image matching active step in mockup */}
             <div className={`akbs-registration-visual ${activeSideMenu === 'track' ? 'hidden xl:block' : ''}`}>
-              {renderSidebarImage(currentStep)}
+              <div key={currentStep} className="akbs-registration-step-visual">{renderSidebarImage(currentStep)}</div>
             </div>
 
             {/* Quick Helpline Box */}
@@ -2159,7 +2159,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 1: Basic Details */}
                 {currentStep === 1 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         1. Basic Details
@@ -2275,7 +2275,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 2: Project Details */}
                 {currentStep === 2 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         2. Project Details
@@ -2423,7 +2423,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 3: Land Details */}
                 {currentStep === 3 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         3. Land Details
@@ -2561,7 +2561,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 4: Financial Details */}
                 {currentStep === 4 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         4. Financial Details
@@ -2681,7 +2681,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 5: Experience & Support */}
                 {currentStep === 5 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         5. Experience & Support
@@ -2785,7 +2785,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 6: Review & Submit */}
                 {currentStep === 6 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100 flex items-center justify-between">
                       <div>
                         <h3 className="text-base font-bold text-slate-900">

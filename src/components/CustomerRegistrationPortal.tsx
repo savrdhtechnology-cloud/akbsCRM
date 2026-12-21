@@ -320,6 +320,17 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
   const [consentContactAccepted, setConsentContactAccepted] = useState(false);
   const [consentScrolledToEnd, setConsentScrolledToEnd] = useState(false);
   const [isFeeReviewOpen, setIsFeeReviewOpen] = useState(false);
+  const [checkoutEnabled, setCheckoutEnabled] = useState(false);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+  const [onlineFeeAccepted, setOnlineFeeAccepted] = useState(false);
+  const [onlineDeclarationAccepted, setOnlineDeclarationAccepted] = useState(false);
+  useEffect(() => {
+    if (!isFeeReviewOpen) { setCheckoutError(''); setOnlineFeeAccepted(false); setOnlineDeclarationAccepted(false); return; }
+    let active = true;
+    portal.getCheckoutAvailability().then(result => { if (active) setCheckoutEnabled(result.enabled === true); }).catch(() => { if (active) setCheckoutEnabled(false); });
+    return () => { active = false; };
+  }, [isFeeReviewOpen]);
   const [paymentPanel, setPaymentPanel] = useState<'details' | 'proof'>('details');
   const paymentBodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (!isFeeReviewOpen) setPaymentPanel('details'); }, [isFeeReviewOpen]);
@@ -618,6 +629,20 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
     reader.readAsDataURL(file);
   });
 
+  const handleOnlineCheckout = async () => {
+    if (checkoutBusy || !onlineFeeAccepted || !onlineDeclarationAccepted) return;
+    setCheckoutBusy(true);
+    setCheckoutError('');
+    try {
+      const result = await portal.createCheckout(submittedAppId, onlineFeeAccepted, onlineDeclarationAccepted);
+      const destination = new URL(result.url);
+      if(destination.origin !== 'https://pay.savrdhtechnologies.com' || !/^\/pay\/[a-f0-9-]{36}(\/status)?$/i.test(destination.pathname) || destination.search || destination.hash || destination.username || destination.password) throw new Error('Invalid payment destination.');
+      window.location.assign(destination.href);
+    } catch (error:any) {
+      setCheckoutError(error.message || 'Checkout unavailable. Do not make a second payment.');
+      setCheckoutBusy(false);
+    }
+  };
   const handlePostSubmissionPayment = async () => {
     if (!submittedAppId) {
       setFeeReviewError('Application number is missing. Please refresh and track your application.');
@@ -837,6 +862,16 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
     const sameMobile = searchSavedApplications(record.mobileNumber || record.formData?.mobileNumber || '');
     openSavedApplication(record, sameMobile.length ? sameMobile : [record]);
   };
+
+  // A provider return is navigation only, never proof of successful payment.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('payment') !== 'return') return;
+    const record = portal.applications.find(item => item.appId === params.get('application'));
+    if (!record || !draftRestored) return;
+    openSavedApplication(record);
+    window.history.replaceState(null, '', window.location.pathname);
+  }, [portal.applications, draftRestored]);
 
   // Helper to render the step-specific image card on the left
   const renderSidebarImage = (step: number) => {
@@ -3089,6 +3124,14 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                 )}
               </div>
 
+              {checkoutEnabled && <div className="akbs-online-checkout">
+                <h3><ShieldCheck className="w-5 h-5" /> Savrdh Pay checkout</h3>
+                <p>Continue to the official hosted checkout. Payment is verified separately. If you have already paid, reopen the same checkout to see its status. Do not pay twice.</p>
+                <label><input type="checkbox" checked={onlineFeeAccepted} onChange={e=>setOnlineFeeAccepted(e.target.checked)} /><span>I understand the initial fee and later stage-wise professional charges.</span></label>
+                <label><input type="checkbox" checked={onlineDeclarationAccepted} onChange={e=>setOnlineDeclarationAccepted(e.target.checked)} /><span>I will pay only through the official company payment channel.</span></label>
+                <button type="button" disabled={checkoutBusy||!onlineFeeAccepted||!onlineDeclarationAccepted} onClick={handleOnlineCheckout}>{checkoutBusy?'Opening checkout…':'Open Savrdh Pay checkout'} <ArrowRight className="w-4 h-4" /></button>
+                {checkoutError && <p role="alert">{checkoutError}</p>}
+              </div>}
               {feeConfig.paymentAccount && (
                 <div className="akbs-payment-account rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
                   <div className="text-xs uppercase tracking-wider font-black text-emerald-700">Official Payment Account</div>
@@ -3125,7 +3168,8 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                   <ShieldCheck className="w-5 h-5 text-rose-700 shrink-0" />
                   <div>
                     <h3 className="text-sm font-black text-rose-900">Official Company Payment Only</h3>
-                    <p className="mt-1 text-xs leading-5 text-rose-800">{OFFICIAL_PAYMENT_NOTICE}</p>
+                    <p className="mt-1 text-xs leading-5 text-rose-800">Never pay an employee, agent or personal bank account / UPI.</p>
+                    <details className="akbs-payment-policy"><summary>Read full payment policy</summary><p className="mt-1 text-xs leading-5 text-rose-800">{OFFICIAL_PAYMENT_NOTICE}</p></details>
                   </div>
                 </div>
               </div>

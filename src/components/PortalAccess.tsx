@@ -24,6 +24,8 @@ type PortalContextValue = Snapshot & {
   sendPaymentReceipt: (applicationId: string) => Promise<any>;
   submitPaymentProof: (applicationId: string, reference: string, file?: { name: string; type: string; data: string } | null) => Promise<any>;
   getFeeConfig: () => Promise<any>;
+  getCheckoutAvailability: () => Promise<{enabled:boolean}>;
+  createCheckout: (applicationId:string,feeAccepted:boolean,paymentDeclarationAccepted:boolean) => Promise<{url:string;statusOnly:boolean}>;
   signOut: () => Promise<void>;
 };
 
@@ -92,6 +94,12 @@ export function PortalAccess({ kind, children }: { kind: 'customer' | 'partner';
   async function submitPaymentProof(applicationId: string, reference: string, file?: { name: string; type: string; data: string } | null) {
     if (!sessionToken) throw new Error('Verify your email OTP first.');
     return secureRequest('akbs-customer-payment-proof', { sessionToken, applicationId, reference, file: file || null });
+  }
+  async function getCheckoutAvailability() {
+    return secureRequest('akbs_savrdh_checkout', {action:'ready'});
+  }
+  async function createCheckout(applicationId:string, feeAccepted:boolean, paymentDeclarationAccepted:boolean) {
+    return secureRequest('akbs_savrdh_checkout',{action:'create',applicationId,feeAccepted,paymentDeclarationAccepted});
   }
   async function getFeeConfig() {
     return rpcCall('akbs_fee_public_config', {});
@@ -304,7 +312,7 @@ export function PortalAccess({ kind, children }: { kind: 'customer' | 'partner';
 
   if (sessionToken && snapshot?.enrolled) {
     return (
-      <PortalContext.Provider value={{ ...snapshot, rpc: portalRpc, refresh: () => portalRpc('snapshot'), timeline, loadDraft, saveDraft, deleteDraft, sendPaymentReceipt, submitPaymentProof, getFeeConfig, signOut }}>
+      <PortalContext.Provider value={{ ...snapshot, rpc: portalRpc, refresh: () => portalRpc('snapshot'), timeline, loadDraft, saveDraft, deleteDraft, sendPaymentReceipt, submitPaymentProof, getFeeConfig, getCheckoutAvailability, createCheckout, signOut }}>
         <div className="akbs-self-service">
           {error && <p role="alert" className="bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
           {children}

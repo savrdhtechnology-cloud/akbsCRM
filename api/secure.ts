@@ -1,3 +1,4 @@
+import { checkoutConfig, ownedPayableApplication, createAkbsCheckout, validApplication } from '../server/savrdh-pay.js';
 import { getSalesReviewStatus, runSalesReview, setSalesReviewMode } from '../server/sales-review.js';
 import { randomUUID } from 'node:crypto';
 class SecurityError extends Error { status:number; retryAt?:string; constructor(message:string,status=400,retryAt?:string){super(message);this.status=status;this.retryAt=retryAt;} }
@@ -57,7 +58,25 @@ function send(res:any,status:number,data:any){res.statusCode=status;res.setHeade
 async function upstream(fn:string,body:any,edge=false){const url=process.env.AKBS_SUPABASE_URL||process.env.VITE_SUPABASE_URL||'https://ldffgetuzoeupuhoaubn.supabase.co';const key=process.env.AKBS_SUPABASE_PUBLISHABLE_KEY||process.env.VITE_SUPABASE_PUBLISHABLE_KEY||process.env.VITE_SUPABASE_ANON_KEY||'sb_publishable_KzdI4K0qLXgi3MhA5GXPhg_6f5vB8By';const response=await fetch(`${url}/${edge?'functions/v1':'rest/v1/rpc'}/${fn}`,{method:'POST',headers:{apikey:key,'Content-Type':'application/json','x-request-id':randomUUID()},body:JSON.stringify(body),signal:AbortSignal.timeout(25000),cache:'no-store'});const out=await response.json().catch(()=>({error:'Unable to process request.'}));if(!response.ok){const msg=String(out.message||out.error||'');if(/unauthorized|session.*expired|sign in/i.test(msg))throw new SecurityError('Your session has expired. Please sign in.',401);if(/access|forbidden|permission/i.test(msg))throw new SecurityError('You do not have permission for this action.',403);if(edge&&typeof out.error==='string')throw new SecurityError(out.error.slice(0,200),[400,404,409,422,429,502,503].includes(response.status)?response.status:400,out.retryAt);throw new SecurityError('Unable to process this request. Check your input and try again.',response.status===429?429:400);}if(out?.error)throw new SecurityError(String(out.error).slice(0,200),Number(out.status)||400,out.retryAt);return out;}
 const staffServices=new Set(['akbs_dpr_workspace','akbs_goatry_dpr_workspace','akbs_delete_portal_account','akbs_staff_login_issue','akbs_crm_email_admin_get','akbs_crm_email_admin_save','akbs_crm_email_admin_test','akbs_crm_email_admin_delete_template','akbs_crm_workspace','akbs_crm_website_analytics','akbs_soft_quotation_workspace','akbs_fee_staff','akbs_fee_events_staff','akbs_fee_transactions_staff','akbs_payment_accounts_staff','akbs_send_approved_soft_quotation_email','akbs-admin-payment-qr-upload','akbs-fee-reminder-email','akbs_crm_partner_access','akbs_crm_partner_remove','akbs_incomplete_applications','akbs-staff-payment-receipt','akbs-payment-proof-view']);
 const portalServices=new Set(['akbs_portal_otp_send','akbs_portal_otp_verify','akbs_portal_custom','akbs_portal_draft_save','akbs_portal_draft_load','akbs_portal_draft_delete','akbs_portal_timeline','akbs-customer-payment-proof','akbs-customer-payment-receipt']);
-export default async function handler(req:any,res:any){const requestId=randomUUID();res.setHeader('X-Request-ID',requestId);try{if(req.method!=='POST')throw new SecurityError('Method not allowed.',405);checkOrigin(req);const body=await readBody(req,4200000);const {service,...data}=body;if(typeof service!=='string'||(!staffServices.has(service)&&!portalServices.has(service)&&service!=='akbs_fee_public_config'&&service!=='akbs_gemini_connection'))throw new SecurityError('Unsupported operation.');if(service==='akbs_dpr_workspace'||service==='akbs_goatry_dpr_workspace'){
+export default async function handler(req:any,res:any){const requestId=randomUUID();res.setHeader('X-Request-ID',requestId);try{if(req.method!=='POST')throw new SecurityError('Method not allowed.',405);checkOrigin(req);const body=await readBody(req,4200000);const {service,...data}=body;if(typeof service!=='string'||(!staffServices.has(service)&&!portalServices.has(service)&&service!=='akbs_fee_public_config'&&service!=='akbs_gemini_connection'&&service!=='akbs_savrdh_checkout'))throw new SecurityError('Unsupported operation.');if(service==='akbs_savrdh_checkout'){
+ const token=cookie(req,portalCookie('customer'));
+ if(!token)throw new SecurityError('Please verify your email OTP.',401);
+ const snapshot=await upstream('akbs_portal_custom',{p_action:'snapshot',p_kind:'customer',p_session_token:token,p_data:{}});
+ if(snapshot?.enrolled!==true)throw new SecurityError('Customer access required.',403);
+ const config=checkoutConfig();
+ if(data.action==='ready'){send(res,200,{enabled:!!config});return;}
+ if(data.action!=='create'||!validApplication(data.applicationId)||data.feeAccepted!==true||data.paymentDeclarationAccepted!==true)throw new SecurityError('Confirm your application and fee terms.');
+ if(!config)throw new SecurityError('Online checkout is not available yet. Use the official bank payment option.',503);
+ const app=ownedPayableApplication(snapshot,data.applicationId);
+ if(!app)throw new SecurityError('Application is not eligible for checkout. Check your payment status.',409);
+ const fee=await upstream('akbs_fee_public_config',{});
+ const amount=Math.round(Number(fee?.payableFee)*100);
+ if(!Number.isSafeInteger(amount)||amount<=0)throw new SecurityError('Fee configuration unavailable.',503);
+ try{send(res,200,await createAkbsCheckout(app.appId,amount,{name:snapshot.profile?.name,email:snapshot.profile?.email},config));}
+ catch{throw new SecurityError('Unable to open Savrdh Pay. Check the fee configuration or contact AKBS support. Do not make a second payment.',503);}
+ return;
+}
+if(service==='akbs_dpr_workspace'||service==='akbs_goatry_dpr_workspace'){
  const token=cookie(req,STAFF_COOKIE);
  if(!token)throw new SecurityError('Please sign in.',401);
  const me=await upstream('akbs_crm_workspace',{p_action:'me',p_data:{},p_token:token});

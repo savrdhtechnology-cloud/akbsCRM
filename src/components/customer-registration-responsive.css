@@ -430,3 +430,26 @@ html[data-akbs-motion="off"] .akbs-registration-actions button:not(:disabled):ac
 @media(prefers-reduced-motion: reduce) {
   .akbs-registration-consent .akbs-consent-dialog, .akbs-registration-payment .akbs-payment-dialog { animation: none; }
 }
+
+/* Compact app-style mobile layout, using the shared AKBS palette. */
+.akbs-online-checkout { display:grid; gap:8px; border:1px solid var(--akbs-line); background:var(--akbs-raised); color:var(--akbs-text); }
+.akbs-online-checkout h3 { display:flex;align-items:center;gap:7px;font-size:15px; }
+.akbs-online-checkout p { color:var(--akbs-muted);font-size:12px;line-height:1.5; }
+.akbs-online-checkout label { display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.5; }
+.akbs-online-checkout input { flex:none;width:18px;height:18px;accent-color:var(--akbs-primary); }
+.akbs-online-checkout button { display:flex;justify-content:center;align-items:center;gap:6px;min-height:48px;padding:9px 12px;border-radius:10px;background:var(--akbs-primary);color:var(--akbs-primary-ink,#fff);font-weight:700;font-size:13px; }
+.akbs-online-checkout button:disabled { opacity:.55;cursor:not-allowed; }
+.akbs-payment-policy summary { cursor:pointer; min-height:44px; display:flex;align-items:center; font-weight:650; font-size:12px; }
+@media(max-width:767px) {
+ .akbs-registration-layout { padding:8px 12px; }
+ .akbs-customer-registration[data-registration-active="true"] .akbs-registration-title { display:none; }
+ .akbs-registration-main { padding:12px; }
+ .akbs-registration-fields h3 { font-size:clamp(19px,5vw,24px); letter-spacing:-.025em; }
+ .akbs-registration-fields .akbs-registration-step > div:first-child { padding-bottom:7px; }
+ .akbs-registration-fields :is(input:not([type="radio"]):not([type="checkbox"]),select,textarea) { min-height:44px; border-radius:11px; }
+ .akbs-registration-actions > button { min-height:48px; }
+ .akbs-registration-actions { margin-inline:-12px!important; padding-inline:12px; }
+ .akbs-payment-body { padding:10px; }
+ .akbs-payment-fee > div:nth-child(2) { font-size:32px; font-variant-numeric:tabular-nums; }
+ .akbs-registration-consent .akbs-consent-dialog, .akbs-registration-payment .akbs-payment-dialog { border-radius:15px; }
+}

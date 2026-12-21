@@ -6,6 +6,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { WorkforceOperations } from './components/WorkforceOperations';
 import { AiWorkforceView } from './components/AiWorkforceView';
 import { Sidebar } from './components/Sidebar';
+import { useResponsiveSidebar } from './components/useResponsiveSidebar';
 import { Header } from './components/Header';
 import { PremiumDashboardView, PremiumLeadsView, PremiumLeadPopup } from './components/premium/PremiumViews';
 import WebsiteManagement from './components/WebsiteManagement';
@@ -86,7 +87,7 @@ export default function App() {
   const confirmDprExit = () => (currentSection !== 'dpr-studio' && currentSection !== 'goatry-dpr') || !dprDirty.current || window.confirm('Discard unsaved DPR changes?');
 
   const [currentRole, setCurrentRole] = useState<PortalRole>('admin');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useResponsiveSidebar();
 
   const crm=useCrm();
   const sharedAppearance=crm.records.find(r=>r.kind==='settings'&&r.data?.key===APPEARANCE_RECORD_KEY);
@@ -374,10 +375,11 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="akbs-workspace flex-1 flex flex-col min-w-0 min-h-0">
         {/* Top Header */}
         <Header
-          onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
+          sidebarOpen={isSidebarOpen}
+          onToggleSidebar={() => setIsSidebarOpen(open => !open)}
           onOpenQuickAction={handleOpenQuickAction}
           onSelectSection={(sec) => {
             if (!canOpenSection(sec)) {

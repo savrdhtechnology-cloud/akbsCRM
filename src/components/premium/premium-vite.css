@@ -42,7 +42,7 @@
 /* Compact desktop composition: approved original dashboard reference. */
 @media(min-width:1024px){
 .akbs-premium-shell .crm-sidebar,.akbs-premium-shell .crm-sidebar-panel{width:208px!important;flex-basis:208px!important}
-.akbs-premium-shell .crm-sidebar:has(.crm-sidebar-panel):not([class*="translate-x-0"]){width:0!important;flex-basis:0!important}
+.akbs-premium-shell .crm-sidebar:has(.crm-sidebar-panel)[data-open="false"]{width:0!important;flex-basis:0!important}
 .akbs-premium-shell .crm-sidebar-panel{flex-shrink:0}
 .akbs-premium-shell .sidebar-brand{margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0}
 .akbs-premium-shell .sidebar-brand-link{min-height:62px!important;background:#fff;border-radius:10px;padding:5px!important}
@@ -164,5 +164,5 @@
 .akbs-premium-shell .pc-detail-aside{display:grid;gap:12px;min-width:0}
 .akbs-premium-shell .pc-detail-main .space-y-3>div{min-width:0}
 @media(max-width:900px){.akbs-premium-shell .pc-detail-grid{grid-template-columns:minmax(0,1fr)}.akbs-premium-shell .pc-detail-overlay{padding:8px}.akbs-premium-shell .pc-detail-dialog{max-height:96dvh}.akbs-premium-shell .pc-detail-scroll{padding:10px}}
-@media(min-width:1024px){.akbs-premium-shell .crm-sidebar,.akbs-premium-shell .crm-sidebar-panel{width:224px!important;flex-basis:224px!important}.akbs-premium-shell .crm-sidebar:not([class*="translate-x-0"]){width:0!important;flex-basis:0!important}}
+@media(min-width:1024px){.akbs-premium-shell .crm-sidebar,.akbs-premium-shell .crm-sidebar-panel{width:224px!important;flex-basis:224px!important}.akbs-premium-shell .crm-sidebar[data-open="false"]{width:0!important;flex-basis:0!important}}
 

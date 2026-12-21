@@ -27,6 +27,7 @@ import { Lead, Customer, NavigationSection, PortalRole } from '../types';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
+  sidebarOpen?: boolean;
   onOpenQuickAction: (actionKey: string) => void;
   onSelectSection: (section: NavigationSection) => void;
   currentSection?: NavigationSection;
@@ -39,6 +40,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   onToggleSidebar,
+  sidebarOpen,
   onOpenQuickAction,
   onSelectSection,
   currentSection = 'dashboard',
@@ -106,6 +108,9 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={onToggleSidebar}
           className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
           title="Toggle Navigation Menu"
+          aria-label="Toggle navigation menu"
+          aria-expanded={sidebarOpen}
+          aria-controls="crm-navigation"
         >
           <Menu className="w-5 h-5" />
         </button>

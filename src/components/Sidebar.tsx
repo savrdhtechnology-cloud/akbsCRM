@@ -163,6 +163,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
 
       <aside
+        id="crm-navigation"
+        data-open={isOpen}
+        aria-hidden={!isOpen}
+        inert={!isOpen}
         className={`crm-sidebar fixed inset-y-0 left-0 z-50 text-white transition-all duration-300 ease-out
           lg:sticky lg:top-0 lg:h-screen lg:shrink-0
           ${isOpen

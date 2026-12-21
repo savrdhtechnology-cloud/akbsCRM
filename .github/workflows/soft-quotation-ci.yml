@@ -17,5 +17,5 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run lint
-      - run: npm run test:portals -- tests/portals.test.tsx
+      - run: npm run test:portals -- tests/portals.test.tsx tests/responsiveSidebar.test.tsx
       - run: npm run build

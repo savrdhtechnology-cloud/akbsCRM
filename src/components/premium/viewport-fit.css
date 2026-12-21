@@ -90,3 +90,13 @@
  .akbs-premium-shell .pc-table-wrap{max-height:60dvh}
 }
 }
+
+/* Hidden chart labels must not participate in the scrollable overflow area.
+   Keep the revealed label towards the chart interior at either edge. */
+@media screen {
+.akbs-premium-shell .pc-main .pc-trend-plot .pc-dot b{display:none;white-space:normal;width:max-content;max-width:min(180px,48cqi);overflow-wrap:anywhere}
+.akbs-premium-shell .pc-main .pc-trend-plot .pc-dot:hover{transform:none}
+.akbs-premium-shell .pc-main .pc-trend-plot .pc-dot:hover b{display:block;opacity:1}
+.akbs-premium-shell .pc-main .pc-trend-plot .pc-dot[data-edge="start"]:hover b{left:0;right:auto;transform:none}
+.akbs-premium-shell .pc-main .pc-trend-plot .pc-dot[data-edge="end"]:hover b{left:auto;right:0;transform:none}
+}

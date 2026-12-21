@@ -113,7 +113,7 @@ export function TrendChart({series, compare, labels}: {series: number[]; compare
         <polyline className="pc-line" points={line(series)} fill="none" stroke="#f5c451" strokeWidth="2.4" vectorEffect="non-scaling-stroke" pathLength={1}/>
         {compare && <polyline className="pc-line late" points={line(compare)} fill="none" stroke="#8b5cf6" strokeWidth="2" vectorEffect="non-scaling-stroke" pathLength={1}/>}
       </svg>
-      {series.map((v, i) => <span key={i} className="pc-dot" style={{left: `${x(i)}%`, top: `${y(v)}%`, animationDelay: `${300 + i * 40}ms`}}><b>{labels[i]}: {v} lead{v === 1 ? '' : 's'}{compare ? ` · ${compare[i]} converted` : ''}</b></span>)}
+      {series.map((v, i) => <span key={i} className="pc-dot" data-edge={x(i)<=30?"start":x(i)>=70?"end":"middle"} style={{left: `${x(i)}%`, top: `${y(v)}%`, animationDelay: `${300 + i * 40}ms`}}><b>{labels[i]}: {v} lead{v === 1 ? '' : 's'}{compare ? ` · ${compare[i]} converted` : ''}</b></span>)}
       {compare?.map((v, i) => <span key={'c' + i} className="pc-dot violet" style={{left: `${x(i)}%`, top: `${y(v)}%`}}/>)}
     </div>
     <div className="pc-trend-x">{labels.map((l, i) => <span key={i} style={{left: `${x(i)}%`}}>{i % labelEvery === 0 || i === labels.length - 1 ? l : ''}</span>)}</div>

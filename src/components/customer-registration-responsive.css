@@ -259,3 +259,174 @@ html[data-akbs-motion="off"] .akbs-customer-registration .akbs-progress-stage-ri
   .akbs-registration-actions button:not(:disabled):active { transform: none; }
 }
 html[data-akbs-motion="off"] .akbs-registration-actions button:not(:disabled):active { transform: none; }
+
+/* Registration surfaces and hover states use the selected theme, never legacy white hover. */
+.akbs-self-service .akbs-customer-registration .akbs-registration-services > button:not([aria-current="page"]):hover,
+.akbs-self-service .akbs-customer-registration .akbs-progress-stage:not([aria-current="step"]):not(:disabled):hover,
+.akbs-self-service .akbs-customer-registration :is(button,a)[class*="hover:bg-slate-"]:not(:disabled):hover,
+.akbs-self-service .akbs-customer-registration :is(button,a)[class*="hover:bg-white/"]:not(:disabled):hover {
+  background: var(--akbs-raised) !important; color: var(--akbs-text) !important; border-color: var(--akbs-line) !important;
+}
+.akbs-self-service .akbs-customer-registration .akbs-registration-services > button[aria-current="page"] {
+  background: var(--akbs-primary) !important; color: var(--akbs-primary-ink,#fff) !important;
+}
+.akbs-self-service .akbs-customer-registration .akbs-registration-services > button[aria-current="page"] > span { color: inherit !important; }
+.akbs-self-service .akbs-customer-registration .akbs-registration-services > button[aria-current="page"]:hover { filter: brightness(1.08); }
+.akbs-progress-mobile-compact .akbs-progress-stage-ring { flex: 0 0 34px; width: 34px; height: 34px; }
+.akbs-progress-mobile-compact .akbs-progress-stage-ring > span { white-space: nowrap; font-size: 10px; line-height: 1; font-variant-numeric: tabular-nums; }
+.akbs-progress-mobile-compact .akbs-progress-stage-ring svg { width: 15px; height: 15px; }
+.akbs-progress-mobile-compact .akbs-progress-stage-description > :first-child { white-space: nowrap; }
+.akbs-registration-step label:has(> input[type="radio"]), .akbs-registration-step label:has(> input[type="checkbox"]) { min-width: 0; }
+.akbs-registration-step div.flex:has(>label:has(input[type="radio"])) { flex-wrap: wrap; gap: 6px 12px; }
+.akbs-registration-step :is(input,select,textarea) { min-width: 0; max-width: 100%; }
+.akbs-registration-step .grid > * { min-width: 0; overflow-wrap: anywhere; }
+.akbs-registration-review > div > span:last-child { overflow-wrap: anywhere; }
+.akbs-registration-success { max-width: 100%; padding: 16px; display: grid; justify-items: center; gap: 12px; }
+.akbs-registration-success > * { margin: 0 !important; min-width: 0; }
+.akbs-registration-success-icon { width: 48px; height: 48px; }
+.akbs-registration-success-icon svg { width: 30px; height: 30px; }
+.akbs-registration-success h2 { font-size: clamp(18px, 2vw, 24px); }
+.akbs-registration-success-payment, .akbs-registration-success-next { width: 100%; padding: 12px; }
+.akbs-registration-success-payment > div { align-items: stretch; }
+.akbs-registration-success-payment button { min-height: 44px; white-space: normal; }
+.akbs-registration-success-actions { width: 100%; display: flex; flex-direction: row; gap: 8px; }
+.akbs-registration-success-actions button { width: auto; min-height: 40px; flex: 1 1 140px; padding: 7px 10px; }
+@media(min-width: 1024px) {
+  .akbs-registration-fields[data-step="2"] .grid[class~="sm:grid-cols-2"] { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .akbs-registration-fields[data-step="5"] .grid[class~="sm:grid-cols-2"] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .akbs-registration-success { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 930px; align-items: start; }
+  .akbs-registration-success > * { grid-column: 1 / -1; }
+  .akbs-registration-success-payment { grid-column: 1 !important; height: 100%; }
+  .akbs-registration-success-next { grid-column: 2 !important; height: 100%; }
+  .akbs-registration-success-payment > div { flex-direction: column; gap: 10px; }
+}
+@media(min-width: 340px) and (max-width: 1023px) {
+  .akbs-registration-fields:is([data-step="2"],[data-step="5"]) .grid[class~="sm:grid-cols-2"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(min-width: 420px) and (max-width: 767px) {
+  .akbs-registration-fields:is([data-step="3"],[data-step="4"]) .grid[class~="md:grid-cols-2"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width: 1023px) {
+  .akbs-progress-mobile-compact .akbs-progress-stage-ring { flex: 0 0 30px; width: 30px; height: 30px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage { min-height: 45px; }
+  .akbs-registration-success { padding: 8px 4px; gap: 10px; }
+  .akbs-registration-success-payment, .akbs-registration-success-next { padding: 10px; }
+  .akbs-registration-success-actions button { flex-basis: 120px; }
+}
+
+/* Shared viewport-bound dialogs; only the reading/proof area scrolls. */
+.akbs-registration-consent, .akbs-registration-payment { padding: 8px; overscroll-behavior: contain; }
+.akbs-registration-consent .akbs-consent-dialog, .akbs-registration-payment .akbs-payment-dialog {
+  width: min(100%, 980px); max-width: 980px; max-height: calc(100dvh - 16px);
+  display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  border: 1px solid var(--akbs-line,#d1d5db); border-radius: 15px;
+  background: var(--akbs-panel,#fff); color: var(--akbs-text,#17233b);
+  box-shadow: 0 22px 65px #0006;
+  animation: akbs-registration-enter .22s ease-out both;
+}
+.akbs-consent-header, .akbs-payment-header {
+  flex: none; display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 14px; gap: 10px; border-bottom: 1px solid var(--akbs-line);
+  background: var(--akbs-raised); color: var(--akbs-text); min-width: 0;
+}
+.akbs-consent-title { display: flex; align-items: center; min-width: 0; gap: 9px; }
+.akbs-consent-title > svg { flex: none; width: 20px; height: 20px; color: var(--akbs-gold); }
+.akbs-consent-title h2, .akbs-payment-header h2 { font-size: clamp(15px,2vw,20px); line-height: 1.3; margin: 0; overflow-wrap: anywhere; }
+.akbs-consent-title p { font-size: 10px; color: var(--akbs-muted); margin-top: 3px; }
+.akbs-payment-header > div { min-width: 0; }
+.akbs-payment-header > button, .akbs-dialog-close { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: 9px; }
+.akbs-dialog-close:hover, .akbs-payment-header > button:hover { background: var(--akbs-panel); }
+.akbs-dialog-close svg { width: 19px; height: 19px; }
+.akbs-consent-toolbar { display: flex; align-items: center; flex: none; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--akbs-line); }
+.akbs-consent-bookmarks { display: flex; gap: 4px; }
+.akbs-consent-bookmarks span {
+  display: grid; place-items: center; font-size: 11px; font-weight: 700; width: 26px; height: 26px; border-radius: 7px;
+  border: 1px solid var(--akbs-line); color: var(--akbs-muted);
+}
+.akbs-consent-bookmarks span[data-read="true"] { color: var(--akbs-gold); }
+.akbs-consent-bookmarks span[data-active="true"] { background: var(--akbs-primary); color: var(--akbs-primary-ink,#fff); border-color: transparent; }
+.akbs-consent-bookmarks svg { width: 13px; height: 13px; }
+.akbs-consent-page-label { flex: 1; font-size: 12px; font-weight: 600; }
+.akbs-consent-toolbar select { padding: 5px 8px; min-height: 36px; border: 1px solid var(--akbs-line); border-radius: 8px; font-size: 13px; }
+.akbs-registration-consent .akbs-registration-consent-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; font-size: 13px; line-height: 1.55; scrollbar-width: thin; }
+.akbs-consent-intro { color: var(--akbs-muted); font-size: 12px; margin-bottom: 9px; }
+.akbs-consent-sections { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; align-items: start; }
+.akbs-consent-sections section { border: 1px solid var(--akbs-line); background: var(--akbs-raised); border-radius: 9px; padding: 10px; min-width: 0; overflow-wrap: anywhere; }
+.akbs-consent-sections h3, .akbs-consent-confirm h3, .akbs-payment-proof h3 { font-size: 14px; line-height: 1.4; margin-bottom: 5px; color: var(--akbs-text); }
+.akbs-consent-sections p { margin-top: 4px; color: var(--akbs-text); }
+.akbs-consent-sections ul { list-style: disc; margin: 4px 0 0 17px; }
+.akbs-consent-confirm { max-width: 680px; margin: 0 auto; display: grid; gap: 10px; }
+.akbs-consent-confirm > p { color: var(--akbs-muted); }
+.akbs-consent-confirm label { display: flex; gap: 9px; align-items: start; padding: 11px; border: 1px solid var(--akbs-line); border-radius: 9px; cursor: pointer; background: var(--akbs-raised); }
+.akbs-consent-confirm label input { width: 18px; height: 18px; flex: none; margin-top: 2px; accent-color: var(--akbs-gold); }
+.akbs-consent-secure { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.akbs-consent-secure svg { width: 14px; height: 14px; flex: none; }
+.akbs-registration-consent .akbs-registration-consent-actions, .akbs-payment-actions {
+  flex: none; padding: 8px 12px max(8px,env(safe-area-inset-bottom)); border-top: 1px solid var(--akbs-line);
+  background: var(--akbs-panel); display: grid; gap: 6px;
+}
+.akbs-consent-hint { color: var(--akbs-muted); font-size: 11px; line-height: 1.4; margin: 0; }
+.akbs-consent-error { color: #ff929d; background: #80252d30; padding: 8px; border-radius: 8px; font-size: 12px; }
+.akbs-consent-buttons, .akbs-payment-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.akbs-dialog-primary, .akbs-dialog-secondary, .akbs-payment-actions > button, .akbs-payment-tabs button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
+  min-height: 44px; height: auto; padding: 7px 12px; font-size: 13px; font-weight: 650; line-height: 1.35;
+  border: 1px solid var(--akbs-line); border-radius: 9px; white-space: normal; overflow-wrap: anywhere;
+  color: var(--akbs-text); background: var(--akbs-raised);
+}
+.akbs-dialog-primary, .akbs-payment-next, .akbs-payment-submit { background: var(--akbs-primary) !important; color: var(--akbs-primary-ink,#fff) !important; border-color: transparent !important; }
+.akbs-dialog-primary { margin-left: auto; }
+.akbs-dialog-primary:disabled, .akbs-dialog-secondary:disabled, .akbs-payment-actions > button:disabled { opacity: .5; cursor: not-allowed; }
+.akbs-dialog-primary svg, .akbs-dialog-secondary svg, .akbs-payment-actions button svg { width: 16px; height: 16px; flex: none; }
+.akbs-payment-tabs, .akbs-payment-next { display: none !important; }
+.akbs-payment-body { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(0,1fr); align-items: start; gap: 12px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding: 12px; scrollbar-width: thin; }
+.akbs-payment-details, .akbs-payment-proof { display: grid; min-width: 0; gap: 8px; }
+.akbs-payment-details > div, .akbs-payment-proof-card { padding: 10px; border-radius: 10px; }
+.akbs-payment-fee > div:nth-child(2) { font-size: 25px; line-height: 1.2; }
+.akbs-payment-fee p, .akbs-payment-notice p { margin-top: 5px; font-size: 12px; line-height: 1.45; }
+.akbs-payment-charge-list { display: grid; grid-template-columns: minmax(0,1fr); margin-top: 6px; gap: 4px; }
+.akbs-payment-charge-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 8px; border-radius: 7px; font-size: 11px; min-width: 0; }
+.akbs-payment-charge-list > div > div:last-child { margin: 0; white-space: nowrap; }
+.akbs-payment-account > div:nth-child(2) { margin-top: 6px; gap: 8px; grid-template-columns: minmax(0,1fr); }
+.akbs-payment-account-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 8px; }
+.akbs-payment-account-fields > div { margin: 0 !important; min-width: 0; overflow-wrap: anywhere; font-size: 12px; line-height: 1.4; }
+.akbs-payment-account-fields > div:first-child { grid-column: 1 / -1; }
+.akbs-payment-account-fields > div > span { display: block; font-size: 10px; }
+.akbs-payment-qr { justify-self: center; background: var(--akbs-panel); }
+.akbs-payment-qr img { width: 110px; height: 110px; background: #fff; }
+.akbs-payment-proof-card { display: grid; gap: 10px; }
+.akbs-payment-proof-card > * { margin: 0 !important; }
+.akbs-payment-proof-card label { min-width: 0; font-size: 12px; overflow-wrap: anywhere; }
+.akbs-payment-proof-card label > input[type="checkbox"] { flex: none; width: 17px; height: 17px; accent-color: var(--akbs-gold); }
+.akbs-payment-proof-card input:not([type="checkbox"]) { min-width: 0; max-width: 100%; font-size: 14px; min-height: 44px; height: auto; }
+.akbs-payment-proof-card input[type="file"] { padding: 4px; border: 1px solid var(--akbs-line); border-radius: 8px; overflow: hidden; }
+.akbs-payment-proof-card input::file-selector-button { background: var(--akbs-raised); color: var(--akbs-text); padding: 8px 10px; border: 1px solid var(--akbs-line); border-radius: 6px; cursor: pointer; }
+.akbs-payment-proof-card input::placeholder { text-transform: none; font-family: inherit; }
+.akbs-payment-actions > button { flex: 1 1 auto; }
+@media(max-width: 767px) {
+  .akbs-consent-header, .akbs-payment-header { padding: 8px 10px; }
+  .akbs-consent-toolbar { padding: 6px 8px; gap: 6px; }
+  .akbs-consent-bookmarks span { width: 23px; height: 23px; }
+  .akbs-consent-page-label { font-size: 11px; }
+  .akbs-registration-consent .akbs-registration-consent-body { padding: 8px; font-size: 13px; }
+  .akbs-consent-sections { grid-template-columns: minmax(0,1fr); gap: 7px; }
+  .akbs-consent-sections section { padding: 8px; }
+  .akbs-consent-sections h3 { font-size: 13px; }
+  .akbs-consent-buttons { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .akbs-consent-buttons > .akbs-dialog-primary { grid-column: 1 / -1; margin: 0; }
+  .akbs-consent-buttons:has(> :nth-child(2):last-child) > .akbs-dialog-primary { grid-column: auto; }
+  .akbs-payment-tabs { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; padding: 6px 8px; border-bottom: 1px solid var(--akbs-line); flex: none; }
+  .akbs-payment-tabs button { font-size: 12px; min-height: 40px; padding: 5px; }
+  .akbs-payment-tabs button[aria-pressed="true"] { background: var(--akbs-primary); color: var(--akbs-primary-ink,#fff); }
+  .akbs-payment-body { display: block; padding: 8px; }
+  .akbs-payment-body[data-panel="details"] .akbs-payment-proof,
+  .akbs-payment-body[data-panel="proof"] .akbs-payment-details { display: none; }
+  .akbs-payment-actions { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0,1.25fr); padding: 7px 8px max(7px,env(safe-area-inset-bottom)); }
+  .akbs-payment-actions > button { min-height: 44px; min-width: 0; padding: 6px; font-size: 12px; }
+  .akbs-payment-actions[data-panel="details"] .akbs-payment-next { display: inline-flex !important; }
+  .akbs-payment-actions[data-panel="details"] .akbs-payment-submit { display: none; }
+  .akbs-payment-proof-card input:not([type="checkbox"]) { font-size: 16px; }
+}
+@media(prefers-reduced-motion: reduce) {
+  .akbs-registration-consent .akbs-consent-dialog, .akbs-registration-payment .akbs-payment-dialog { animation: none; }
+}

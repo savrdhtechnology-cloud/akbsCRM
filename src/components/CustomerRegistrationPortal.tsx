@@ -43,6 +43,7 @@ import { STAGES } from '../lib/leadAdapter';
 import { ApplicationProgressTimeline } from './ApplicationProgressTimeline';
 import { customerApplicationProgress } from '../lib/applicationProgress';
 import './customer-registration-responsive.css';
+import { RegistrationConsentDialog } from './RegistrationConsentDialog';
 
 interface CustomerRegistrationPortalProps {
   onRegisterCustomer?: (newLead: Partial<Lead>) => void;
@@ -319,6 +320,10 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
   const [consentContactAccepted, setConsentContactAccepted] = useState(false);
   const [consentScrolledToEnd, setConsentScrolledToEnd] = useState(false);
   const [isFeeReviewOpen, setIsFeeReviewOpen] = useState(false);
+  const [paymentPanel, setPaymentPanel] = useState<'details' | 'proof'>('details');
+  const paymentBodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!isFeeReviewOpen) setPaymentPanel('details'); }, [isFeeReviewOpen]);
+  useEffect(() => { if (paymentBodyRef.current) paymentBodyRef.current.scrollTop = 0; }, [paymentPanel]);
   const [feeAccepted, setFeeAccepted] = useState(false);
   const [paymentReference, setPaymentReference] = useState('');
   const [paymentDeclarationAccepted, setPaymentDeclarationAccepted] = useState(false);
@@ -678,13 +683,6 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
     }
   };
 
-  const handleConsentScroll = (event: React.UIEvent<HTMLDivElement>) => {
-    const node = event.currentTarget;
-    if (node.scrollTop + node.clientHeight >= node.scrollHeight - 24) {
-      setConsentScrolledToEnd(true);
-    }
-  };
-
   const searchSavedApplications = (query: string) => {
     const applications = getSavedApplications();
     const trimmed = query.trim();
@@ -944,7 +942,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
   if (!draftRestored) return <div className="p-8 text-center text-slate-700"><p role={draftRestoreError ? 'alert' : 'status'}>{draftRestoreError || 'Loading your saved application…'}</p>{draftRestoreError && <button className="mt-4 rounded-xl bg-emerald-900 px-5 py-3 text-white" onClick={() => window.location.reload()}>Retry loading application</button>}</div>;
 
   return (
-    <div data-registration-active={viewMode === 'wizard' && activeSideMenu === 'registration' && !isSubmitted && registrationMode === 'form'} className="akbs-customer-registration min-h-screen bg-[#edf2f0] flex flex-col text-slate-800 font-sans">
+    <div data-registration-active={viewMode === 'wizard' && activeSideMenu === 'registration' && (isSubmitted || registrationMode === 'form')} className="akbs-customer-registration min-h-screen bg-[#edf2f0] flex flex-col text-slate-800 font-sans">
       {/* Top Banner exactly matching the reference poster top banner */}
       <header className="bg-[#0b2818] text-white shadow-md border-b border-[#123e27]">
         <div className="akbs-registration-header max-w-[1560px] mx-auto px-4 py-3 sm:py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -1691,6 +1689,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
               <nav id="akbs-registration-services" onClick={() => setMobileMenuOpen(false)} className={`akbs-registration-services ${mobileMenuOpen ? 'is-open' : ''} p-2 space-y-1 text-xs font-medium`}>
                 <button
                   onClick={openRegistrationArea}
+                  aria-current={activeSideMenu === 'registration' ? 'page' : undefined}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left ${
                     activeSideMenu === 'registration'
                       ? 'bg-[#0b2818] text-white font-bold shadow-xs'
@@ -1707,6 +1706,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 <button
                   onClick={() => setActiveSideMenu('track')}
+                  aria-current={activeSideMenu === 'track' ? 'page' : undefined}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left ${
                     activeSideMenu === 'track'
                       ? 'bg-[#0b2818] text-white font-bold shadow-xs'
@@ -1723,6 +1723,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 <button
                   onClick={() => setActiveSideMenu('projects')}
+                  aria-current={activeSideMenu === 'projects' ? 'page' : undefined}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left ${
                     activeSideMenu === 'projects'
                       ? 'bg-[#0b2818] text-white font-bold shadow-xs'
@@ -1739,6 +1740,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 <button
                   onClick={() => setActiveSideMenu('loan')}
+                  aria-current={activeSideMenu === 'loan' ? 'page' : undefined}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left ${
                     activeSideMenu === 'loan'
                       ? 'bg-[#0b2818] text-white font-bold shadow-xs'
@@ -1755,6 +1757,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 <button
                   onClick={() => setActiveSideMenu('stories')}
+                  aria-current={activeSideMenu === 'stories' ? 'page' : undefined}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left ${
                     activeSideMenu === 'stories'
                       ? 'bg-[#0b2818] text-white font-bold shadow-xs'
@@ -1771,6 +1774,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 <button
                   onClick={() => setActiveSideMenu('contact')}
+                  aria-current={activeSideMenu === 'contact' ? 'page' : undefined}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left ${
                     activeSideMenu === 'contact'
                       ? 'bg-[#0b2818] text-white font-bold shadow-xs'
@@ -2154,7 +2158,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                 />
                 </div>
 
-                <div className="akbs-registration-fields order-1 lg:order-none lg:col-start-1 lg:row-start-2 min-w-0 space-y-6">
+                <div data-step={currentStep} className="akbs-registration-fields order-1 lg:order-none lg:col-start-1 lg:row-start-2 min-w-0 space-y-6">
                 {/* FORM SECTIONS ACCORDING TO STEP */}
 
                 {/* STEP 1: Basic Details */}
@@ -2936,8 +2940,8 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
             {/* Success Screen after submission */}
             {isSubmitted && (
-              <div className="py-8 px-4 text-center space-y-5 animate-in zoom-in-95 duration-200 max-w-lg mx-auto">
-                <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-md">
+              <div className="akbs-registration-success py-8 px-4 text-center space-y-5 animate-in zoom-in-95 duration-200 max-w-lg mx-auto">
+                <div className="akbs-registration-success-icon w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-md">
                   <CheckCircle2 className="w-10 h-10" />
                 </div>
 
@@ -2953,7 +2957,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left">
+                <div className="akbs-registration-success-payment rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <div className="text-sm font-black text-emerald-950">
@@ -2990,7 +2994,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                   </div>
                 )}
 
-                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-left space-y-2">
+                <div className="akbs-registration-success-next bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-left space-y-2">
                   <div className="font-bold text-slate-900">What Happens Next?</div>
                   <div className="space-y-1.5 text-slate-600">
                     <div className="flex items-start gap-2">
@@ -3008,7 +3012,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
+                <div className="akbs-registration-success-actions flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
 
                   {onGoToLeads && (
                     <button
@@ -3052,11 +3056,11 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
       {isFeeReviewOpen && (
         <div className="akbs-registration-payment fixed inset-0 z-[105] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-          <div className="w-full max-w-3xl max-h-[94vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-200">
-            <div className="px-5 sm:px-6 py-4 bg-[#0b2818] text-white flex items-center justify-between gap-3">
+          <div role="dialog" aria-modal="true" aria-labelledby="akbs-payment-title" className="akbs-payment-dialog w-full max-w-3xl max-h-[94vh] bg-white rounded-2xl shadow-2xl border border-slate-200">
+            <div className="akbs-payment-header px-5 sm:px-6 py-4 bg-[#0b2818] text-white flex items-center justify-between gap-3">
               <div>
                 <div className="text-[10px] uppercase tracking-[0.2em] text-emerald-300 font-black">Application Submitted</div>
-                <h2 className="mt-1 text-lg sm:text-xl font-black">Complete {feeConfig.offerActive && feeConfig.discountPercent > 0 ? `₹${Number(feeConfig.payableFee).toLocaleString('en-IN')}` : '₹2,999'} Initial Service Payment</h2>
+                <h2 id="akbs-payment-title" className="mt-1 text-lg sm:text-xl font-black">Initial Service Payment · ₹{Number(feeConfig.payableFee).toLocaleString('en-IN')}</h2>
                 <p className="mt-1 text-xs text-emerald-100">Application No: <span className="font-mono font-black">{submittedAppId}</span></p>
               </div>
               <button type="button" onClick={() => setIsFeeReviewOpen(false)} className="w-9 h-9 rounded-lg hover:bg-white/10 flex items-center justify-center" aria-label="Close payment">
@@ -3064,13 +3068,17 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
               </button>
             </div>
 
-            <div className="p-4 sm:p-6 space-y-4">
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+            <div className="akbs-payment-tabs" role="group" aria-label="Payment sections">
+              <button type="button" aria-pressed={paymentPanel === 'details'} onClick={() => setPaymentPanel('details')}>1. Payment details</button>
+              <button type="button" aria-pressed={paymentPanel === 'proof'} onClick={() => setPaymentPanel('proof')}>2. Upload proof</button>
+            </div>
+            <div ref={paymentBodyRef} className="akbs-payment-body" data-panel={paymentPanel}>
+              <div className="akbs-payment-details">
+              <div className="akbs-payment-fee rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
                 <div className="text-xs font-black text-emerald-900">{INITIAL_PROJECT_FEE_LABEL}</div>
                 <div className="mt-1 text-4xl font-black text-[#0b2818]">₹{Number(feeConfig.payableFee).toLocaleString('en-IN')}</div>
                 <p className="mt-2 text-xs sm:text-sm text-slate-600">
-                  Your application has already been submitted. Pay only after reviewing your application confirmation / initial response from AKBS.
-                  You may enter the UTR/reference number, upload the payment screenshot, or provide both.
+                  Application submitted. Pay only after reviewing your application confirmation / initial response from AKBS. Keep your UTR/reference and payment proof ready.
                 </p>
                 {feeConfig.offerActive && feeConfig.discountPercent > 0 && (
                   <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-white px-3 py-1.5 text-xs font-black text-emerald-800">
@@ -3081,16 +3089,38 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                 )}
               </div>
 
-              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              {feeConfig.paymentAccount && (
+                <div className="akbs-payment-account rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+                  <div className="text-xs uppercase tracking-wider font-black text-emerald-700">Official Payment Account</div>
+                  <div className="mt-3 grid sm:grid-cols-[1fr_auto] gap-4 items-start">
+                    <div className="akbs-payment-account-fields space-y-2 text-xs text-slate-700">
+                      <div><span className="text-slate-500">Account Name:</span> <b>{feeConfig.paymentAccount.accountHolder}</b></div>
+                      {feeConfig.paymentAccount.bankName && <div><span className="text-slate-500">Bank:</span> <b>{feeConfig.paymentAccount.bankName}</b></div>}
+                      {feeConfig.paymentAccount.accountNumber && <div><span className="text-slate-500">Account No:</span> <b className="font-mono">{feeConfig.paymentAccount.accountNumber}</b></div>}
+                      {feeConfig.paymentAccount.ifsc && <div><span className="text-slate-500">IFSC:</span> <b className="font-mono">{feeConfig.paymentAccount.ifsc}</b></div>}
+                      {feeConfig.paymentAccount.branch && <div><span className="text-slate-500">Branch:</span> <b>{feeConfig.paymentAccount.branch}</b></div>}
+                      {feeConfig.paymentAccount.upiId && <div><span className="text-slate-500">UPI ID:</span> <b>{feeConfig.paymentAccount.upiId}</b></div>}
+                    </div>
+                    {feeConfig.paymentAccount.qrImageUrl && (
+                      <div className="akbs-payment-qr rounded-xl border border-emerald-200 bg-white p-2 text-center">
+                        <img src={feeConfig.paymentAccount.qrImageUrl} alt="AKBS official payment QR" className="w-36 h-36 object-contain rounded-lg" />
+                        <div className="mt-1 text-[9px] font-bold text-slate-500">Scan official AKBS QR</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="akbs-payment-charges rounded-2xl border border-amber-200 bg-amber-50 p-4">
                 <h3 className="text-sm font-black text-slate-900">Later professional service charges</h3>
-                <div className="mt-3 grid sm:grid-cols-3 gap-2 text-xs">
+                <div className="akbs-payment-charge-list mt-3 grid sm:grid-cols-3 gap-2 text-xs">
                   <div className="rounded-xl bg-white/80 p-3"><div className="font-bold">DPR & Financial Assessment</div><div className="mt-1 font-black text-emerald-900">₹25,000–₹35,000</div></div>
                   <div className="rounded-xl bg-white/80 p-3"><div className="font-bold">Bank Loan Assistance</div><div className="mt-1 font-black text-emerald-900">₹15,000</div></div>
                   <div className="rounded-xl bg-white/80 p-3"><div className="font-bold">Complete Project Assistance</div><div className="mt-1 font-black text-emerald-900">₹55,000</div></div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
+              <div className="akbs-payment-notice rounded-2xl border border-rose-200 bg-rose-50 p-4">
                 <div className="flex gap-3">
                   <ShieldCheck className="w-5 h-5 text-rose-700 shrink-0" />
                   <div>
@@ -3100,32 +3130,13 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                 </div>
               </div>
 
-              {feeConfig.paymentAccount && (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                  <div className="text-xs uppercase tracking-wider font-black text-emerald-700">Official Payment Account</div>
-                  <div className="mt-3 grid sm:grid-cols-[1fr_auto] gap-4 items-start">
-                    <div className="space-y-2 text-xs text-slate-700">
-                      <div><span className="text-slate-500">Account Name:</span> <b>{feeConfig.paymentAccount.accountHolder}</b></div>
-                      {feeConfig.paymentAccount.bankName && <div><span className="text-slate-500">Bank:</span> <b>{feeConfig.paymentAccount.bankName}</b></div>}
-                      {feeConfig.paymentAccount.accountNumber && <div><span className="text-slate-500">Account No:</span> <b className="font-mono">{feeConfig.paymentAccount.accountNumber}</b></div>}
-                      {feeConfig.paymentAccount.ifsc && <div><span className="text-slate-500">IFSC:</span> <b className="font-mono">{feeConfig.paymentAccount.ifsc}</b></div>}
-                      {feeConfig.paymentAccount.branch && <div><span className="text-slate-500">Branch:</span> <b>{feeConfig.paymentAccount.branch}</b></div>}
-                      {feeConfig.paymentAccount.upiId && <div><span className="text-slate-500">UPI ID:</span> <b>{feeConfig.paymentAccount.upiId}</b></div>}
-                    </div>
-                    {feeConfig.paymentAccount.qrImageUrl && (
-                      <div className="rounded-xl border border-emerald-200 bg-white p-2 text-center">
-                        <img src={feeConfig.paymentAccount.qrImageUrl} alt="AKBS official payment QR" className="w-36 h-36 object-contain rounded-lg" />
-                        <div className="mt-1 text-[9px] font-bold text-slate-500">Scan official AKBS QR</div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              <div className="rounded-2xl border border-slate-200 p-4 space-y-4">
+              </div>
+              <div className="akbs-payment-proof">
+              <div className="akbs-payment-proof-card rounded-2xl border border-slate-200 p-4 space-y-4">
+                <h3>Confirm and upload payment proof</h3>
                 <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
                   <input type="checkbox" checked={feeAccepted} onChange={e => setFeeAccepted(e.target.checked)} className="mt-0.5 w-4 h-4 accent-emerald-800" />
-                  <span className="font-semibold">I understand the {feeConfig.offerActive && feeConfig.discountPercent > 0 ? `₹${Number(feeConfig.payableFee).toLocaleString('en-IN')}` : '₹2,999'} initial service fee and the stage-wise additional professional charges.</span>
+                  <span className="font-semibold">I understand the ₹{Number(feeConfig.payableFee).toLocaleString('en-IN')} initial service fee and the stage-wise additional professional charges.</span>
                 </label>
 
                 <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
@@ -3134,20 +3145,22 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-black text-slate-800">UTR / Transaction / Payment Reference</span>
+                  <span className="text-xs font-black text-slate-800">UTR / Transaction / Payment Reference *</span>
                   <input
                     value={paymentReference}
                     onChange={e => setPaymentReference(e.target.value.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60))}
-                    placeholder="Enter UTR/reference (optional if screenshot uploaded)"
+                    placeholder="Enter UTR / reference"
+                    aria-required="true"
                     className="mt-2 w-full h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm font-mono uppercase outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </label>
 
                 <label className="block">
-                  <span className="text-xs font-black text-slate-800">Upload Payment Screenshot / Proof</span>
+                  <span className="text-xs font-black text-slate-800">Upload Payment Screenshot / Proof *</span>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp,application/pdf"
+                    aria-required="true"
                     onChange={e => setPaymentProofFile(e.target.files?.[0] || null)}
                     className="mt-2 block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-2 file:font-bold file:text-emerald-800 hover:file:bg-emerald-100"
                   />
@@ -3157,155 +3170,44 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
               {feeReviewError && <p role="alert" className="whitespace-pre-line rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">{feeReviewError}</p>}
 
-              <div className="flex flex-col-reverse sm:flex-row gap-2">
+              </div>
+            </div>
+            <div className="akbs-payment-actions" data-panel={paymentPanel}>
                 <button type="button" onClick={() => setIsFeeReviewOpen(false)} className="h-11 px-5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50">
                   Pay Later / Close
                 </button>
-                <button type="button" disabled={paymentSubmitting} onClick={handlePostSubmissionPayment} className="h-11 px-5 rounded-xl bg-[#0b2818] hover:bg-[#123e27] disabled:bg-slate-400 text-white text-xs font-black flex-1 flex items-center justify-center gap-2">
+                <button type="button" className="akbs-payment-next" onClick={() => setPaymentPanel('proof')}>Continue to proof <ArrowRight className="w-4 h-4" /></button>
+                <button type="button" disabled={paymentSubmitting} onClick={handlePostSubmissionPayment} className="akbs-payment-submit h-11 px-5 rounded-xl bg-[#0b2818] hover:bg-[#123e27] disabled:bg-slate-400 text-white text-xs font-black flex-1 flex items-center justify-center gap-2">
                   <span>{paymentSubmitting ? 'Submitting payment proof…' : 'Submit Payment Details'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
-              </div>
             </div>
           </div>
         </div>
       )}
 
       {isConsentModalOpen && (
-        <div className="akbs-registration-consent fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
-          <div className="w-full max-w-3xl max-h-[94vh] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-4 sm:px-5 py-3.5 bg-[#0b2818] text-white flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
-                  <Lock className="w-4.5 h-4.5 text-emerald-300" />
-                </div>
-                <div className="min-w-0">
-                  <h2 className="font-['Outfit',sans-serif] text-sm sm:text-base font-black truncate">
-                    {CUSTOMER_CONSENT_CONTENT[consentLanguage].title}
-                  </h2>
-                  <div className="text-[10px] text-emerald-200 font-mono">{CUSTOMER_CONSENT_VERSION}</div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsConsentModalOpen(false)}
-                className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center shrink-0"
-                aria-label="Close declaration"
-              >
-                <X className="w-4.5 h-4.5" />
-              </button>
-            </div>
-
-            <div className="px-4 sm:px-5 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50">
-              <p className="text-[11px] sm:text-xs text-slate-600 leading-relaxed max-w-2xl">
-                {CUSTOMER_CONSENT_CONTENT[consentLanguage].intro}
-              </p>
-              <select
-                value={consentLanguage}
-                onChange={(e) => {
-                  setConsentLanguage(e.target.value as ConsentLanguage);
-                  setConsentTermsAccepted(false);
-                  setConsentContactAccepted(false);
-                  setConsentScrolledToEnd(false);
-                }}
-                className="h-9 px-3 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700 shrink-0"
-              >
-                <option value="English">English</option>
-                <option value="Hindi">हिंदी</option>
-              </select>
-            </div>
-
-            <div
-              onScroll={handleConsentScroll}
-              className="akbs-registration-consent-body flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 bg-white"
-            >
-              <div className="max-w-2xl mx-auto space-y-5">
-                {CUSTOMER_CONSENT_CONTENT[consentLanguage].sections.map((section) => (
-                  <section key={section.title}>
-                    <h3 className="text-xs sm:text-sm font-black text-slate-900">{section.title}</h3>
-                    <div className="mt-1.5 space-y-2 text-[11px] sm:text-xs text-slate-600 leading-5 sm:leading-6">
-                      {section.paragraphs.map((paragraph, index) => (
-                        <p key={index} className={section.title.startsWith('12.') ? 'font-semibold text-slate-800' : ''}>
-                          {paragraph}
-                        </p>
-                      ))}
-                      {section.bullets && (
-                        <ul className="pl-5 list-disc space-y-1">
-                          {section.bullets.map((item) => <li key={item}>{item}</li>)}
-                        </ul>
-                      )}
-                    </div>
-                  </section>
-                ))}
-
-                <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-[11px] sm:text-xs text-emerald-900 font-semibold">
-                  {consentLanguage === 'Hindi'
-                    ? 'आपने घोषणा के अंत तक पढ़ लिया है। अब नीचे दोनों अनिवार्य सहमति चुनकर आगे बढ़ें।'
-                    : 'You have reached the end of the declaration. Please accept both mandatory consents below to continue.'}
-                </div>
-              </div>
-            </div>
-
-            <div className="akbs-registration-consent-actions px-4 sm:px-5 py-4 border-t border-slate-200 bg-slate-50 space-y-3">
-              {!consentScrolledToEnd && (
-                <div className="text-[10px] sm:text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                  {CUSTOMER_CONSENT_CONTENT[consentLanguage].scrollHint}
-                </div>
-              )}
-
-              <label className={`flex items-start gap-2.5 text-[11px] sm:text-xs ${
-                consentScrolledToEnd ? 'cursor-pointer text-slate-700' : 'cursor-not-allowed text-slate-400'
-              }`}>
-                <input
-                  type="checkbox"
-                  disabled={!consentScrolledToEnd}
-                  checked={consentTermsAccepted}
-                  onChange={(e) => setConsentTermsAccepted(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded text-[#0b2818] focus:ring-emerald-500"
-                />
-                <span className="font-semibold leading-relaxed">{CUSTOMER_CONSENT_CONTENT[consentLanguage].termsConsent}</span>
-              </label>
-
-              <label className={`flex items-start gap-2.5 text-[11px] sm:text-xs ${
-                consentScrolledToEnd ? 'cursor-pointer text-slate-700' : 'cursor-not-allowed text-slate-400'
-              }`}>
-                <input
-                  type="checkbox"
-                  disabled={!consentScrolledToEnd}
-                  checked={consentContactAccepted}
-                  onChange={(e) => setConsentContactAccepted(e.target.checked)}
-                  className="w-4 h-4 mt-0.5 rounded text-[#0b2818] focus:ring-emerald-500"
-                />
-                <span className="font-semibold leading-relaxed">{CUSTOMER_CONSENT_CONTENT[consentLanguage].contactConsent}</span>
-              </label>
-
-              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-500">
-                <Lock className="w-3.5 h-3.5 text-emerald-600" />
-                <span>{CUSTOMER_CONSENT_CONTENT[consentLanguage].secureText}</span>
-              </div>
-
-              {submitError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{submitError}</p>}
-              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsConsentModalOpen(false)}
-                  className="h-10 px-5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700"
-                >
-                  {CUSTOMER_CONSENT_CONTENT[consentLanguage].cancelButton}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSubmitApplication()}
-                  disabled={submitting || !consentScrolledToEnd || !consentTermsAccepted || !consentContactAccepted}
-                  className="h-10 px-5 rounded-xl bg-[#0b2818] hover:bg-[#123e27] disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-black flex items-center justify-center gap-2"
-                >
-                  <span>{submitting ? 'Submitting application…' : (consentLanguage === 'Hindi' ? 'शर्तें स्वीकार करें एवं आवेदन जमा करें' : 'Accept Terms & Submit Application')}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <RegistrationConsentDialog
+          key={consentLanguage}
+          language={consentLanguage}
+          content={CUSTOMER_CONSENT_CONTENT[consentLanguage]}
+          version={CUSTOMER_CONSENT_VERSION}
+          onLanguageChange={(language) => {
+            setConsentLanguage(language);
+            setConsentTermsAccepted(false);
+            setConsentContactAccepted(false);
+            setConsentScrolledToEnd(false);
+          }}
+          onReadComplete={setConsentScrolledToEnd}
+          termsAccepted={consentTermsAccepted}
+          contactAccepted={consentContactAccepted}
+          onTermsChange={setConsentTermsAccepted}
+          onContactChange={setConsentContactAccepted}
+          onClose={() => setIsConsentModalOpen(false)}
+          onSubmit={() => void handleSubmitApplication()}
+          submitting={submitting}
+          error={submitError}
+        />
       )}
 
       {/* ========================================================================= */}

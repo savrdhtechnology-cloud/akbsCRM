@@ -3,6 +3,7 @@ import {afterEach,beforeEach,expect,test,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {PortalAccess,usePortal} from '../src/components/PortalAccess';
 import {ApplicationProgressTimeline} from '../src/components/ApplicationProgressTimeline';
+import {RegistrationConsentDialog} from '../src/components/RegistrationConsentDialog';
 import type {ProgressStage} from '../src/lib/applicationProgress';
 let authenticated=false,enrolled=true,failEnrollment=false;let calls:any[]=[];
 const snap=()=>({enrolled,profile:{name:'Test Farmer',email:'test@example.invalid'},applications:[]});
@@ -54,4 +55,41 @@ test('mobile compact registration progress preserves stage navigation and locked
  fireEvent.click(screen.getByRole('button',{name:'Basic Details: 100% completed'}));
  expect(onStageClick).toHaveBeenCalledWith(stages[0]);
  expect(screen.getByRole('button',{name:'Save & Continue Later'})).toBeTruthy();
+});
+
+test('paged declaration requires reading every part and both explicit consents',()=>{
+ const readComplete=vi.fn(), submit=vi.fn();
+ const content={
+   title:'Declaration',intro:'Read all sections',cancelButton:'Cancel',secureText:'Secure',
+   termsConsent:'Accept declaration',contactConsent:'Accept contact',
+   sections:Array.from({length:5},(_,i)=>({title:`Section ${i+1}`,paragraphs:['Full original content']}))
+ };
+ function Harness(){
+   const [terms,setTerms]=React.useState(false),[contact,setContact]=React.useState(false);
+   return <RegistrationConsentDialog language="English" content={content} version="v1" onLanguageChange={()=>{}} onReadComplete={readComplete} termsAccepted={terms} contactAccepted={contact} onTermsChange={setTerms} onContactChange={setContact} onClose={()=>{}} onSubmit={submit} submitting={false}/>;
+ }
+ render(<Harness/>);
+ const reader=screen.getByLabelText('Declaration reading area') as HTMLDivElement;
+ Object.defineProperties(reader,{clientHeight:{configurable:true,value:100},scrollHeight:{configurable:true,value:400}});
+ const next=screen.getByRole('button',{name:'Next part'}) as HTMLButtonElement;
+ expect(next.disabled).toBe(true);
+ expect(screen.queryByText('Section 5')).toBeNull();
+ fireEvent.scroll(reader,{target:{scrollTop:300}});
+ expect(next.disabled).toBe(false);
+ fireEvent.click(next);
+ expect(screen.getByText('Section 5')).toBeTruthy();
+ expect(screen.queryByText('Section 1')).toBeNull();
+ const confirm=screen.getByRole('button',{name:'Continue to consent'}) as HTMLButtonElement;
+ expect(confirm.disabled).toBe(true);
+ fireEvent.scroll(reader,{target:{scrollTop:300}});
+ fireEvent.click(confirm);
+ expect(readComplete).toHaveBeenLastCalledWith(true);
+ const submitButton=screen.getByRole('button',{name:'Accept Terms & Submit Application'}) as HTMLButtonElement;
+ expect(submitButton.disabled).toBe(true);
+ fireEvent.click(screen.getByRole('checkbox',{name:'Accept declaration'}));
+ expect(submitButton.disabled).toBe(true);
+ fireEvent.click(screen.getByRole('checkbox',{name:'Accept contact'}));
+ expect(submitButton.disabled).toBe(false);
+ fireEvent.click(submitButton);
+ expect(submit).toHaveBeenCalledTimes(1);
 });

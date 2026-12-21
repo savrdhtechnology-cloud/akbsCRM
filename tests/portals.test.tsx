@@ -93,3 +93,11 @@ test('paged declaration requires reading every part and both explicit consents',
  fireEvent.click(submitButton);
  expect(submit).toHaveBeenCalledTimes(1);
 });
+
+test('progress ring percentage is centered vector text and cannot wrap inside the circle',()=>{
+ const stages:ProgressStage[]=[{id:'basic',title:'Basic Details',percentage:75,status:'in_progress'},{id:'review',title:'Review & Submit',percentage:100,status:'in_progress'}];
+ const {container}=render(<ApplicationProgressTimeline stages={stages} orientation="vertical" compactOnMobile activeStageId="basic"/>);
+ const labels=Array.from(container.querySelectorAll('.akbs-progress-ring-value text'));
+ expect(labels.map(label=>label.textContent)).toEqual(['75%','100%']);
+ for(const label of labels){expect(label.getAttribute('text-anchor')).toBe('middle');expect(label.getAttribute('x')).toBe('16');expect(label.getAttribute('y')).toBe('16');}
+});

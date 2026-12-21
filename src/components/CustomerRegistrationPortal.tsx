@@ -42,6 +42,7 @@ import { PortalAccess, usePortal } from './PortalAccess';
 import { STAGES } from '../lib/leadAdapter';
 import { ApplicationProgressTimeline } from './ApplicationProgressTimeline';
 import { customerApplicationProgress } from '../lib/applicationProgress';
+import './customer-registration-responsive.css';
 
 interface CustomerRegistrationPortalProps {
   onRegisterCustomer?: (newLead: Partial<Lead>) => void;
@@ -300,6 +301,8 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [maxUnlockedStep, setMaxUnlockedStep] = useState<number>(1);
   const [stepMessage, setStepMessage] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const registrationFormRef = useRef<HTMLDivElement>(null);
   const [activeSideMenu, setActiveSideMenu] = useState<
     'registration' | 'track' | 'projects' | 'loan' | 'stories' | 'contact'
   >('registration');
@@ -473,6 +476,15 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
     return true;
   };
 
+  const scrollToRegistrationStep = () => {
+    const behavior = document.documentElement.dataset.akbsMotion === 'off' || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'auto' : 'smooth';
+    if (window.matchMedia?.('(max-width: 1279px)')?.matches) {
+      requestAnimationFrame(() => registrationFormRef.current?.scrollIntoView?.({ block: 'start', behavior }));
+    } else {
+      registrationFormRef.current?.scrollIntoView?.({ block: 'nearest', behavior });
+    }
+  };
+
   const handleNextStep = () => {
     const validationMessage = validateStep(currentStep);
     if (validationMessage) {
@@ -484,14 +496,14 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
       const nextStep = currentStep + 1;
       setMaxUnlockedStep(prev => Math.max(prev, nextStep));
       setCurrentStep(nextStep);
-      window.scrollTo({ top: 120, behavior: 'smooth' });
+      scrollToRegistrationStep();
     }
   };
 
   const handlePrevStep = () => {
     if (currentStep > 1) {
       setCurrentStep(prev => prev - 1);
-      window.scrollTo({ top: 120, behavior: 'smooth' });
+      scrollToRegistrationStep();
     }
   };
 
@@ -932,12 +944,12 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
   if (!draftRestored) return <div className="p-8 text-center text-slate-700"><p role={draftRestoreError ? 'alert' : 'status'}>{draftRestoreError || 'Loading your saved application…'}</p>{draftRestoreError && <button className="mt-4 rounded-xl bg-emerald-900 px-5 py-3 text-white" onClick={() => window.location.reload()}>Retry loading application</button>}</div>;
 
   return (
-    <div className="min-h-screen bg-[#edf2f0] flex flex-col text-slate-800 font-sans">
+    <div data-registration-active={viewMode === 'wizard' && activeSideMenu === 'registration' && !isSubmitted && registrationMode === 'form'} className="akbs-customer-registration min-h-screen bg-[#edf2f0] flex flex-col text-slate-800 font-sans">
       {/* Top Banner exactly matching the reference poster top banner */}
       <header className="bg-[#0b2818] text-white shadow-md border-b border-[#123e27]">
-        <div className="max-w-[1560px] mx-auto px-4 py-3 sm:py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="akbs-registration-header max-w-[1560px] mx-auto px-4 py-3 sm:py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Left: AKBS Poultry Farming Logo & Brand (Matching Uploaded Screenshot 3 Exactly) */}
-          <div className="flex items-center gap-3.5">
+          <div className="akbs-registration-brand flex items-center gap-3.5">
             <div className="relative w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-white flex items-center justify-center shadow-lg shrink-0 border-[3px] border-[#00C853] p-0.5 overflow-hidden ring-2 ring-emerald-500/30">
               <img
                 src={akbsLogoImg}
@@ -959,7 +971,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
           </div>
 
           {/* Center Title & Subtitle with Premium Font */}
-          <div className="text-center">
+          <div className="akbs-registration-title text-center">
             <h1 className="text-xl sm:text-2xl lg:text-[26px] font-['Outfit',sans-serif] font-black text-white tracking-wide drop-shadow-sm">
               Customer Registration Portal
             </h1>
@@ -969,7 +981,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
           </div>
 
           {/* Right: 4 Badges + Golden cursive script */}
-          <div className="flex items-center gap-3">
+          <div className="akbs-registration-account flex items-center gap-3">
             <button
               onClick={() => { setActiveSideMenu('registration'); setRegistrationMode(portal.applications.length ? 'gate' : 'form'); setIsSubmitted(false); }}
               className="px-3 py-2 rounded-lg border border-emerald-500/40 bg-white/5 hover:bg-white/10 text-[11px] font-bold text-emerald-100 whitespace-nowrap"
@@ -985,7 +997,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
               <LogOut className="w-3.5 h-3.5" />
               Logout
             </button>
-            <div className="hidden xl:grid grid-cols-4 gap-3 text-center">
+            <div className="akbs-registration-header-extra hidden xl:grid grid-cols-4 gap-3 text-center">
               <div className="flex flex-col items-center">
                 <div className="w-6 h-6 rounded-full border border-emerald-400 flex items-center justify-center text-emerald-300 mb-0.5">
                   <Check className="w-3.5 h-3.5" />
@@ -1021,7 +1033,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
             </div>
 
             {/* Golden script text */}
-            <div className="hidden lg:block pl-2 border-l border-emerald-700/50">
+            <div className="akbs-registration-header-extra hidden lg:block pl-2 border-l border-emerald-700/50">
               <div className="font-serif italic text-amber-300 text-lg leading-tight drop-shadow font-normal text-right">
                 Grow Poultry
               </div>
@@ -1654,12 +1666,12 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
       {/* MODE 2: INTERACTIVE STEP-BY-STEP FORM (Full size high-fidelity UI) */}
       {/* ========================================================================= */}
       {viewMode === 'wizard' && (
-        <div className={`flex-1 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 items-start ${activeSideMenu === 'track' ? 'p-2 sm:p-3 lg:p-3 gap-3' : 'p-3 sm:p-4 lg:p-6 gap-5'}`}>
+        <div className={`akbs-registration-layout flex-1 max-w-[1440px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 items-start ${activeSideMenu === 'track' ? 'p-2 sm:p-3 lg:p-3 gap-3' : 'p-3 sm:p-4 lg:p-6 gap-5'}`}>
           {/* Left Sidebar Menu & Visual Card */}
-          <aside className={`lg:col-span-3 ${activeSideMenu === 'track' ? 'space-y-2 lg:sticky lg:top-3' : 'space-y-4'}`}>
+          <aside className={`akbs-registration-sidebar lg:col-span-3 ${activeSideMenu === 'track' ? 'space-y-2 lg:sticky lg:top-3' : 'space-y-4'}`}>
             <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-              <div className="p-3 bg-[#0b2818] text-white border-b border-[#123e27] flex items-center justify-between">
-                <div>
+              <div className="akbs-registration-menu-head p-3 bg-[#0b2818] text-white border-b border-[#123e27] flex items-center justify-between">
+                <div className="akbs-registration-menu-label">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
                     Farmer Portal
                   </div>
@@ -1667,12 +1679,16 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                     AKBS Services
                   </div>
                 </div>
+                <button type="button" className="akbs-registration-menu-toggle" aria-expanded={mobileMenuOpen} aria-controls="akbs-registration-services" onClick={() => setMobileMenuOpen(open => !open)}>
+                  <Grid className="w-4 h-4" aria-hidden="true" /> Services <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </button>
                 <span className="text-xs bg-emerald-700/80 text-white font-mono px-2 py-0.5 rounded">
                   Step {currentStep}/6
                 </span>
+                <a className="akbs-registration-mobile-help" href="tel:+919893345906" aria-label="Call expert technical helpline"><Phone className="w-4 h-4" /> Help</a>
               </div>
 
-              <nav className="p-2 space-y-1 text-xs font-medium">
+              <nav id="akbs-registration-services" onClick={() => setMobileMenuOpen(false)} className={`akbs-registration-services ${mobileMenuOpen ? 'is-open' : ''} p-2 space-y-1 text-xs font-medium`}>
                 <button
                   onClick={openRegistrationArea}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-left ${
@@ -1772,12 +1788,12 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
             </div>
 
             {/* Left Context-Sensitive Image matching active step in mockup */}
-            <div className={activeSideMenu === 'track' ? 'hidden xl:block' : ''}>
-              {renderSidebarImage(currentStep)}
+            <div className={`akbs-registration-visual ${activeSideMenu === 'track' ? 'hidden xl:block' : ''}`}>
+              <div key={currentStep} className="akbs-registration-step-visual">{renderSidebarImage(currentStep)}</div>
             </div>
 
             {/* Quick Helpline Box */}
-            <div className={`${activeSideMenu === 'track' ? 'hidden 2xl:block' : 'block'} bg-emerald-50 rounded-2xl p-3.5 border border-emerald-200/80 text-xs text-slate-700 space-y-1.5`}>
+            <div className={`akbs-registration-helpline ${activeSideMenu === 'track' ? 'hidden 2xl:block' : 'block'} bg-emerald-50 rounded-2xl p-3.5 border border-emerald-200/80 text-xs text-slate-700 space-y-1.5`}>
               <div className="flex items-center gap-2 font-bold text-emerald-950">
                 <Headphones className="w-4 h-4 text-emerald-700" />
                 <span>Expert Technical Helpline</span>
@@ -1792,7 +1808,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
           </aside>
 
           {/* Right Main Content Card */}
-          <main className={`lg:col-span-9 bg-white rounded-2xl border border-slate-200/90 shadow-sm ${activeSideMenu === 'track' ? 'p-3 sm:p-4 lg:p-4' : 'p-4 sm:p-6 lg:p-7'}`}>
+          <main className={`akbs-registration-main lg:col-span-9 bg-white rounded-2xl border border-slate-200/90 shadow-sm ${activeSideMenu === 'track' ? 'p-3 sm:p-4 lg:p-4' : 'p-4 sm:p-6 lg:p-7'}`}>
             {/* If Sub-view: Track Application */}
             {activeSideMenu === 'track' && (
               <div className="space-y-3">
@@ -2057,9 +2073,9 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
             {/* If Main View: Registration Form */}
             {activeSideMenu === 'registration' && !isSubmitted && registrationMode === 'form' && (
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
+              <div ref={registrationFormRef} className="akbs-registration-form grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
                 {/* Form Top Header */}
-                <div className="lg:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
+                <div className="akbs-registration-form-head lg:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
                   <div>
                     <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                       Customer Registration
@@ -2096,12 +2112,13 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                   </div>
                 )}
 
-                <div className="order-2 lg:order-none lg:col-start-2 lg:row-start-2 lg:sticky lg:top-5">
+                <div className="akbs-registration-progress order-2 lg:order-none lg:col-start-2 lg:row-start-2 lg:sticky lg:top-5 min-w-0">
                 <ApplicationProgressTimeline
                   title="Your Application Progress"
                   subtitle="Complete all required details step by step."
                   stages={applicationProgressStages}
                   orientation="vertical"
+                  compactOnMobile
                   activeStageId={activeProgressStageId}
                   onStageClick={(stage) => {
                     const targetIndex = applicationProgressStages.findIndex(item => item.id === stage.id);
@@ -2109,10 +2126,10 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                     if (targetStep < 1 || !canOpenStep(targetStep)) return;
                     setStepMessage('');
                     setCurrentStep(targetStep);
-                    window.scrollTo({ top: 120, behavior: 'smooth' });
+                    scrollToRegistrationStep();
                   }}
                   footer={
-                    <div className="px-4 sm:px-5 pb-4 sm:pb-5 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                    <div className="akbs-registration-save px-4 sm:px-5 pb-4 sm:pb-5 flex flex-wrap items-center justify-between gap-2 text-[10px]">
                       <span className="text-slate-400">
                         {draftSaving ? 'Saving progress…' : draftSavedAt ? `Saved · ${draftSavedAt}` : 'Progress saves automatically'}
                       </span>
@@ -2137,12 +2154,12 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                 />
                 </div>
 
-                <div className="order-1 lg:order-none lg:col-start-1 lg:row-start-2 min-w-0 space-y-6">
+                <div className="akbs-registration-fields order-1 lg:order-none lg:col-start-1 lg:row-start-2 min-w-0 space-y-6">
                 {/* FORM SECTIONS ACCORDING TO STEP */}
 
                 {/* STEP 1: Basic Details */}
                 {currentStep === 1 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         1. Basic Details
@@ -2258,7 +2275,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 2: Project Details */}
                 {currentStep === 2 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         2. Project Details
@@ -2406,7 +2423,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 3: Land Details */}
                 {currentStep === 3 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         3. Land Details
@@ -2544,7 +2561,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 4: Financial Details */}
                 {currentStep === 4 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         4. Financial Details
@@ -2664,7 +2681,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 5: Experience & Support */}
                 {currentStep === 5 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100">
                       <h3 className="text-base font-bold text-slate-900">
                         5. Experience & Support
@@ -2768,7 +2785,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
                 {/* STEP 6: Review & Submit */}
                 {currentStep === 6 && (
-                  <div className="space-y-5 animate-in fade-in duration-200">
+                  <div className="akbs-registration-step space-y-5 animate-in fade-in duration-200">
                     <div className="pb-2 border-b border-slate-100 flex items-center justify-between">
                       <div>
                         <h3 className="text-base font-bold text-slate-900">
@@ -2779,7 +2796,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                         </p>
                       </div>
                       <button
-                        onClick={() => setCurrentStep(1)}
+                        onClick={() => { setCurrentStep(1); scrollToRegistrationStep(); }}
                         className="text-xs font-bold text-emerald-800 hover:underline flex items-center gap-1"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
@@ -2794,14 +2811,14 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                         <div className="flex items-center justify-between pb-2 border-b border-slate-200 font-bold text-slate-900">
                           <span>Your Details</span>
                           <button
-                            onClick={() => setCurrentStep(1)}
+                            onClick={() => { setCurrentStep(1); scrollToRegistrationStep(); }}
                             className="text-emerald-800 flex items-center gap-1 font-semibold text-[11px]"
                           >
                             <Edit3 className="w-3 h-3" /> Edit
                           </button>
                         </div>
 
-                        <div className="space-y-1.5 text-slate-700">
+                        <div className="akbs-registration-review space-y-1.5 text-slate-700">
                           <div className="flex justify-between">
                             <span className="text-slate-400">Name:</span>
                             <span className="font-bold text-slate-900">{formData.fullName}</span>
@@ -2887,7 +2904,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                 )}
 
                 {/* Bottom Navigation Buttons (Back / Save & Next) */}
-                <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                <div className="akbs-registration-actions flex items-center justify-between pt-4 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={handlePrevStep}
@@ -3034,7 +3051,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
       )}
 
       {isFeeReviewOpen && (
-        <div className="fixed inset-0 z-[105] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div className="akbs-registration-payment fixed inset-0 z-[105] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
           <div className="w-full max-w-3xl max-h-[94vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-200">
             <div className="px-5 sm:px-6 py-4 bg-[#0b2818] text-white flex items-center justify-between gap-3">
               <div>
@@ -3155,7 +3172,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
       )}
 
       {isConsentModalOpen && (
-        <div className="fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div className="akbs-registration-consent fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
           <div className="w-full max-w-3xl max-h-[94vh] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
             <div className="px-4 sm:px-5 py-3.5 bg-[#0b2818] text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -3200,7 +3217,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
 
             <div
               onScroll={handleConsentScroll}
-              className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 bg-white"
+              className="akbs-registration-consent-body flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 bg-white"
             >
               <div className="max-w-2xl mx-auto space-y-5">
                 {CUSTOMER_CONSENT_CONTENT[consentLanguage].sections.map((section) => (
@@ -3229,7 +3246,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
               </div>
             </div>
 
-            <div className="px-4 sm:px-5 py-4 border-t border-slate-200 bg-slate-50 space-y-3">
+            <div className="akbs-registration-consent-actions px-4 sm:px-5 py-4 border-t border-slate-200 bg-slate-50 space-y-3">
               {!consentScrolledToEnd && (
                 <div className="text-[10px] sm:text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
                   {CUSTOMER_CONSENT_CONTENT[consentLanguage].scrollHint}
@@ -3294,7 +3311,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
       {/* ========================================================================= */}
       {/* BOTTOM BANNER (Matching Screenshot 2 with Premium Fonts & Golden CTA) */}
       {/* ========================================================================= */}
-      <footer className="mt-auto bg-[#071911] text-white border-t border-[#143e27] py-4 px-4 sm:px-6">
+      <footer className="akbs-registration-footer mt-auto bg-[#071911] text-white border-t border-[#143e27] py-4 px-4 sm:px-6">
         <div className="max-w-[1560px] mx-auto flex flex-col lg:flex-row items-center justify-between gap-5">
           {/* Left 4 Stats with Premium Outfit Typography */}
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-6 sm:gap-8 text-center sm:text-left">

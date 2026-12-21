@@ -1,0 +1,261 @@
+/* Customer registration only: preserve the desktop workflow and shared portal theme. */
+.akbs-registration-menu-toggle,
+.akbs-registration-mobile-help,
+.akbs-progress-mobile-current { display: none; }
+
+@media (max-width: 1023px) {
+  .akbs-customer-registration { min-width: 0; min-height: 100dvh; }
+  .akbs-registration-header {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    gap: 6px 8px; padding: 9px 12px;
+  }
+  .akbs-registration-brand { gap: 7px; min-width: 0; }
+  .akbs-registration-brand > div:first-child { width: 34px; height: 34px; }
+  .akbs-registration-brand > div:last-child { min-width: 0; }
+  .akbs-registration-brand > div:last-child > div:first-child { font-size: 16px; }
+  .akbs-registration-brand > div:last-child > div:nth-child(2) { font-size: 9px; margin-top: 3px; }
+  .akbs-registration-brand > div:last-child > div:nth-child(3) { display: none; }
+  .akbs-registration-title { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+  .akbs-registration-title h1 { font-size: 16px; line-height: 1.25; }
+  .akbs-registration-title p { display: none; }
+  .akbs-registration-account { grid-column: 2; grid-row: 1; gap: 5px; justify-content: end; }
+  .akbs-registration-account > button { min-height: 40px; font-size: 11px; padding: 6px 8px; }
+  .akbs-registration-account > button svg { display: none; }
+  .akbs-registration-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px; }
+  .akbs-registration-sidebar { min-width: 0; }
+  .akbs-registration-sidebar > :not(:first-child) { display: none; }
+  .akbs-registration-sidebar > :first-child { border-radius: 12px; }
+  .akbs-registration-menu-head { padding: 4px 9px; gap: 8px; }
+  .akbs-registration-menu-label { display: none; }
+  .akbs-registration-menu-toggle, .akbs-registration-mobile-help {
+    display: inline-flex; align-items: center; gap: 5px; min-height: 42px;
+    font-size: 13px; font-weight: 600; color: var(--akbs-text, #fff);
+  }
+  .akbs-registration-menu-toggle[aria-expanded="true"] svg:last-child { transform: rotate(90deg); }
+  .akbs-registration-mobile-help { margin-left: auto; text-decoration: none; }
+  .akbs-registration-services { display: none; }
+  .akbs-registration-services.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .akbs-registration-services > button {
+    margin: 0; padding: 6px; min-width: 0; min-height: 44px; gap: 6px; font-size: 12px;
+  }
+  .akbs-registration-services > button > div { flex-shrink: 0; }
+  .akbs-registration-services > button > span { overflow-wrap: anywhere; }
+  .akbs-registration-main { min-width: 0; padding: 10px; border-radius: 14px; }
+  .akbs-registration-form { grid-template-columns: minmax(0, 1fr); gap: 10px; scroll-margin-top: 8px; }
+  .akbs-registration-form > * { min-width: 0; }
+  .akbs-registration-form-head { display: none; } /* Portal title already appears above. */
+  .akbs-registration-progress { order: 1; }
+  .akbs-registration-fields { order: 2; }
+  .akbs-progress-mobile-compact { border-radius: 12px; box-shadow: none; }
+  .akbs-progress-mobile-compact .akbs-progress-header { padding: 8px 10px; }
+  .akbs-progress-mobile-compact .akbs-progress-header h3 { font-size: 12px; line-height: 1.25; }
+  .akbs-progress-mobile-compact .akbs-progress-desktop-subtitle { display: none; }
+  .akbs-progress-mobile-compact .akbs-progress-mobile-current { display: block; margin-top: 3px; }
+  .akbs-progress-mobile-compact .akbs-progress-header > div > div:last-child { padding: 4px 8px; }
+  .akbs-progress-mobile-compact .akbs-progress-header > div > div:last-child > div:last-child { font-size: 17px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-list { padding: 4px 8px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-list > div > .absolute { display: none; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-grid {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px;
+  }
+  .akbs-progress-mobile-compact .akbs-progress-stage {
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    margin: 0; padding: 3px 0; min-width: 0; min-height: 44px; border-radius: 8px;
+  }
+  .akbs-progress-mobile-compact .akbs-progress-stage-ring {
+    width: 28px; height: 28px; border-width: 2px;
+  }
+  .akbs-progress-mobile-compact .akbs-progress-stage-ring svg { width: 13px; height: 13px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description { display: block; flex: none; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :not(:first-child),
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :first-child > :last-child { display: none; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :first-child > :first-child { font-size: 10px; }
+  .akbs-progress-mobile-compact .akbs-progress-active-card { display: none; }
+  .akbs-registration-save { padding: 0 8px 5px; gap: 4px; font-size: 10px; }
+  .akbs-registration-save > span { flex: 1 1 100px; overflow-wrap: anywhere; }
+  .akbs-registration-save > button { min-height: 40px; height: auto; padding: 5px 8px; font-size: 11px; }
+  .akbs-registration-fields > div { margin-block: 0 10px; }
+  .akbs-registration-fields > div > :not(:last-child) { margin-bottom: 10px; }
+  .akbs-registration-fields h3 { font-size: 16px; line-height: 1.3; }
+  .akbs-registration-fields .grid { gap: 8px; }
+  .akbs-registration-fields .grid > * { min-width: 0; }
+  .akbs-registration-fields label { overflow-wrap: anywhere; }
+  .akbs-registration-fields label[class~="border"] { padding: 8px; min-height: 44px; gap: 6px; }
+  .akbs-registration-fields :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) {
+    min-width: 0; max-width: 100%; min-height: 42px; font-size: 16px;
+    scroll-margin-bottom: 76px;
+  }
+  .akbs-registration-fields input[type="file"] { max-width: 100%; }
+  .akbs-registration-fields label[class~="block"] { font-size: 13px; line-height: 1.35; }
+  .akbs-registration-fields input[type="radio"],
+  .akbs-registration-fields input[type="checkbox"] { flex-shrink: 0; }
+  .akbs-registration-actions {
+    position: sticky; bottom: 0; z-index: 5; margin: 0 -10px -10px !important;
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+    background: var(--akbs-panel, #fff); gap: 8px; box-shadow: 0 -5px 14px #0001;
+  }
+  .akbs-registration-actions > button { min-height: 44px; padding: 8px 14px; }
+  .akbs-registration-actions > button:last-child:not(:first-child) { flex: 1; justify-content: center; }
+  .akbs-registration-review > div { gap: 8px; align-items: start; }
+  .akbs-registration-review > div > :first-child { flex-shrink: 0; }
+  .akbs-registration-review > div > :last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+  .akbs-customer-registration[data-registration-active="true"] .akbs-registration-footer { display: none; }
+  .akbs-registration-consent, .akbs-registration-payment { padding: 6px; }
+  .akbs-registration-consent > div, .akbs-registration-payment > div { max-height: calc(100dvh - 12px); min-width: 0; }
+  .akbs-registration-consent-body { min-height: 60px; overscroll-behavior: contain; }
+  .akbs-registration-consent-actions { padding: 8px 10px; }
+  .akbs-registration-consent-actions > :not(:last-child) { margin-bottom: 6px; }
+  .akbs-registration-consent-actions > div:last-child { flex-direction: row; flex-wrap: wrap; }
+  .akbs-registration-consent-actions > div:last-child > button { height: auto; min-height: 44px; flex: 1 1 100px; padding: 5px 10px; }
+}
+@media (min-width: 380px) and (max-width: 1023px) {
+  /* Two compact choice tiles per row; long text fields remain full width. */
+  .akbs-registration-fields .grid[class~="sm:grid-cols-2"][class~="grid-cols-1"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .akbs-registration-header { padding-inline: 8px; }
+  .akbs-registration-brand > div:first-child { width: 30px; height: 30px; }
+  .akbs-registration-account > button { padding-inline: 5px; }
+}
+
+/* Shared type scale and responsive desktop workspace. No registration data changes. */
+.akbs-customer-registration { font-family: var(--font-ui, "Plus Jakarta Sans", system-ui, sans-serif); }
+.akbs-customer-registration :is(h1,h2,h3) { font-family: var(--font-display, "Plus Jakarta Sans", system-ui, sans-serif); font-weight: 700; letter-spacing: -.025em; }
+.akbs-registration-title p { font-family: var(--font-ui, system-ui, sans-serif); }
+.akbs-registration-fields .font-mono { font-family: var(--font-ui, system-ui, sans-serif) !important; font-variant-numeric: tabular-nums; }
+.akbs-registration-header-extra { display: none; }
+.akbs-registration-overall-track {
+  height: 3px; background: var(--akbs-line, #e2e8f0); border-radius: 99px;
+  overflow: hidden; margin-top: 8px;
+}
+.akbs-registration-overall-track > div {
+  height: 100%; background: var(--akbs-primary, #059669); border-radius: inherit;
+  transition: width .45s cubic-bezier(.2,.75,.3,1);
+}
+.akbs-customer-registration[data-registration-active="true"] .akbs-registration-footer { display: none; }
+.akbs-registration-step { animation: akbs-registration-enter .3s cubic-bezier(.2,.7,.3,1) both; }
+.akbs-registration-fields :is(button, input, select, textarea, label[class~="border"]) {
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.akbs-registration-fields :is(input, select, textarea):focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb,var(--akbs-gold,#059669) 20%,transparent); }
+.akbs-progress-mobile-compact .akbs-progress-stage[aria-current="step"] .akbs-progress-stage-ring { animation: akbs-registration-ring 2.8s ease-in-out infinite; }
+@keyframes akbs-registration-enter { from {opacity:.25;transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
+@keyframes akbs-registration-ring { 0%,100% {box-shadow:0 0 0 0 transparent} 50% {box-shadow:0 0 0 3px color-mix(in srgb,var(--akbs-gold,#059669) 24%,transparent)} }
+@media (prefers-reduced-motion: reduce) {
+  .akbs-customer-registration *, .akbs-customer-registration *::before, .akbs-customer-registration *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+html[data-akbs-motion="off"] .akbs-customer-registration .akbs-registration-step,
+html[data-akbs-motion="off"] .akbs-customer-registration .akbs-progress-stage-ring { animation: none !important; }
+
+@media (min-width: 1024px) {
+  .akbs-registration-header {
+    display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
+    padding: 10px 20px; gap: 12px; max-width: 1500px;
+  }
+  .akbs-registration-header .akbs-registration-title h1 { font-size: clamp(17px, 1.65vw, 23px); line-height: 1.2; }
+  .akbs-registration-header .akbs-registration-title p { font-size: 11px; line-height: 1.35; }
+  .akbs-registration-account { justify-content: end; gap: 7px; }
+  .akbs-registration-account > button { min-height: 36px; padding: 6px 9px; font-size: 12px; }
+  .akbs-registration-brand { gap: 8px; }
+  .akbs-registration-brand > div:first-child { width: 40px; height: 40px; }
+  .akbs-registration-brand > div:last-child > div:first-child { font-size: 20px; }
+  .akbs-registration-brand > div:last-child > div:nth-child(2) { font-size: 10px; margin-top: 3px; }
+  .akbs-registration-brand > div:last-child > div:nth-child(3) { display: none; }
+  .akbs-registration-layout {
+    grid-template-columns: minmax(185px, 225px) minmax(0, 1fr);
+    padding: 14px 18px; gap: 14px; width: 100%; max-width: 1500px;
+  }
+  .akbs-registration-sidebar, .akbs-registration-main { grid-column: auto; min-width: 0; }
+  .akbs-registration-sidebar > * { margin-block: 0 10px; }
+  .akbs-registration-menu-head { padding: 9px 10px; }
+  .akbs-registration-services { padding: 5px; }
+  .akbs-registration-services > button { min-height: 40px; padding: 6px 8px; gap: 8px; margin: 0; font-size: 13px; }
+  .akbs-registration-visual img { height: 108px; }
+  .akbs-registration-helpline { padding: 10px; }
+  .akbs-registration-main { padding: 16px; border-radius: 14px; }
+  .akbs-registration-form { grid-template-columns: minmax(0, 1fr) minmax(230px, 260px); gap: 12px; }
+  .akbs-registration-form-head { padding-bottom: 8px; }
+  .akbs-registration-form-head h2 { font-size: 19px; line-height: 1.25; }
+  .akbs-registration-form-head p { font-size: 12px; }
+  .akbs-registration-fields { min-width: 0; }
+  .akbs-registration-fields > div { margin-block: 0 12px; }
+  .akbs-registration-step > :not(:last-child) { margin-bottom: 12px; }
+  .akbs-registration-step h3 { font-size: 17px; line-height: 1.3; }
+  .akbs-registration-step > div:first-child { padding-bottom: 7px; }
+  .akbs-registration-step .grid { gap: 10px; }
+  .akbs-registration-step .grid > * { min-width: 0; }
+  .akbs-registration-step label[class~="block"] { font-size: 13px; line-height: 1.4; }
+  .akbs-registration-step label[class~="border"] { min-height: 40px; padding: 8px; gap: 7px; }
+  .akbs-registration-step :is(input:not([type="radio"]):not([type="checkbox"]),select,textarea) { min-width: 0; max-width: 100%; min-height: 38px; font-size: 13px; }
+  .akbs-registration-step input[type="file"] { max-width: 100%; }
+  .akbs-registration-step input[type="radio"], .akbs-registration-step input[type="checkbox"] { flex-shrink: 0; }
+  .akbs-registration-actions { padding-top: 9px; gap: 10px; }
+  .akbs-registration-actions > button { min-height: 40px; font-size: 13px; }
+  .akbs-progress-mobile-compact { border-radius: 12px; box-shadow: none; }
+  .akbs-progress-mobile-compact .akbs-progress-header { padding: 10px; }
+  .akbs-progress-mobile-compact .akbs-progress-header h3 { font-size: 13px; line-height: 1.25; }
+  .akbs-progress-mobile-compact .akbs-progress-desktop-subtitle { display: none; }
+  .akbs-progress-mobile-compact .akbs-progress-mobile-current { display: block; font-size: 11px; margin-top: 3px; }
+  .akbs-progress-mobile-compact .akbs-progress-header > div > div:last-child { padding: 5px 7px; }
+  .akbs-progress-mobile-compact .akbs-progress-header > div > div:last-child > div:last-child { font-size: 17px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-list { padding: 6px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-list > div > .absolute { left: 18px; top: 22px; bottom: 22px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-grid > :not(:last-child) { margin-bottom: 2px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage { padding: 5px; gap: 7px; min-height: 43px; border-radius: 8px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-ring { width: 28px; height: 28px; border-width: 2px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-ring svg { width: 14px; height: 14px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :first-child > :first-child { display: none; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :first-child { float: right; margin-left: 5px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :nth-child(2) { font-size: 12px; line-height: 1.3; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :last-child { font-size: 10px; padding-inline: 4px; margin-top: 2px; }
+  .akbs-progress-mobile-compact .akbs-progress-active-card { display: none; }
+  .akbs-registration-save { padding: 5px 9px 9px; font-size: 10px; gap: 5px; }
+  .akbs-registration-save > span { flex: 1 1 100%; }
+  .akbs-registration-save > button { min-height: 36px; height: auto; width: 100%; font-size: 12px; }
+  .akbs-registration-review > div { gap: 8px; }
+  .akbs-registration-review > div > :first-child { flex-shrink: 0; }
+  .akbs-registration-review > div > :last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .akbs-registration-form { grid-template-columns: minmax(0, 1fr); }
+  .akbs-registration-form-head { grid-column: 1; }
+  .akbs-registration-progress, .akbs-registration-fields { grid-column: 1; grid-row: auto; position: static; }
+  .akbs-registration-progress { order: 1; }
+  .akbs-registration-fields { order: 2; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-list > div > .absolute { display: none; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-grid { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 4px; }
+  .akbs-progress-mobile-compact .akbs-progress-stage { flex-direction: column; justify-content: center; text-align: center; gap: 3px; margin: 0; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description { flex: none; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :first-child { float: none; justify-content: center; margin: 0; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :nth-child(2) { font-size: 10px; overflow-wrap: anywhere; }
+  .akbs-progress-mobile-compact .akbs-progress-stage-description > :last-child { display: none; }
+  .akbs-registration-save > span { flex: 1 1 auto; }
+  .akbs-registration-save > button { width: auto; }
+}
+@media (min-width: 1024px) and (max-height: 750px) {
+  .akbs-registration-visual { display: none; }
+}
+
+/* Motion on every step, image change, choice selection and action; no layout shifts. */
+.akbs-registration-step > :nth-child(2),
+.akbs-registration-step > :nth-child(3),
+.akbs-registration-step > :nth-child(4),
+.akbs-registration-step > :nth-child(5),
+.akbs-registration-step > :nth-child(6) { animation: akbs-registration-field-in .28s ease-out both; }
+.akbs-registration-step > :nth-child(3) { animation-delay: 25ms; }
+.akbs-registration-step > :nth-child(4) { animation-delay: 50ms; }
+.akbs-registration-step > :nth-child(5), .akbs-registration-step > :nth-child(6) { animation-delay: 75ms; }
+.akbs-registration-step-visual { animation: akbs-registration-image-in .35s ease-out both; }
+.akbs-registration-services.is-open { animation: akbs-registration-field-in .2s ease-out both; }
+.akbs-registration-actions button { transition: filter .18s ease, transform .16s ease, box-shadow .18s ease; }
+@media (hover: hover) {
+  .akbs-registration-actions button:not(:disabled):hover { filter: brightness(1.12); box-shadow: 0 4px 12px #0002; }
+}
+.akbs-registration-actions button:not(:disabled):active { transform: scale(.98); }
+.akbs-registration-step label[class~="border"]:has(input:checked) { box-shadow: inset 0 0 0 1px var(--akbs-gold, #059669); }
+@keyframes akbs-registration-field-in { from {opacity:.5;transform:translateY(4px)} to {opacity:1;transform:translateY(0)} }
+@keyframes akbs-registration-image-in { from {opacity:.4} to {opacity:1} }
+@media (prefers-reduced-motion: reduce) {
+  .akbs-registration-actions button:not(:disabled):active { transform: none; }
+}
+html[data-akbs-motion="off"] .akbs-registration-actions button:not(:disabled):active { transform: none; }

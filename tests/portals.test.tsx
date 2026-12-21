@@ -2,6 +2,8 @@ import React from 'react';
 import {afterEach,beforeEach,expect,test,vi} from 'vitest';
 import {cleanup,fireEvent,render,screen} from '@testing-library/react';
 import {PortalAccess,usePortal} from '../src/components/PortalAccess';
+import {ApplicationProgressTimeline} from '../src/components/ApplicationProgressTimeline';
+import type {ProgressStage} from '../src/lib/applicationProgress';
 let authenticated=false,enrolled=true,failEnrollment=false;let calls:any[]=[];
 const snap=()=>({enrolled,profile:{name:'Test Farmer',email:'test@example.invalid'},applications:[]});
 beforeEach(()=>{sessionStorage.clear();localStorage.clear();authenticated=false;enrolled=true;failEnrollment=false;calls=[];vi.stubGlobal('fetch',vi.fn(async(_url,o)=>{const b=JSON.parse(o.body);calls.push(b);let data:any={},status=200;
@@ -35,4 +37,21 @@ test.each(['customer','partner'] as const)('%s uses canonical public website nav
  await screen.findByRole('heading',{name:'Welcome back'});
  expect(screen.getByRole('link',{name:'Back to website'}).getAttribute('href')).toBe('https://www.akbspoultry.com/');
  expect(screen.getByRole('link',{name:'Send an inquiry'}).getAttribute('href')).toBe('https://www.akbspoultry.com/#contact');
+});
+
+test('mobile compact registration progress preserves stage navigation and locked states',()=>{
+ const stages:ProgressStage[]=[
+   {id:'basic',title:'Basic Details',percentage:100,status:'completed'},
+   {id:'project',title:'Project Details',percentage:50,status:'in_progress'},
+   {id:'land',title:'Land Details',percentage:0,status:'locked'},
+ ];
+ const onStageClick=vi.fn();
+ const {container}=render(<ApplicationProgressTimeline stages={stages} activeStageId="project" orientation="vertical" compactOnMobile onStageClick={onStageClick} footer={<button>Save & Continue Later</button>}/>);
+ expect(container.querySelector('.akbs-progress-mobile-compact')).not.toBeNull();
+ expect(screen.getByText('Step 2/3 · Project Details')).toBeTruthy();
+ expect(screen.getByRole('button',{name:'Project Details: 50% in progress'}).getAttribute('aria-current')).toBe('step');
+ expect((screen.getByRole('button',{name:'Land Details: 0% locked'}) as HTMLButtonElement).disabled).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'Basic Details: 100% completed'}));
+ expect(onStageClick).toHaveBeenCalledWith(stages[0]);
+ expect(screen.getByRole('button',{name:'Save & Continue Later'})).toBeTruthy();
 });

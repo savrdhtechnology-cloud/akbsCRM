@@ -47,7 +47,7 @@ function ProgressRing({ stage, size = 64, delay = 0 }: { stage: ProgressStage; s
         {stage.status === 'completed' ? <Check className="w-6 h-6 text-emerald-700" /> :
          stage.status === 'locked' ? <Lock className="w-5 h-5 text-slate-400" /> :
          stage.status === 'action_required' ? <AlertTriangle className="w-5 h-5 text-amber-600" /> :
-         <span className="text-[13px] font-black text-slate-800">{stage.percentage}%</span>}
+         <span className="whitespace-nowrap text-[13px] leading-none font-black text-slate-800">{stage.percentage}%</span>}
       </div>
     </div>
   );
@@ -111,7 +111,7 @@ export const ApplicationProgressTimeline: React.FC<Props> = ({
                       {stage.status === 'completed' ? <Check className="w-5 h-5 text-emerald-700" /> :
                        stage.status === 'locked' ? <Lock className="w-4 h-4 text-slate-400" /> :
                        stage.status === 'action_required' ? <AlertTriangle className="w-4 h-4 text-amber-600" /> :
-                       <span className="text-[10px] font-black text-slate-700">{stage.percentage}%</span>}
+                       <svg className="akbs-progress-ring-value" viewBox="0 0 32 32" aria-hidden="true"><text x="16" y="16" dominantBaseline="central" textAnchor="middle" fontSize={stage.percentage >= 100 ? 9 : 11} fontWeight="700" fill="currentColor">{stage.percentage}%</text></svg>}
                     </div>
                     <div className="akbs-progress-stage-description min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">

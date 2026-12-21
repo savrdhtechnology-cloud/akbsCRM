@@ -321,6 +321,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
   const [consentScrolledToEnd, setConsentScrolledToEnd] = useState(false);
   const [isFeeReviewOpen, setIsFeeReviewOpen] = useState(false);
   const [checkoutEnabled, setCheckoutEnabled] = useState(false);
+  const [onlineQuote,setOnlineQuote]=useState<{basePaise:number;gstPaise:number;gstPercent:number;totalPaise:number}|null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
   const [onlineFeeAccepted, setOnlineFeeAccepted] = useState(false);
@@ -328,7 +329,7 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
   useEffect(() => {
     if (!isFeeReviewOpen) { setCheckoutError(''); setOnlineFeeAccepted(false); setOnlineDeclarationAccepted(false); return; }
     let active = true;
-    portal.getCheckoutAvailability().then(result => { if (active) setCheckoutEnabled(result.enabled === true); }).catch(() => { if (active) setCheckoutEnabled(false); });
+    portal.getCheckoutAvailability().then(result => { if (active) {setOnlineQuote(result.enabled && typeof result.totalPaise==="number" && typeof result.basePaise==="number" && typeof result.gstPaise==="number" && typeof result.gstPercent==="number" ? {basePaise:result.basePaise,gstPaise:result.gstPaise,gstPercent:result.gstPercent,totalPaise:result.totalPaise} : null);setCheckoutEnabled(result.enabled === true);} }).catch(() => { if (active) setCheckoutEnabled(false); });
     return () => { active = false; };
   }, [isFeeReviewOpen]);
   const [paymentPanel, setPaymentPanel] = useState<'details' | 'proof'>('details');
@@ -3124,10 +3125,11 @@ const CustomerApplication: React.FC<CustomerRegistrationPortalProps> = ({
                 )}
               </div>
 
-              {checkoutEnabled && <div className="akbs-online-checkout">
+              {checkoutEnabled && onlineQuote && <div className="akbs-online-checkout">
                 <h3><ShieldCheck className="w-5 h-5" /> Savrdh Pay checkout</h3>
+                <div className="grid gap-1 text-sm"><div>Service fee: ₹{(onlineQuote.basePaise/100).toLocaleString("en-IN",{minimumFractionDigits:2})}</div><div>GST ({onlineQuote.gstPercent}% exclusive): ₹{(onlineQuote.gstPaise/100).toLocaleString("en-IN",{minimumFractionDigits:2})}</div><strong>Total online payment: ₹{(onlineQuote.totalPaise/100).toLocaleString("en-IN",{minimumFractionDigits:2})}</strong></div>
                 <p>Continue to the official hosted checkout. Payment is verified separately. If you have already paid, reopen the same checkout to see its status. Do not pay twice.</p>
-                <label><input type="checkbox" checked={onlineFeeAccepted} onChange={e=>setOnlineFeeAccepted(e.target.checked)} /><span>I understand the initial fee and later stage-wise professional charges.</span></label>
+                <label><input type="checkbox" checked={onlineFeeAccepted} onChange={e=>setOnlineFeeAccepted(e.target.checked)} /><span>I understand the online total including GST and later stage-wise professional charges.</span></label>
                 <label><input type="checkbox" checked={onlineDeclarationAccepted} onChange={e=>setOnlineDeclarationAccepted(e.target.checked)} /><span>I will pay only through the official company payment channel.</span></label>
                 <button type="button" disabled={checkoutBusy||!onlineFeeAccepted||!onlineDeclarationAccepted} onClick={handleOnlineCheckout}>{checkoutBusy?'Opening checkout…':'Open Savrdh Pay checkout'} <ArrowRight className="w-4 h-4" /></button>
                 {checkoutError && <p role="alert">{checkoutError}</p>}

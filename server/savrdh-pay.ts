@@ -39,9 +39,10 @@ export async function createAkbsCheckout(appId: string, amount: number, profile:
  const catalog = await request('/plans');
  const plan = Array.isArray(catalog.data) && catalog.data.find((p:any)=>p.code===config.plan && p.product_code==='AKBS' && p.currency==='INR');
  const subtotal = Number(plan?.amount_paise);
- if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || subtotal+Math.round(subtotal*config.gst/100)!==amount) throw new Error('Payment amount out of sync');
+ if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || subtotal!==amount) throw new Error('Payment amount out of sync');
  const order = await request('/orders',{plan_code:config.plan,customer:{external_id:appId,name:profile.name,email:profile.email},idempotency_key:'akbs:'+appId,return_url:'https://crm.akbspoultry.com/customer-registration?payment=return&application='+encodeURIComponent(appId),metadata:{purpose:'akbs_registration_fee',application_id:appId}});
- const destination = orderDestination(order,appId,config.plan,amount,subtotal);
+ const total = subtotal + Math.round(subtotal * config.gst / 100);
+ const destination = orderDestination(order,appId,config.plan,total,subtotal);
  if (!destination) throw new Error('Invalid checkout order');
  return destination;
 }

@@ -64,7 +64,14 @@ export default async function handler(req:any,res:any){const requestId=randomUUI
  const snapshot=await upstream('akbs_portal_custom',{p_action:'snapshot',p_kind:'customer',p_session_token:token,p_data:{}});
  if(snapshot?.enrolled!==true)throw new SecurityError('Customer access required.',403);
  const config=checkoutConfig();
- if(data.action==='ready'){send(res,200,{enabled:!!config});return;}
+ if(data.action==='ready'){
+  if(!config){send(res,200,{enabled:false});return;}
+  const fee=await upstream('akbs_fee_public_config',{});
+  const basePaise=Math.round(Number(fee?.payableFee)*100);
+  if(!Number.isSafeInteger(basePaise)||basePaise<=0){send(res,200,{enabled:false});return;}
+  const gstPaise=Math.round(basePaise*config.gst/100);
+  send(res,200,{enabled:true,basePaise,gstPaise,gstPercent:config.gst,totalPaise:basePaise+gstPaise});return;
+ }
  if(data.action!=='create'||!validApplication(data.applicationId)||data.feeAccepted!==true||data.paymentDeclarationAccepted!==true)throw new SecurityError('Confirm your application and fee terms.');
  if(!config)throw new SecurityError('Online checkout is not available yet. Use the official bank payment option.',503);
  const app=ownedPayableApplication(snapshot,data.applicationId);

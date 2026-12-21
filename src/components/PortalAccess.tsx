@@ -24,7 +24,7 @@ type PortalContextValue = Snapshot & {
   sendPaymentReceipt: (applicationId: string) => Promise<any>;
   submitPaymentProof: (applicationId: string, reference: string, file?: { name: string; type: string; data: string } | null) => Promise<any>;
   getFeeConfig: () => Promise<any>;
-  getCheckoutAvailability: () => Promise<{enabled:boolean}>;
+  getCheckoutAvailability: () => Promise<{enabled:boolean;basePaise?:number;gstPaise?:number;gstPercent?:number;totalPaise?:number}>;
   createCheckout: (applicationId:string,feeAccepted:boolean,paymentDeclarationAccepted:boolean) => Promise<{url:string;statusOnly:boolean}>;
   signOut: () => Promise<void>;
 };

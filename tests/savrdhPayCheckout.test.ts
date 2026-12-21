@@ -41,3 +41,5 @@ test('uses server-side exact fee, approved host and deterministic application id
  expect(payload.return_url).toBe('https://crm.akbspoultry.com/customer-registration?payment=return&application='+app);
  expect(payload.customer.external_id).toBe(app);
 });
+
+test('18% GST is added to the exact configured base fee',async()=>{const fetcher=vi.fn(async(url:string)=>new Response(JSON.stringify(url.endsWith('/plans')?{data:[{code:plan,product_code:'AKBS',currency:'INR',amount_paise:299900}]}:{...order,amount_paise:353882})));vi.stubGlobal('fetch',fetcher);await expect(createAkbsCheckout(app,299900,{}, {...cfg,gst:18})).resolves.toEqual({url:origin,statusOnly:false});});

@@ -14,7 +14,7 @@ type Props = {
   user: StaffUser | null;
   busy: boolean;
   error: string;
-  onLogin: (login: string, password: string) => Promise<void>;
+  onLogin: (login: string, password: string, rememberThisMac?: boolean) => Promise<void>;
   onPasswordChange: (currentPassword: string, newPassword: string) => Promise<void>;
   onSignupRequest: (data: {
     name: string;
@@ -115,6 +115,7 @@ export function AuthPortal({
                   await onLogin(
                     String(f.get("login") || ""),
                     String(f.get("password") || ""),
+                    f.get("remember_this_mac") === "on",
                   );
                 }}
               >
@@ -129,8 +130,8 @@ export function AuthPortal({
                   <label><span>Password</span><div className="akbs-password-field"><input name="password" required type={showPassword?"text":"password"} minLength={1} maxLength={72} autoComplete="current-password" placeholder="Enter your password" /><button type="button" aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
                 </div>
 
-                <div className="crm-auth-row">
-
+                <div className="crm-auth-row" style={{flexWrap:"wrap",gap:"8px"}}>
+                  {typeof navigator !== "undefined" && /Macintosh/.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent) && !/Mobile|Edg\//.test(navigator.userAgent) && <label style={{display:"flex",alignItems:"center",gap:"6px",fontSize:"12px",cursor:"pointer"}} title="For the AKBS administrator on a private Mac only. Up to 30 days; logout and password changes still revoke access."><input name="remember_this_mac" type="checkbox" style={{width:"16px",height:"16px",minHeight:0,margin:0,flexShrink:0}}/> Keep me signed in on this Mac</label>}
                   <button type="button" className="crm-text-action" onClick={() => switchMode("forgot")}>Forgot password?</button>
                 </div>
 

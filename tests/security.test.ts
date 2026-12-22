@@ -69,3 +69,17 @@ test('DPR API verifies the staff role before forwarding project data',async()=>{
   assert.deepEqual(calls.slice(1),['akbs_crm_workspace','akbs_dpr_workspace']);
  } finally {globalThis.fetch=previous;}
 });
+
+// Only an explicit Mac Chrome admin login and server-confirmed extension receive the longer cookie.
+test('Private Mac session requires explicit opt-in, eligible browser and server confirmation',async()=>{
+ const previous=globalThis.fetch;let url='',sent:any;let confirmed=true;
+ globalThis.fetch=async(u,o)=>{url=String(u);sent=JSON.parse(String(o?.body));return new Response(JSON.stringify({token,user:{id:'test'},private_mac_session:confirmed}));};
+ const mac='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/159.0.0.0 Safari/537.36';
+ try{
+ for(const [flag,ua,login,serverConfirmed,expected] of [[true,mac,'admin@akbspoultry.com',true,2592000],[false,mac,'admin@akbspoultry.com',true,1800],[true,'Windows Chrome/159.0','admin@akbspoultry.com',true,1800],[true,mac,'staff@akbspoultry.com',true,1800],[true,mac,'admin@akbspoultry.com',false,1800]] as const){
+ confirmed=serverConfirmed;const res=response();await handler(req({service:'akbs_crm_workspace',p_action:'login',p_data:{login,password:'test'},remember_this_mac:flag},{'user-agent':ua}),res);
+ assert.equal(res.statusCode,200);assert.match(res.headers['Set-Cookie'],new RegExp('Max-Age='+expected+'(?:;|$)'));assert.equal(res.body.token,undefined);assert.equal(res.body.private_mac_session,undefined);assert.equal(sent.remember_this_mac,undefined);
+ assert.equal(url.endsWith('akbs_staff_private_mac_login'),flag&&ua===mac&&login==='admin@akbspoultry.com');
+ }
+ }finally{globalThis.fetch=previous;}
+});

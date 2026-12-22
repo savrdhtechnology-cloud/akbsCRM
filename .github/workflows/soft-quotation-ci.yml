@@ -18,4 +18,5 @@ jobs:
       - run: npm install
       - run: npm run lint
       - run: npm run test:portals -- tests/portals.test.tsx tests/responsiveSidebar.test.tsx
+      - run: node --import tsx --test --test-name-pattern='Private Mac session|Login stores credential|Staff credentials always|Portal sessions' tests/security.test.ts
       - run: npm run build
